@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# Stow doctor checks: broken links into the repository.
+# Stow link checks and recovery.
 
 setup() {
   load "../../tests/test-helpers"
@@ -8,6 +8,92 @@ setup() {
 
 teardown() {
   cleanup_dot_test
+}
+
+setup_stow_fixture() {
+  command -v stow >/dev/null || skip "GNU Stow is required"
+
+  # dot resolves its checkout path; use the same base for relative links on macOS.
+  DOT_TEST_TMP="$(realpath "$DOT_TEST_TMP")"
+  HOME="$DOT_TEST_TMP/home"
+  XDG_STATE_HOME="$HOME/.local/state"
+  STOW_FIXTURE="$DOT_TEST_TMP/checkout"
+  local package
+  for package in "${STOW_PACKAGES[@]}"; do
+    mkdir -p "$STOW_FIXTURE/stow/$package"
+  done
+  cp -R "$DOT_TEST_ROOT" "$STOW_FIXTURE/dot"
+  mkdir -p "$STOW_FIXTURE/stow/git/.config/git"
+  printf 'managed ignore\n' >"$STOW_FIXTURE/stow/git/dot-gitignore"
+  printf 'managed config\n' >"$STOW_FIXTURE/stow/git/.config/git/config"
+  cd "$STOW_FIXTURE" || return 1
+}
+
+@test "dot stow backs up an absolute link and replaces it with a relative link" {
+  setup_stow_fixture
+  local source="$STOW_FIXTURE/stow/git/dot-gitignore"
+  ln -s "$source" "$HOME/.gitignore"
+
+  run /bin/bash "$STOW_FIXTURE/dot/bin/dot" stow
+  [ "$status" -eq 0 ]
+  [ -L "$HOME/.gitignore" ]
+  [[ "$(readlink "$HOME/.gitignore")" != /* ]]
+  same_path "$HOME/.gitignore" "$source"
+
+  local backups=("$BACKUP_ROOT"/*)
+  [ "${#backups[@]}" -eq 1 ]
+  [ "$(readlink "${backups[0]}/.gitignore")" = "$source" ]
+
+  run /bin/bash "$STOW_FIXTURE/dot/bin/dot" stow
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"Backed up"* ]]
+  same_path "$HOME/.gitignore" "$source"
+}
+
+@test "dot stow preserves a blocking file and a link to an old checkout in backups" {
+  setup_stow_fixture
+  local old_config="$DOT_TEST_TMP/old-checkout/stow/git/.config/git/config"
+  mkdir -p "$(dirname "$old_config")" "$HOME/.config/git"
+  printf 'old checkout config\n' >"$old_config"
+  printf 'local ignore\n' >"$HOME/.gitignore"
+  ln -s "$old_config" "$HOME/.config/git/config"
+
+  run /bin/bash "$STOW_FIXTURE/dot/bin/dot" stow
+  [ "$status" -eq 0 ]
+  [ -L "$HOME/.gitignore" ]
+  same_path "$HOME/.gitignore" "$STOW_FIXTURE/stow/git/dot-gitignore"
+  [ -L "$HOME/.config/git/config" ]
+  same_path "$HOME/.config/git/config" "$STOW_FIXTURE/stow/git/.config/git/config"
+
+  local backups=("$BACKUP_ROOT"/*)
+  [ "${#backups[@]}" -eq 1 ]
+  [ -f "${backups[0]}/.gitignore" ]
+  [ ! -L "${backups[0]}/.gitignore" ]
+  [ "$(<"${backups[0]}/.gitignore")" = "local ignore" ]
+  [ "$(readlink "${backups[0]}/.config/git/config")" = "$old_config" ]
+  [ "$(<"$old_config")" = "old checkout config" ]
+}
+
+@test "dot stow removes a dead link from a removed package and leaves other dead links alone" {
+  setup_stow_fixture
+  # Keep .config in the scan without giving Stow a reason to visit the removed folder.
+  mkdir -p "$STOW_FIXTURE/stow/starship/.config"
+  printf 'managed prompt\n' >"$STOW_FIXTURE/stow/starship/.config/starship.toml"
+  local conf_dir="$HOME/.config/removed-package"
+  mkdir -p "$conf_dir" "$HOME/.local/bin"
+  ln -s ../../../checkout/stow/removed-package/.config/removed-package/removed.conf "$conf_dir/removed.conf"
+  ln -s "$STOW_FIXTURE/old-dot-entry" "$HOME/.local/bin/dot"
+  ln -s "$DOT_TEST_TMP/elsewhere/missing" "$conf_dir/other.conf"
+
+  run /bin/bash "$STOW_FIXTURE/dot/bin/dot" stow
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Removed dead link ~/.config/removed-package/removed.conf"* ]]
+  [ ! -L "$conf_dir/removed.conf" ]
+  [ ! -e "$conf_dir/removed.conf" ]
+  [ "$(readlink "$HOME/.local/bin/dot")" = "$STOW_FIXTURE/old-dot-entry" ]
+  [ "$(readlink "$conf_dir/other.conf")" = "$DOT_TEST_TMP/elsewhere/missing" ]
+  [ -L "$HOME/.config/starship.toml" ]
+  same_path "$HOME/.config/starship.toml" "$STOW_FIXTURE/stow/starship/.config/starship.toml"
 }
 
 @test "stow_broken_links reports only broken links into the repository" {
