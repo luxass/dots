@@ -6,19 +6,77 @@ define_component pi optional "Pi extensions"
 # dependencies install there too. Git and Stow ignore node_modules.
 readonly PI_PACKAGE_DIR="$STOW_DIR/pi/.pi"
 
-# Git dependencies, such as mpl in agent/extensions/mpl, build in their prepare
-# script. pnpm runs that build with npm, which reads ignore-scripts=true from
-# ~/.npmrc and silently skips it. Allow scripts for this one install only.
-# pnpm-workspace.yaml's allowBuilds still names every package that may run one.
-pi_install_dependencies() {
-  NPM_CONFIG_IGNORE_SCRIPTS=false pnpm_install_deps "$PI_PACKAGE_DIR" "Pi extension"
+# Hash the inputs and their paths, so adding, removing, or moving a manifest
+# changes the fingerprint. The extension glob matches pnpm-workspace.yaml.
+pi_dependency_fingerprint() (
+  local node_version pnpm_version inputs digest policy=""
+  export LC_ALL=C
+  shopt -s nullglob
+  cd "$PI_PACKAGE_DIR" || return 1
+
+  node_version="$(node --version)" && [[ -n "$node_version" ]] || return 1
+  pnpm_version="$(pnpm --version)" && [[ -n "$pnpm_version" ]] || return 1
+  inputs="$(shasum -a 256 pnpm-lock.yaml pnpm-workspace.yaml package.json agent/extensions/*/package.json)" || return 1
+  if [[ -f "$STOW_DIR/runtime-policy/.config/pnpm/config.yaml" ]]; then
+    policy="$(cd "$STOW_DIR" && shasum -a 256 runtime-policy/.config/pnpm/config.yaml)" || return 1
+  fi
+  digest="$(printf '%s\n' "$node_version" "$pnpm_version" "$inputs" "$policy" | shasum -a 256)" || return 1
+  printf '%s\n' "${digest%% *}"
+)
+
+# Check the required direct dependencies at each workspace package, not just
+# the root node_modules directory. The lockfile is not proof of installed links.
+pi_dependencies_present() (
+  local paths path
+  shopt -s nullglob
+  cd "$PI_PACKAGE_DIR" || return 1
+  paths="$(jq -r '
+    input_filename as $manifest
+    | ((.dependencies // {} | keys) + (.devDependencies // {} | keys)
+      - (.optionalDependencies // {} | keys) | unique[])
+    | ($manifest | rtrimstr("package.json")) + "node_modules/" + . + "/package.json"
+  ' package.json agent/extensions/*/package.json)" || return 1
+  while IFS= read -r path; do
+    [[ -z "$path" || -f "$path" ]] || return 1
+  done <<<"$paths"
+)
+
+# A plain pnpm install can leave mpl without dist/ (see pi_install_dependencies).
+pi_mpl_built() {
+  [[ -f "$PI_PACKAGE_DIR/agent/extensions/mpl/node_modules/mpl/dist/browser/index.js" ]]
 }
 
-# pi_mpl_built: mpl, if installed, has its build output. A plain pnpm install
-# leaves it without dist/ (see pi_install_dependencies).
-pi_mpl_built() {
-  local mpl="$PI_PACKAGE_DIR/agent/extensions/mpl/node_modules/mpl"
-  [[ ! -e "$mpl" ]] || [[ -f "$mpl/dist/browser/index.js" ]]
+pi_install_dependencies() {
+  local stamp="$PI_PACKAGE_DIR/node_modules/.dot-install-fingerprint" fingerprint
+  [[ -f "$PI_PACKAGE_DIR/package.json" ]] || return 0
+
+  if ! command_exists sfw; then
+    # The helper warns and returns success without installing anything.
+    pnpm_install_deps "$PI_PACKAGE_DIR" "Pi extension"
+    return $?
+  fi
+
+  if [[ -f "$stamp" ]] && fingerprint="$(pi_dependency_fingerprint)" \
+    && [[ "$fingerprint" == "$(<"$stamp")" ]] && pi_dependencies_present && pi_mpl_built; then
+    print_success "Pi extension dependencies are current"
+    return 0
+  fi
+
+  # A failed install can change node_modules. Do not keep its previous stamp.
+  rm -f "$stamp" || return 1
+
+  # pnpm uses npm to run mpl's prepare script. Override npm's ignore-scripts
+  # for this install only. The workspace's allowBuilds list still applies.
+  NPM_CONFIG_IGNORE_SCRIPTS=false pnpm_install_deps "$PI_PACKAGE_DIR" "Pi extension" || return 1
+  if ! pi_dependencies_present || ! pi_mpl_built; then
+    print_error "Pi extension dependencies are missing or mpl is not built after install"
+    return 1
+  fi
+
+  # pnpm can update the lockfile during install. Record the final inputs.
+  if ! fingerprint="$(pi_dependency_fingerprint)" || ! printf '%s\n' "$fingerprint" >"$stamp"; then
+    print_warning "Could not record the Pi extension dependency fingerprint"
+  fi
 }
 
 # Pi's camelCase pnpm flag doesn't override pnpm 12's release-age policy, so
@@ -48,7 +106,7 @@ pi_check() {
   local failed=0
 
   if [[ -f "$PI_PACKAGE_DIR/package.json" ]]; then
-    if [[ -d "$PI_PACKAGE_DIR/node_modules/@earendil-works/pi-coding-agent" ]]; then
+    if pi_dependencies_present; then
       print_success "Pi extension dependencies"
     else
       print_error "Pi extension dependencies are missing; run 'dot init --only pi'"
@@ -57,7 +115,7 @@ pi_check() {
     if pi_mpl_built; then
       print_success "mpl chart library is built"
     else
-      print_error "mpl is installed without its build; run 'dot init --only pi', not a plain pnpm install"
+      print_error "mpl build output is missing; run 'dot init --only pi', not a plain pnpm install"
       failed=1
     fi
   fi
