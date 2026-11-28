@@ -35,18 +35,74 @@ stow_run() {
     "$@" "${STOW_PACKAGES[@]}"
 }
 
-# Move aside files and old source links that would block native Stow.
-stow_backup_conflicts() {
-  local source target
-  while IFS= read -r -d '' source; do
-    target="$(stow_target "$source")"
-    if [[ -L "$target" ]] && [[ "$(readlink "$target")" == /* ]] && same_path "$target" "$source"; then
-      # Stow cannot own absolute links, even when they point to the right file.
-      backup_path "$target" || return 1
-    elif [[ -e "$target" || -L "$target" ]] && ! same_path "$target" "$source"; then
-      backup_path "$target" || return 1
+# Print the path blocking SOURCE, if any. A linked or non-directory parent
+# blocks Stow too. Select the outermost one so backups never follow a link.
+stow_conflict_target() {
+  local source="$1" target parent blocking=''
+  target="$(stow_target "$source")" || return 1
+  parent="${target%/*}"
+  while [[ "$parent" == "$HOME"/* ]]; do
+    if [[ -L "$parent" || (-e "$parent" && ! -d "$parent") ]]; then
+      blocking="$parent"
     fi
-  done < <(stow_sources)
+    parent="${parent%/*}"
+  done
+  if [[ -n "$blocking" ]]; then
+    printf '%s\n' "$blocking"
+  elif [[ -L "$target" ]] && [[ "$(readlink "$target")" == /* ]]; then
+    # Stow cannot own absolute links, even when they point to the right file.
+    printf '%s\n' "$target"
+  elif [[ -e "$target" || -L "$target" ]] && ! same_path "$target" "$source"; then
+    printf '%s\n' "$target"
+  fi
+}
+
+# Collect every conflict before asking or moving anything. A refusal must
+# leave HOME untouched, including when stdin is not a terminal.
+stow_backup_conflicts() {
+  local source target sources backup_dir destination seen duplicate conflicts=() failed=0
+  sources="$(mktemp "${TMPDIR:-/tmp}/dot-stow-sources.XXXXXX")" || return 1
+  if ! stow_sources >"$sources"; then
+    rm -f "$sources"
+    print_error "Could not list Stow package files"
+    return 1
+  fi
+  while IFS= read -r -d '' source; do
+    if ! target="$(stow_conflict_target "$source")"; then
+      failed=1
+      break
+    fi
+    [[ -n "$target" ]] || continue
+    duplicate=false
+    for seen in ${conflicts[@]+"${conflicts[@]}"}; do
+      if [[ "$seen" == "$target" ]]; then
+        duplicate=true
+        break
+      fi
+    done
+    [[ "$duplicate" == true ]] || conflicts+=("$target")
+  done <"$sources"
+  rm -f "$sources" || return 1
+  [[ "$failed" -eq 0 ]] || return 1
+  [[ "${#conflicts[@]}" -gt 0 ]] || return 0
+
+  backup_dir="$BACKUP_ROOT/$DOT_RUN_ID"
+  print_warning "These paths block Stow and need backups:"
+  for target in "${conflicts[@]}"; do
+    printf '  %s\n' "$(pretty_path "$target")" >&2
+    destination="$backup_dir/${target#"$HOME"/}"
+    if [[ -e "$destination" || -L "$destination" ]]; then
+      print_error "A Stow backup already exists at $(pretty_path "$destination"); retry after checking it"
+      return 1
+    fi
+  done
+  if ! confirm "Move these paths to $(pretty_path "$backup_dir")?" n; then
+    print_error "Stow stopped; no paths moved. Review the list and rerun, or use 'dot --yes stow' to approve backups."
+    return 1
+  fi
+  for target in "${conflicts[@]}"; do
+    backup_path "$target" || return 1
+  done
 }
 
 stow_apply() {

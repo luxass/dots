@@ -31,8 +31,9 @@ Doctor also warns about two problems that GNU Stow's simulate mode does not repo
   and one level below them. Dot stow removes dead links into the Stow packages,
   including those of a removed package or folder, which Stow itself leaves.
 
-Before replacing a blocking path, the stow step moves it to the backups directory under
-the local dot state directory. The default is ~/.local/state/dot/backups/<timestamp>/.
+Stow lists blocking paths and asks before moving them. Without a terminal, it
+stops instead of moving files unless you pass --yes. After approval, Stow moves
+those paths to the backups directory under the local dot state directory. The default is ~/.local/state/dot/backups/<timestamp>/.
 If XDG_STATE_HOME is set, backups use its dot/backups/ directory instead.
 
 Every file inside a selected package can deploy, even if Git ignores it.

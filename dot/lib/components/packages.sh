@@ -34,7 +34,8 @@ component_packages_update() {
     print_error "Failed to upgrade Homebrew packages"
     return 1
   fi
-  print_success "Homebrew packages are up to date"
+  print_success "Installed Homebrew packages are up to date"
+  print_info "Run 'dot init --only packages' to install new Brewfile entries."
 }
 
 component_packages_check() {
@@ -47,8 +48,9 @@ component_packages_check() {
     if [[ -z "$missing" ]]; then
       print_success "Every package in $(basename "$list_file") is installed"
     else
-      print_warning "Not installed from $(basename "$list_file") (run: dot init --only packages):"
+      print_warning "Missing packages in $(basename "$list_file"):"
       tr '\t' ' ' <<<"$missing" | indent >&2
+      print_info "Run 'dot init --only packages' to install missing packages. 'dot update' only upgrades installed packages."
     fi
   done
 }

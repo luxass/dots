@@ -7,8 +7,8 @@ ${BOLD}USAGE${RESET}
   dot stow
 
 Re-link the Stow packages in $(pretty_path "$STOW_DIR") into HOME (the stow
-component's install step). Files that block Stow move to the dot backup
-directory first. Plugins, skills links, and app configuration belong to their
+component's install step). Dot lists blocking paths before asking to move them
+to its backup directory. Unattended runs need --yes to approve moves. Plugins, skills links, and app configuration belong to their
 components: run 'dot init --only <component>' for those.
 EOF
 }

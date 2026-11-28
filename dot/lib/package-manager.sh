@@ -105,7 +105,7 @@ package_upgrade_all() {
 
   outdated="$(brew outdated)" || return 1
   if [[ -z "$outdated" ]]; then
-    print_success "All Homebrew packages are up to date"
+    print_success "All installed Homebrew packages are up to date"
     return 0
   fi
   print_info "Upgrading:"
@@ -116,7 +116,7 @@ package_upgrade_all() {
 # install_package_list FILE: install a Brewfile in one batch. When the batch
 # fails, retry one package at a time and record failures in DOT_FAILED_PACKAGES.
 install_package_list() {
-  local list_file="$1" list_label entry_type entry_name
+  local list_file="$1" list_label entries entry_type entry_name
 
   list_label="$(basename "$list_file")"
   if [[ ! -f "$list_file" ]]; then
@@ -131,12 +131,18 @@ install_package_list() {
 
   # One bad name fails the whole batch, so retry one package at a time.
   print_warning "Some packages in $list_label failed to install; trying them one at a time"
+  if ! entries="$(read_package_list "$list_file")"; then
+    print_error "Failed to read package list: $(pretty_path "$list_file")"
+    return 1
+  fi
+  [[ -n "$entries" ]] || return 0
   while IFS=$'\t' read -r entry_type entry_name; do
-    if ! package_install "$entry_type" "$entry_name" >/dev/null 2>&1; then
+    print_info "Installing $entry_type package: $entry_name"
+    if ! package_install "$entry_type" "$entry_name"; then
       print_warning "Failed to install $entry_type package: $entry_name"
       DOT_FAILED_PACKAGES+=("$entry_type:$entry_name")
     fi
-  done < <(read_package_list "$list_file")
+  done <<<"$entries"
 }
 
 # load_package_cache installed|outdated TYPE: load package names of one type
@@ -203,17 +209,30 @@ find_missing_packages() {
   done <<<"$entries"
 }
 
-# save_failed_packages: write DOT_FAILED_PACKAGES to a file in
-# FAILED_PACKAGES_DIR for `dot retry-failed`, and print them.
+# save_failed_packages: publish a complete retry record without changing old records.
 save_failed_packages() {
-  local failed_file
+  local temp_file failed_file
 
   [[ "${#DOT_FAILED_PACKAGES[@]}" -gt 0 ]] || return 0
   print_warning "Failed to install ${#DOT_FAILED_PACKAGES[@]} package(s):"
   printf '  - %s\n' "${DOT_FAILED_PACKAGES[@]}"
 
-  mkdir -p "$FAILED_PACKAGES_DIR" || return 1
-  failed_file="$FAILED_PACKAGES_DIR/$(date +%Y%m%d-%H%M%S)-$$.txt"
-  printf '%s\n' "${DOT_FAILED_PACKAGES[@]}" | sort -u >"$failed_file" || return 1
+  if ! mkdir -p "$FAILED_PACKAGES_DIR" || ! temp_file="$(mktemp "$FAILED_PACKAGES_DIR/.failed-XXXXXXXX")"; then
+    print_error "Failed to create a failed package record in $(pretty_path "$FAILED_PACKAGES_DIR")"
+    return 1
+  fi
+
+  # Retry only reads .txt files. Rename within the same directory after the write succeeds.
+  failed_file="${temp_file##*/}"
+  failed_file="$FAILED_PACKAGES_DIR/${failed_file#.}.txt"
+  if ! (
+    set -o pipefail
+    printf '%s\n' "${DOT_FAILED_PACKAGES[@]}" | sort -u >"$temp_file"
+  ) \
+    || [[ -e "$failed_file" || -L "$failed_file" ]] || ! mv "$temp_file" "$failed_file"; then
+    print_error "Failed to save failed package record: $(pretty_path "$failed_file")"
+    rm -f "$temp_file"
+    return 1
+  fi
   print_info "Saved them to $(pretty_path "$failed_file"); retry with 'dot retry-failed'"
 }
