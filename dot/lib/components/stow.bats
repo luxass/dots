@@ -34,7 +34,7 @@ setup_stow_fixture() {
   local source="$STOW_FIXTURE/stow/git/dot-gitignore"
   ln -s "$source" "$HOME/.gitignore"
 
-  run /bin/bash "$STOW_FIXTURE/dot/bin/dot" stow
+  run /bin/bash "$STOW_FIXTURE/dot/bin/dot" --yes stow
   [ "$status" -eq 0 ]
   [ -L "$HOME/.gitignore" ]
   [[ "$(readlink "$HOME/.gitignore")" != /* ]]
@@ -58,7 +58,7 @@ setup_stow_fixture() {
   printf 'local ignore\n' >"$HOME/.gitignore"
   ln -s "$old_config" "$HOME/.config/git/config"
 
-  run /bin/bash "$STOW_FIXTURE/dot/bin/dot" stow
+  run /bin/bash "$STOW_FIXTURE/dot/bin/dot" --yes stow
   [ "$status" -eq 0 ]
   [ -L "$HOME/.gitignore" ]
   same_path "$HOME/.gitignore" "$STOW_FIXTURE/stow/git/dot-gitignore"
@@ -72,6 +72,38 @@ setup_stow_fixture() {
   [ "$(<"${backups[0]}/.gitignore")" = "local ignore" ]
   [ "$(readlink "${backups[0]}/.config/git/config")" = "$old_config" ]
   [ "$(<"$old_config")" = "old checkout config" ]
+}
+
+@test "dot stow previews every conflict and moves nothing without approval" {
+  setup_stow_fixture
+  mkdir -p "$HOME/.config/git"
+  printf 'local ignore\n' >"$HOME/.gitignore"
+  printf 'local config\n' >"$HOME/.config/git/config"
+
+  run /bin/bash "$STOW_FIXTURE/dot/bin/dot" stow </dev/null
+  [ "$status" -eq 1 ]
+  [[ "$output" == *'~/.gitignore'* && "$output" == *'~/.config/git/config'* ]]
+  [[ "$output" == *'Move these paths to'* && "$output" == *'no paths moved'* ]]
+  [ "$(<"$HOME/.gitignore")" = 'local ignore' ]
+  [ "$(<"$HOME/.config/git/config")" = 'local config' ]
+  [ ! -e "$BACKUP_ROOT" ]
+}
+
+@test "dot stow backs up a folded directory link without changing its target" {
+  setup_stow_fixture
+  local old_config="$DOT_TEST_TMP/old-checkout/git"
+  mkdir -p "$old_config" "$HOME/.config"
+  printf 'old config\n' >"$old_config/config"
+  ln -s "$old_config" "$HOME/.config/git"
+
+  run /bin/bash "$STOW_FIXTURE/dot/bin/dot" --yes stow
+  [ "$status" -eq 0 ]
+  [ ! -L "$HOME/.config/git" ]
+  same_path "$HOME/.config/git/config" "$STOW_FIXTURE/stow/git/.config/git/config"
+  local backups=("$BACKUP_ROOT"/*)
+  [ "${#backups[@]}" -eq 1 ]
+  [ "$(readlink "${backups[0]}/.config/git")" = "$old_config" ]
+  [ "$(<"$old_config/config")" = 'old config' ]
 }
 
 @test "dot stow removes a dead link from a removed package and leaves other dead links alone" {
