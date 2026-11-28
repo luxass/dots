@@ -1,10 +1,6 @@
 # shellcheck shell=bash
-# Local OpenCode plugin dependencies and native package-plugin updates.
-define_component opencode optional "OpenCode plugins"
-
-opencode_install_dependencies() {
-  PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 pnpm_install_deps "$HOME/.config/opencode" "OpenCode plugin"
-}
+# OpenCode installs configured plugins. Dot only offers native plugin updates.
+define_component opencode optional "OpenCode plugin updates"
 
 opencode_update_plugins() {
   local prefix binary age
@@ -37,21 +33,9 @@ opencode_update_plugins() {
   print_success "OpenCode package plugins updated"
 }
 
-opencode_check() {
-  [[ -f "$HOME/.config/opencode/package.json" ]] || return 0
-  if [[ -d "$HOME/.config/opencode/node_modules/@opencode/plugin" ]]; then
-    print_success "OpenCode plugin dependencies"
-  else
-    print_error "OpenCode plugin dependencies are missing; run 'dot init --only opencode'"
-    return 1
-  fi
-}
+# The packages and Stow components own installation and configuration checks.
+component_opencode_install() { :; }
 
-component_opencode_install() { opencode_install_dependencies; }
+component_opencode_update() { opencode_update_plugins; }
 
-component_opencode_update() {
-  opencode_install_dependencies || return 1
-  opencode_update_plugins
-}
-
-component_opencode_check() { opencode_check; }
+component_opencode_check() { :; }

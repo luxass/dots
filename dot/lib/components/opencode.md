@@ -1,20 +1,12 @@
 # OpenCode
 
-OpenCode is installed through Homebrew. Public configuration and local plugins live in
+OpenCode is installed through Homebrew. Public configuration lives in
 [stow/opencode/](../../../stow/opencode/.config/opencode/), linked into ~/.config/opencode/.
 Keep service*.json local because it can contain passwords and private remote URLs.
 
-## Refresh local plugins
+## Apply configuration
 
-Dot init and dot update install tracked plugin dependencies through Socket Firewall.
-To run only that step, use dot init --only opencode. For a manual refresh:
-
-```fish
-cd ~/.config/opencode
-sfw pnpm install
-```
-
-Keep node_modules local and outside Stow links. Doctor checks the plugin types.
+OpenCode installs the plugins declared in opencode.jsonc. Dot does not install an SDK workspace.
 Restart OpenCode after editing configuration or plugins. Running sessions keep startup code loaded.
 
 Voice is registered once in the plugins array of opencode.jsonc, not cli.json.
@@ -38,6 +30,6 @@ $opencode_binary service set env NPM_CONFIG_MIN_RELEASE_AGE 0
 ```
 
 Reopen OpenCode afterward. Dot never runs this service change automatically.
-Tracked plugin dependency setup uses a scoped exception. Other installs keep the five-day policy.
+Other installs keep the five-day policy.
 
 For browser and terminal reviews, see [Plannotator](pi.md#review-with-plannotator).
