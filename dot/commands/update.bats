@@ -9,6 +9,11 @@ setup() {
   checkout="$DOT_TEST_TMP/checkout"
   lock="$XDG_STATE_HOME/dot/run.lock"
   export UPDATE_TEST_TRACE="$DOT_TEST_TMP/update-trace"
+  # A pre-push hook exports repository variables for the calling checkout.
+  local git_var
+  while IFS= read -r git_var; do
+    unset "$git_var"
+  done < <(git rev-parse --local-env-vars)
   export GIT_CONFIG_NOSYSTEM=1
   export GIT_CONFIG_GLOBAL=/dev/null
   git init -q -b main "$upstream"
