@@ -15,15 +15,21 @@ rex_cli() {
   fi
 }
 
-# Print each installed Rex app, one path per line, regardless of its name.
-rex_installed_apps() {
-  local app
+# Print each Rex app directly inside the given directories, by bundle ID.
+rex_apps_in_directories() {
+  local directory app
 
-  for app in /Applications/*.app "$HOME"/Applications/*.app; do
-    [[ -d "$app" ]] || continue
-    [[ "$(plutil -extract CFBundleIdentifier raw -o - "$app/Contents/Info.plist" 2>/dev/null)" == "$REX_BUNDLE_ID" ]] || continue
-    printf '%s\n' "$app"
+  for directory in "$@"; do
+    for app in "$directory"/*.app; do
+      [[ -d "$app" ]] || continue
+      [[ "$(plutil -extract CFBundleIdentifier raw -o - "$app/Contents/Info.plist" 2>/dev/null)" == "$REX_BUNDLE_ID" ]] || continue
+      printf '%s\n' "$app"
+    done
   done
+}
+
+rex_installed_apps() {
+  rex_apps_in_directories /Applications "$HOME/Applications"
 }
 
 # Launch Services returns an empty result when no Rex app is running.
@@ -68,7 +74,7 @@ rex_verify_app() {
 
 # rex_install_dmg URL DEST: copy the verified app from the disk image to DEST.
 rex_install_dmg() {
-  local url="$1" dest="$2" work app status=1
+  local url="$1" dest="$2" work matches status=1
 
   [[ ! -e "$dest" && ! -L "$dest" ]] || {
     print_error "$(pretty_path "$dest") already exists; not replacing it"
@@ -82,12 +88,14 @@ rex_install_dmg() {
   elif ! hdiutil attach -nobrowse -readonly -noautoopen -quiet -mountpoint "$work/mount" "$work/rex.dmg"; then
     print_error "Failed to open the Rex disk image"
   else
-    app="$work/mount/${dest##*/}"
-    if [[ ! -d "$app" ]]; then
-      print_error "The Rex disk image has no ${dest##*/}"
-    elif ! rex_verify_app "$app"; then
+    matches="$(rex_apps_in_directories "$work/mount")"
+    if [[ -z "$matches" ]]; then
+      print_error "The Rex disk image has no app with bundle ID $REX_BUNDLE_ID"
+    elif [[ "$matches" == *$'\n'* ]]; then
+      print_error "The Rex disk image has more than one app with bundle ID $REX_BUNDLE_ID"
+    elif ! rex_verify_app "$matches"; then
       print_error "Rex failed signature, notarization, or team checks; not installing"
-    elif ditto "$app" "$dest.new" && mv "$dest.new" "$dest"; then
+    elif ditto "$matches" "$dest.new" && mv "$dest.new" "$dest"; then
       status=0
     else
       print_error "Failed to copy Rex to $(pretty_path "$dest")"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # Rex: the app is found by bundle ID, not by name.
-# shellcheck disable=SC2329 # rex_app_running calls the lsappinfo stubs
+# shellcheck disable=SC2329 # Rex functions call the command stubs
 
 setup() {
   load "../../tests/test-helpers"
@@ -35,4 +35,53 @@ make_test_app() {
 
   lsappinfo() { printf 'ASN:0x0-0x1:\n'; }
   rex_app_running
+}
+
+# Use a local fixture in place of downloading and mounting a real disk image.
+stub_rex_disk_image() {
+  curl() { :; }
+  hdiutil() {
+    [[ "$1" == attach ]] || return 0
+    while [[ "$#" -gt 1 ]]; do
+      if [[ "$1" == -mountpoint ]]; then
+        mkdir -p "$2" || return 1
+        ditto "$HOME/Applications" "$2"
+        return $?
+      fi
+      shift
+    done
+    return 1
+  }
+}
+
+@test "rex_install_dmg installs a renamed bundle and verifies it before copying" {
+  make_test_app "Renamed Rex (test)" "$REX_BUNDLE_ID"
+  make_test_app "Rex Beta" com.example.other
+  stub_rex_disk_image
+  rex_verify_app() { [[ "$1" == */'Renamed Rex (test).app' ]]; }
+
+  local destination="$HOME/Installed Rex.app"
+  rex_install_dmg unused "$destination"
+  [ "$(plutil -extract CFBundleIdentifier raw -o - "$destination/Contents/Info.plist")" = "$REX_BUNDLE_ID" ]
+}
+
+@test "rex_install_dmg rejects an image with no matching bundle" {
+  make_test_app "Rex Beta" com.example.other
+  stub_rex_disk_image
+
+  run rex_install_dmg unused "$HOME/Installed Rex.app"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"has no app with bundle ID"* ]]
+  [ ! -e "$HOME/Installed Rex.app" ]
+}
+
+@test "rex_install_dmg rejects an image with multiple matching bundles" {
+  make_test_app "Rex One" "$REX_BUNDLE_ID"
+  make_test_app "Rex Two" "$REX_BUNDLE_ID"
+  stub_rex_disk_image
+
+  run rex_install_dmg unused "$HOME/Installed Rex.app"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"has more than one app with bundle ID"* ]]
+  [ ! -e "$HOME/Installed Rex.app" ]
 }

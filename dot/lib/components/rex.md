@@ -3,8 +3,9 @@
 Rex is not installed through Homebrew. Dot init offers a missing-app installation from
 the Bleeding Edge appcast defined in [paths.sh](../paths.sh).
 It validates the signature, team ID, bundle ID, and notarization before installing.
-Dot looks for Rex by its bundle ID, the identifier inside the app, in `/Applications`
-and `~/Applications`. The app name does not matter. Dot doctor warns if it finds more than one copy.
+Dot identifies Rex by its bundle ID, the identifier inside the app. It uses the ID
+in the disk image and when looking in `/Applications` and `~/Applications`.
+The app name does not matter. Dot doctor warns if it finds more than one installed copy.
 Dot never replaces an existing app. Rex updates itself. Dot never launches or restarts it.
 Dot update only configures Rex. It never installs or updates the app.
 The [official guide](https://www.superlogical.com/rex/docs/installation) is the fallback.
@@ -79,4 +80,5 @@ rex config reload
 ```
 
 Rex does not watch the file. Fish adds the bundled CLI to PATH and prefers
-the running server's CLI inside Rex.
+the running server's CLI inside Rex without moving shared system directories
+ahead of user tools.
