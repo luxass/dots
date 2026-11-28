@@ -6,11 +6,23 @@ Shared skills use the [shared collection](skills.md), not duplicate Pi copies.
 
 ## Update Pi
 
-Dot init installs the extension dependencies in stow/pi/.pi, because Pi resolves extension imports
-from their real path in the repository. Git and Stow ignore the node_modules folders.
-To run only that step, use dot init --only pi. Do not run a plain pnpm install there: it skips mpl's build.
-Dot update runs Pi's native self-updater, reinstalls those dependencies, then offers extension package updates.
-Both updates use a one-command release-age exception. Other installs keep the normal policy.
+Dot init installs extension dependencies in `stow/pi/.pi` because Pi loads extensions
+from their real path in the repository. To run only that step, use `dot init --only pi`.
+Do not run a plain `pnpm install` there. It can skip the mpl build.
+
+Dot compares the lockfile, workspace configuration, package manifests, and Node.js
+and pnpm versions with the last verified install. The comparison also includes the
+repository's pnpm policy file, if present. Dot skips the install only if these inputs
+match and the required direct dependencies and mpl build output are still present.
+
+Dot records the last verified install in `stow/pi/.pi/node_modules/.dot-install-fingerprint`.
+Git and Stow ignore that folder. To force the install step, remove that file.
+If the mpl build output is missing, Dot runs the normal install. If pnpm does not
+restore the output, Dot reports the failure and does not record the install.
+
+Dot update runs Pi's native self-updater, checks those dependencies, then offers
+extension package updates. The two native updates use a one-command release-age
+exception. Dependency installs keep the normal release-age policy.
 Managed global tools are declared in [paths.sh](../paths.sh).
 
 Pi discovers linked extensions at startup. Do not commit local development package paths
@@ -18,6 +30,17 @@ in settings.json. Re-add them on each machine with pi install.
 Dot hooks configures a Git clean filter that removes lastChangelogVersion from staged
 settings content. Pi can keep writing the key locally. Doctor warns if the filter is missing.
 For native computer use, see [Cua Driver](cua.md).
+
+## Check Pi extensions
+
+After setting up Pi, run this from the repository root:
+
+```fish
+pnpm --dir stow/pi/.pi run check
+```
+
+This checks types and runs tests for the packaged extensions, which currently
+include mpl and session-finder. Dot lint checks standalone extensions separately.
 
 ## Draw charts
 

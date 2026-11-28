@@ -1,6 +1,0 @@
-{
-  "packageManager": "pnpm@12.3.4",
-  "devDependencies": {
-    "@opencode/plugin": "2.0.8"
-  }
-}
