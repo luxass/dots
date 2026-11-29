@@ -1,7 +1,7 @@
 /**
  * Rex transfer: the pi half of "Transfer pi Session to Host…".
  *
- * The Rex half lives in home/.config/rex/dmmulroy/transfer_pi_session/ (see its
+ * The Rex half lives in stow/rex/.config/rex/transfer_pi_session/ (see its
  * README.md). Rex can't see inside pi, so this extension does three small things:
  *
  * 1. Writes a sidecar file per Rex pane saying which pi session runs there

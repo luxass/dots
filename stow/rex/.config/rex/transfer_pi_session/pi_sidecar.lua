@@ -1,7 +1,7 @@
 -- The sidecar file the pi extension (home/.pi/agent/extensions/rex-transfer.ts)
 -- writes for each Rex pane running pi: which session is in the pane.
 -- A leaf module with no requires, so both the config action
--- (require "dmmulroy.transfer_pi_session.pi_sidecar") and the `rex do` worker
+-- (require "transfer_pi_session.pi_sidecar") and the `rex do` worker
 -- (require "pi_sidecar") can load it. Keep PI_SIDECAR_DIR in sync with the extension.
 
 local M = {}

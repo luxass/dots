@@ -48,10 +48,12 @@ stow/fish/.config/fish/completions/orbctl.fish
 # Rex configuration and themes only.
 stow/rex/.config/rex/*
 !stow/rex/.config/rex/init.lua
+!stow/rex/.config/rex/import_themes.lua
+!stow/rex/.config/rex/keymap/
 !stow/rex/.config/rex/macos-defaults.conf
 !stow/rex/.config/rex/themes/
-# Dillon Mulroy's transfer action, copied with credit (dmmulroy/CREDITS.md).
-!stow/rex/.config/rex/dmmulroy/
+!stow/rex/.config/rex/transfer_pi_session/
+!stow/rex/.config/rex/CREDITS.md
 
 # Pi preferences and customizations only, never runtime state.
 stow/pi/.pi/package-lock.json

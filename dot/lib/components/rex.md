@@ -13,7 +13,7 @@ The [official guide](https://www.superlogical.com/rex/docs/installation) is the 
 ## Link configuration and themes
 
 Launch Rex once to install its bundled CLI, then run dot update --only rex.
-[init.lua](../../../stow/rex/.config/rex/init.lua) defines shortcuts and theme import actions.
+[init.lua](../../../stow/rex/.config/rex/init.lua) loads the shortcut and theme modules.
 [macos-defaults.conf](../../../stow/rex/.config/rex/macos-defaults.conf) defines app preferences.
 The theme pair uses Catppuccin Macchiato and Latte and follows macOS appearance.
 Rex uses Monaspace Krypton at size 14 without ligatures.
@@ -50,27 +50,33 @@ the line again.
 
 ## Transfer a Pi session to another host
 
-This is Dillon Mulroy's transfer, copied unchanged with credit:
-[transfer_pi_session/](../../../stow/rex/.config/rex/dmmulroy/transfer_pi_session/README.md) for Rex,
+This is Dillon Mulroy's transfer, adapted to the local config path:
+[transfer_pi_session/](../../../stow/rex/.config/rex/transfer_pi_session/README.md) for Rex,
 and [rex-transfer.ts](../../../stow/pi/.pi/agent/extensions/rex-transfer.ts) for Pi.
-See [CREDITS.md](../../../stow/rex/.config/rex/dmmulroy/CREDITS.md).
+See [CREDITS.md](../../../stow/rex/.config/rex/CREDITS.md).
 
 Run it from the Rex palette (Transfer pi Session to Host…) or with /transfer HOST in Pi.
 It moves the Pi session in the pane, with its working tree, to another Rex host.
 The host needs an ssh:// endpoint that connects without a prompt, and pi installed.
-init.lua loads it with require("dmmulroy.transfer_pi_session").
+`init.lua` loads it with `require("transfer_pi_session")`.
 After editing it, run its tests (no host is contacted):
 
 ```fish
-rex do ~/.config/rex/dmmulroy/transfer_pi_session/tests/run.lua
+rex do ~/.config/rex/transfer_pi_session/tests/run.lua
 ```
 
 ## Change shortcuts
 
-The prefix is Ctrl+B.
+See the [Rex keymap](../../../stow/rex/.config/rex/keymap/bindings.lua).
+The prefix is Ctrl+B. It does not need a shifted key on a Danish keyboard.
+After the prefix, / splits right and Enter splits down.
 Prefix+x closes the focused pane. If it is the last pane, it closes the tab.
-Detach shortcuts close the window, not the server. Prefix+v opens Find.
-Do not bind a theme shortcut or add Neovim or Twitch integration.
+Prefix+v opens Find. There is no shortcut to close the app window.
+
+Ctrl+H/J/K/L move focus between panes without the prefix. Rex passes the key to
+Vim or Neovim when it is in front. Rex also passes the key to the terminal when
+there is no pane in that direction. The dotfiles do not configure the editor side.
+Theme import stays in the palette. There is no Twitch chat action.
 
 After Lua edits, run:
 

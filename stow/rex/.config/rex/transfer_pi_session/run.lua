@@ -2,7 +2,7 @@
 -- it in a floating pane; it can also be run by hand from any Rex terminal on the
 -- source machine:
 --
---   rex do ~/.config/rex/dmmulroy/transfer_pi_session/run.lua block_id=<pi pane> host=<label>
+--   rex do ~/.config/rex/transfer_pi_session/run.lua block_id=<pi pane> host=<label>
 --
 --   dry_run=true      print the plan and stop
 --   keep_source=true  leave the source pane open

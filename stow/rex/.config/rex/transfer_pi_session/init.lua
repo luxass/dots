@@ -8,9 +8,9 @@
 --
 -- See README.md beside this file for how the transfer works.
 
-local pi_sidecar = require("dmmulroy.transfer_pi_session.pi_sidecar")
+local pi_sidecar = require("transfer_pi_session.pi_sidecar")
 
-local WORKER_SCRIPT = os.getenv("HOME") .. "/.config/rex/dmmulroy/transfer_pi_session/run.lua"
+local WORKER_SCRIPT = os.getenv("HOME") .. "/.config/rex/transfer_pi_session/run.lua"
 local SHELL_FLAVOR = "com.superlogical.terminal.shell"
 -- x, y, width, height as fractions of the window.
 local WORKER_PANE_BOUNDS = { 0.15, 0.2, 0.7, 0.6 }

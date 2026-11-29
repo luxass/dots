@@ -1,7 +1,7 @@
 -- Unit tests for the pure parts of transfer_pi_session. They use fake ports and an
 -- in-memory file system, so nothing is transferred and no host is contacted.
 --
---   rex do ~/.config/rex/dmmulroy/transfer_pi_session/tests/run.lua
+--   rex do ~/.config/rex/transfer_pi_session/tests/run.lua
 --
 -- Exits 1 if any test fails. tests/e2e.sh covers the ports against a real host.
 
