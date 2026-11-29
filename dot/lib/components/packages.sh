@@ -19,7 +19,6 @@ component_packages_install() {
   fi
 
   save_failed_packages || return 1
-  migrate_pnpm_opencode
 }
 
 # Refresh the index, then upgrade every outdated Homebrew package.

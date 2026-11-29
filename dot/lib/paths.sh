@@ -4,7 +4,7 @@
 
 readonly STOW_DIR="$DOTFILES_DIR/stow"
 # Native Stow packages. Keep runtime data outside these deployment trees.
-STOW_PACKAGES=(fish git starship runtime-policy pi opencode gh rex plannotator tinycast claude codex)
+STOW_PACKAGES=(fish git starship runtime-policy pi gh rex plannotator tinycast claude codex)
 readonly STOW_PACKAGES
 # Brewfiles: packages/bundle (base) and packages/bundle.work (work, formulas only).
 readonly PACKAGES_DIR="${DOT_PACKAGES_DIR:-$DOTFILES_DIR/packages}"
@@ -32,7 +32,7 @@ readonly REX_BUNDLE_ID="com.superlogical.rex"
 readonly REX_BUNDLED_CLI="$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
 readonly REX_DEFAULTS_DOMAIN="com.superlogical.rex"
 readonly REX_SETTINGS_FILE="$STOW_DIR/rex/.config/rex/macos-defaults.conf"
-# Managed pnpm globals as package:command. OpenCode is installed through Homebrew.
+# Managed pnpm globals as package:command.
 PNPM_GLOBAL_PACKAGES=(
   "sfw:sfw"
   "npm@${NPM_RUNTIME_VERSION}:npm"

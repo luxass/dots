@@ -20,7 +20,6 @@ DOT_COMPONENT_ORDER=(
   gh       # GitHub CLI extensions (needs sfw)
   pi       # Pi extension dependencies and updates
   cua      # Cua Driver
-  opencode # OpenCode native plugin updates
   rex      # Rex app (missing installs only) and its configuration
 )
 readonly DOT_COMPONENT_ORDER

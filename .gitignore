@@ -70,7 +70,3 @@ stow/pi/.pi/.pi/todos/
 !stow/pi/.pi/agent/extensions/
 !stow/pi/.pi/agent/extensions/**
 !stow/pi/.pi/agent/voice-settings.json
-
-# OpenCode service configuration can contain credentials and private URLs.
-stow/opencode/.config/opencode/service.json
-stow/opencode/.config/opencode/service-*.json

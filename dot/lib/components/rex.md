@@ -67,7 +67,7 @@ rex do ~/.config/rex/dmmulroy/transfer_pi_session/tests/run.lua
 
 ## Change shortcuts
 
-The prefix is Ctrl+B. Split, zoom, resize, session, and tab shortcuts keep the layout from Herdr, which these dotfiles used before Rex.
+The prefix is Ctrl+B.
 Prefix+x closes the focused pane. If it is the last pane, it closes the tab.
 Detach shortcuts close the window, not the server. Prefix+v opens Find.
 Do not bind a theme shortcut or add Neovim or Twitch integration.

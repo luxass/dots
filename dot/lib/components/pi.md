@@ -62,8 +62,7 @@ The index is safe to delete; it rebuilds.
 ## Review with Plannotator
 
 Pi declares its review package in [settings.json](../../../stow/pi/.pi/agent/settings.json).
-OpenCode declares its package in [opencode.jsonc](../../../stow/opencode/.config/opencode/opencode.jsonc).
-Starting either host can download declared packages. Restart hosts after installation.
+Starting Pi can download declared packages. Restart Pi after installation.
 
 Use these host commands once installed:
 

@@ -1,5 +1,5 @@
 -- Managed by dots. Check with 'rex config check'; apply with 'rex config reload'.
--- Prefix Ctrl+B. The pane, session, and tab shortcuts keep the layout from Herdr.
+-- Prefix Ctrl+B.
 local P = "ctrl+b>"
 
 rex.bind(P .. "ctrl+b", "pane.send_key", { key = "ctrl+b" })

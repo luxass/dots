@@ -120,7 +120,7 @@ stow_apply() {
 
 # stow_remove_dead_links: remove links into the Stow packages whose file no
 # longer exists. Restow removes these only inside folders a package still has,
-# so removing a whole package or folder (for example stow/herdr) leaves them.
+# so removing a whole package or folder leaves them.
 # Links that dot link and the skills component own are left to those steps.
 stow_remove_dead_links() {
   local link value target

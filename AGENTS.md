@@ -19,11 +19,9 @@ component scripts in `dot/lib/components/*.md`.
 | GitHub CLI | `stow/gh/.config/gh/`, `dot/lib/components/gh.sh` | [gh](dot/lib/components/gh.md) |
 | Shell and prompt | `stow/fish/`, `stow/starship/` | [Fish](dot/lib/components/fish.md) |
 | Rex configuration | `stow/rex/.config/rex/`, `dot/lib/components/rex.sh` | [Rex](dot/lib/components/rex.md) |
-| OpenCode configuration and plugins | `stow/opencode/.config/opencode/`, `dot/lib/components/opencode.sh` | [OpenCode](dot/lib/components/opencode.md) |
 | Pi customizations and reviews | `stow/pi/.pi/agent/`, `stow/plannotator/` | [Pi](dot/lib/components/pi.md) |
 | Cua Driver | `dot/lib/components/cua.sh` | [Cua](dot/lib/components/cua.md) |
 | Shared Agent Skills | `shared/agents/`, `dot/lib/components/skills.sh` | [Skills](dot/lib/components/skills.md) |
-| One-time migrations | `dot/lib/migrations.sh` | |
 | Tests | `dot/**/*.bats`, `dot/tests/test-helpers.bash` | [dot](dot/README.md) |
 
 ## CLI DESIGN
@@ -67,7 +65,7 @@ component scripts in `dot/lib/components/*.md`.
   `STOW_PACKAGES` deploys with `--dotfiles --no-folding`.
   Git ignores do not affect Stow. Keep runtime state physically outside packages.
   Shared Stow exclusions cover `node_modules`, `.DS_Store`, and private Git paths.
-- Keep gh `hosts.yml`, OpenCode `service*.json`, and Rex generated state local.
+- Keep gh `hosts.yml` and Rex generated state local.
   Codex config stays local too:
   `stow/codex/` contains ignore policy only.
 - Public Git defaults belong in `stow/git/.config/git/config`, which includes
@@ -80,7 +78,7 @@ component scripts in `dot/lib/components/*.md`.
   (`sfw pnpm install`, `sfw npm install`, etc.). Only standalone pnpm and sfw bootstraps are exempt.
 - Use HOME, repo-relative paths, or existing helpers instead of hardcoded user paths.
   Do not create nested Git repositories or unmanaged dependency installs inside Stow packages.
-- Do not reintroduce tmux, Herdr, Ghostty, skhd, lazygit, wezterm, Neovim configuration, or custom alias/function
+- Do not reintroduce OpenCode, Herdr, tmux, Ghostty, skhd, lazygit, wezterm, Neovim configuration, or custom alias/function
   files unless requested. Do not add Linux setup or casks in `packages/bundle.work` unless asked.
 
 ## FEATURE CONSTRAINTS
@@ -98,9 +96,6 @@ Read the relevant feature reference before changing its behavior. These constrai
   through `dot init --only pi`. That one install allows npm scripts so Git dependencies such as mpl
   can build; `pnpm-workspace.yaml`'s `allowBuilds` names every package that may run one.
   Never include credentials or local development package paths. Re-add local packages with `pi install`.
-- OpenCode v2: register `@luxass/opencode-voice` once in `opencode.jsonc`'s `plugins` array,
-  not `cli.json`. Never run `opencode service set ...` automatically: it stops the server.
-  Restart OpenCode after configuration or plugin edits.
 - Rex: install only when missing, from the Bleeding Edge appcast, after signature, team ID,
   bundle ID, and notarization checks. Never replace, launch, or restart an existing app.
   Rex's updater owns updates. Keep Remote Control enabled and import missing themes with

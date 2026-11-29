@@ -21,8 +21,8 @@ Agreed direction: simplify README.md and AGENTS.md. Make the README a minimal la
 
 - README.md.
 - AGENTS.md.
-- New feature references: lib/features/homebrew.md, git.md, stow.md, fish.md, pnpm.md, skills.md, pi.md, cua.md, opencode.md, herdr.md, rex.md, and gh.md. Create only files with useful retained operating instructions. Fold short Rust notes into setup rather than adding a nearly empty guide.
-- Put shared Plannotator instructions in lib/features/pi.md and link from the OpenCode and Herdr references. Do not duplicate the shared procedure.
+- New feature references: lib/features/homebrew.md, git.md, stow.md, fish.md, pnpm.md, skills.md, pi.md, cua.md, rex.md, and gh.md. Create only files with useful retained operating instructions. Fold short Rust notes into setup rather than adding a nearly empty guide.
+- Put Plannotator instructions in lib/features/pi.md.
 - Keep CLI development rules in AGENTS.md rather than creating a second development guide.
 
 ## Reuse
@@ -55,7 +55,7 @@ The full README includes useful private Git setup and application-specific opera
 - Package management and local preferences: retained in homebrew.md and existing CLI help.
 - Git identity, private profiles, certificates, and signing: retained in git.md. Completed identity migration narratives removed.
 - Shell and runtime policy: retained in fish.md and pnpm.md.
-- Pi, Cua, OpenCode, Plannotator, terminal appearance, Rex, GitHub CLI, Herdr, and skills: retained in feature references. Shared review procedures live in pi.md.
+- Pi, Cua, Plannotator, terminal appearance, Rex, GitHub CLI, and skills: retained in feature references. Shared review procedures live in pi.md.
 - Skills re-registration, retired package commands, and retired plugin setup: obsolete instructions removed.
 - CLI development and hook/scanner behavior: consolidated in AGENTS.md; Pi clean-filter behavior lives in pi.md.
 

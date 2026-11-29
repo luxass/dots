@@ -20,8 +20,6 @@ source "$DOT_LIB_DIR/run-lock.sh"
 source "$DOT_LIB_DIR/package-lists.sh"
 # shellcheck source=package-manager.sh
 source "$DOT_LIB_DIR/package-manager.sh"
-# shellcheck source=migrations.sh
-source "$DOT_LIB_DIR/migrations.sh"
 # shellcheck source=component-registry.sh
 source "$DOT_LIB_DIR/component-registry.sh"
 # shellcheck source=component-runner.sh

@@ -21,7 +21,6 @@ Never put auth tokens in policy files or relax the policy globally.
 
 Dot init links policy before installing standalone pnpm, Node.js, npm, or global tools.
 Doctor checks that managed global commands resolve from PNPM_HOME.
-OpenCode belongs to Homebrew rather than the pnpm global installation.
 
 ## Update Node.js
 

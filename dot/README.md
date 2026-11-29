@@ -59,7 +59,6 @@ dot/
 │   ├── run-lock.sh            # acquire_run_lock, release_run_lock
 │   ├── package-lists.sh       # packages/bundle and bundle.work: read, add, remove
 │   ├── package-manager.sh     # Homebrew install, upgrade, uninstall, list
-│   ├── migrations.sh          # one-time cleanups for older setups
 │   ├── component-registry.sh  # define_component, DOT_COMPONENT_ORDER, --only/--skip
 │   ├── component-runner.sh    # run_component_phase install|update|check, summary
 │   ├── components/<name>.sh   # one per component, with <name>.md beside it

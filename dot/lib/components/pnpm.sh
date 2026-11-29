@@ -206,12 +206,6 @@ pnpm_check_origins() {
     fi
   done
 
-  if brew list --formula opencode-v2 >/dev/null 2>&1; then
-    print_success "opencode is installed through Homebrew"
-  else
-    print_error "opencode is not installed through Homebrew (anomalyco/tap/opencode-v2)"
-    failed=1
-  fi
   return "$failed"
 }
 
@@ -249,12 +243,6 @@ pnpm_check() {
   effective_policy_check "pnpm release age" 7200 pnpm config get minimumReleaseAge || failed=1
   effective_policy_check "pnpm strict release age" true pnpm config get minimumReleaseAgeStrict || failed=1
   effective_policy_check "pnpm build approval" false pnpm config get dangerouslyAllowAllBuilds || failed=1
-  if (cd "$HOME" && pnpm config get minimumReleaseAgeExclude 2>/dev/null) | jq -e 'index("@opencode/*") != null' >/dev/null 2>&1; then
-    print_success "pnpm OpenCode release-age exception"
-  else
-    print_error "pnpm OpenCode release-age exception is not in effect; check stow/runtime-policy"
-    failed=1
-  fi
   policy_check .bunfig.toml '^ignoreScripts = true$' "Bun ignoreScripts" || failed=1
   policy_check .bunfig.toml '^minimumReleaseAge = 432000$' "Bun release age" || failed=1
   return "$failed"
