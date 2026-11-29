@@ -6,6 +6,19 @@ define_component pi optional "Pi extensions"
 # dependencies install there too. Git and Stow ignore node_modules.
 readonly PI_PACKAGE_DIR="$STOW_DIR/pi/.pi"
 
+# Exempt only the pinned Pi release from the workspace install's age check.
+# Review this list when bumping Pi in package.json and pnpm-lock.yaml.
+readonly PI_MINIMUM_RELEASE_AGE_EXCLUDE='[
+  "@earendil-works/pi-agent-core@1.7.0",
+  "@earendil-works/pi-ai@1.7.0",
+  "@earendil-works/pi-codemode@1.7.0",
+  "@earendil-works/pi-coding-agent@1.7.0",
+  "@earendil-works/pi-mcp@1.7.0",
+  "@earendil-works/pi-schema@1.7.0",
+  "@earendil-works/pi-telemetry@1.7.0",
+  "@earendil-works/pi-tui@1.7.0"
+]'
+
 # Hash the inputs and their paths, so adding, removing, or moving a manifest
 # changes the fingerprint. The extension glob matches pnpm-workspace.yaml.
 pi_dependency_fingerprint() (
@@ -20,7 +33,7 @@ pi_dependency_fingerprint() (
   if [[ -f "$STOW_DIR/runtime-policy/.config/pnpm/config.yaml" ]]; then
     policy="$(cd "$STOW_DIR" && shasum -a 256 runtime-policy/.config/pnpm/config.yaml)" || return 1
   fi
-  digest="$(printf '%s\n' "$node_version" "$pnpm_version" "$inputs" "$policy" | shasum -a 256)" || return 1
+  digest="$(printf '%s\n' "$node_version" "$pnpm_version" "$inputs" "$policy" "$PI_MINIMUM_RELEASE_AGE_EXCLUDE" | shasum -a 256)" || return 1
   printf '%s\n' "${digest%% *}"
 )
 
@@ -67,7 +80,9 @@ pi_install_dependencies() {
 
   # pnpm uses npm to run mpl's prepare script. Override npm's ignore-scripts
   # for this install only. The workspace's allowBuilds list still applies.
-  NPM_CONFIG_IGNORE_SCRIPTS=false pnpm_install_deps "$PI_PACKAGE_DIR" "Pi extension" || return 1
+  NPM_CONFIG_IGNORE_SCRIPTS=false \
+    PNPM_CONFIG_MINIMUM_RELEASE_AGE_EXCLUDE="$PI_MINIMUM_RELEASE_AGE_EXCLUDE" \
+    pnpm_install_deps "$PI_PACKAGE_DIR" "Pi extension" || return 1
   if ! pi_dependencies_present || ! pi_mpl_built; then
     print_error "Pi extension dependencies are missing or mpl is not built after install"
     return 1

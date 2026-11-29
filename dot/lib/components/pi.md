@@ -22,7 +22,9 @@ restore the output, Dot reports the failure and does not record the install.
 
 Dot update runs Pi's native self-updater, checks those dependencies, then offers
 extension package updates. The two native updates use a one-command release-age
-exception. Dependency installs keep the normal release-age policy.
+exception. The workspace install skips the age check only for the eight pinned Pi
+packages at version `1.7.0`. All other workspace dependencies must meet the
+five-day rule.
 Managed global tools are declared in [paths.sh](../paths.sh).
 
 Pi discovers linked extensions at startup. Do not commit local development package paths

@@ -36,6 +36,11 @@ pnpm() { printf '%s\n' "${test_pnpm_version:-12.3.4}"; }
 
 sfw() {
   [[ "$*" == 'pnpm install' && "$PWD" == "$PI_PACKAGE_DIR" && "$NPM_CONFIG_IGNORE_SCRIPTS" == false ]] || return 1
+  printf '%s\n' "$PNPM_CONFIG_MINIMUM_RELEASE_AGE_EXCLUDE" | jq -e '
+    length == 8 and
+    all(.[]; test("^@earendil-works/pi-[a-z-]+@1[.]7[.]0$")) and
+    index("@earendil-works/pi-coding-agent@1.7.0") != null
+  ' >/dev/null || return 1
   printf 'install\n' >>"$install_log"
   if [[ "${fail_install:-0}" == 1 ]]; then
     return 1
