@@ -129,6 +129,41 @@ Over SSH or mosh, it copies the URL to the clipboard instead.
 It never fetches. If the remote lacks your branch, it opens a fallback page and says why.
 See the [git-browse README](../../../stow/pi/.pi/agent/extensions/git-browse/README.md).
 
+## Manage Git worktrees
+
+A Git worktree is a separate checkout of the same repository. In Pi's terminal UI,
+run `/worktrees` from a Git repository to see its checkouts and their status.
+
+- Select `Create worktree` to choose a branch, a folder name, and an optional base revision.
+  Leave the folder name blank to use the same branch-derived name as Fish's `wt`.
+  If the local branch exists, Pi reuses it. Otherwise, Pi uses the base you enter or Fish's default branch rules.
+- Select `Create from GitHub issue` to suggest a branch name from an issue in `origin`.
+  Select `Create from GitHub PR` to start from the pull request's head commit, including fork PRs.
+  Both use the GitHub CLI. You can edit the suggested branch and folder before creation.
+- Select `Fetch origin` to update and prune remote-tracking branches. Manual and issue creation do not fetch.
+- Select a checkout and choose `Open Pi in a new Rex tab` to start a fresh Pi session there.
+  This requires running Pi inside Rex. Your current tab and session stay open.
+- To remove a checkout, select it and choose `Remove worktree`. Keep the local branch,
+  or ask Git to delete it with `git branch -d`.
+  Pi asks for final confirmation and never forces removal or branch deletion.
+
+Like Fish's `wt`, Pi uses `WT_DIR` if it is not empty in Pi's environment. Otherwise, Pi uses
+`<repo>.worktrees` beside a normal checkout or the folder that contains `.bare`.
+The Pi session stays in its current directory. The Fish commands still work as before.
+
+Pi will not remove the current or primary checkout, a locked or missing checkout,
+or a checkout with changed, untracked, or ignored files. If a detached checkout has
+commits that no branch or tag contains, save them on a branch or tag before removal.
+
+The [standalone extension](../../../stow/pi/.pi/agent/extensions/pi-worktrees/) follows
+[Dillon Mulroy's `/worktrees` design](https://github.com/dmmulroy/.dotfiles/tree/9dccb2d0dc067b666e4d97faa506fabc877529bf/home/.pi/agent/extensions/pi-worktrees).
+It uses Pi's built-in dialogs and calls Git directly instead of using the upstream skill script.
+To run only its tests, use this command from the repository root:
+
+```fish
+node --test stow/pi/.pi/agent/extensions/pi-worktrees/test/*.test.ts
+```
+
 ## Review with Plannotator
 
 Pi declares its review package in [settings.shared.json](../../../stow/pi/.pi/agent/settings.shared.json).
