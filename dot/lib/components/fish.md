@@ -7,7 +7,8 @@ Edit those source files rather than their linked HOME paths.
 ## Set up the shell
 
 Dot init installs Fish, adds it to /etc/shells if needed, and sets it as the login shell.
-Restart the terminal afterward. Put dot on PATH once with ~/dots/dot/bin/dot link.
+Restart the terminal afterward. On Linux dot runs chsh through sudo, so passwordless-sudo
+machines need no password, and you log in again to use Fish. Put dot on PATH once with ~/dots/dot/bin/dot link.
 It links ~/.local/bin/dot, and [conf.d/paths.fish](../../../stow/fish/.config/fish/conf.d/paths.fish)
 adds ~/.local/bin to PATH.
 Mise activates in all shells so scripts can use project runtimes.
@@ -37,6 +38,10 @@ fish --profile-startup /tmp/fish-startup.txt -i -c exit.
 
 Declare Fisher plugins in [fish_plugins](../../../stow/fish/.config/fish/fish_plugins).
 Fisher installs them under ~/.local/share/fisher, outside the repository.
+Homebrew provides Fisher on macOS. apt has no Fisher, so on Linux dot downloads the
+pinned fisher.fish (FISHER_RELEASE_VERSION in [fish.sh](fish.sh)) to
+~/.local/share/fisher/functions. Fisher does not manage that file, so fish_plugins
+never lists Fisher itself. Bump the version in fish.sh to update it.
 Dot init installs missing plugins. After editing the list, run dot init --only fish.
 Dot update updates them and removes unlisted plugins.
 Dot doctor checks installation.

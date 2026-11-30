@@ -53,10 +53,29 @@ Do not paste private identity output into public reports. An independent ~/.gitc
 is read after the XDG configuration and can override it. Dot leaves independent
 files unchanged. Doctor accepts local identities without printing their values.
 
-## Certificates
+## Certificates on macOS
 
 Git uses Homebrew's ca-certificates bundle at
 /opt/homebrew/etc/ca-certificates/cert.pem. Homebrew maintains it in place.
 Do not change Apple's system bundle or disable TLS verification.
 Repository configuration and environment variables can override the global setting.
 This configuration does not change curl or Python.
+
+## Linux
+
+The public configuration names macOS paths: Homebrew's CA bundle and 1Password's
+op-ssh-sign. On Linux, dot init --only git links ~/.config/git/platform.conf to the tracked
+[linux.conf](../../../stow/git/.config/git/linux.conf). The public configuration includes
+platform.conf before local.conf. Git skips a missing include, so macOS never reads it.
+
+linux.conf uses the system bundle at /etc/ssl/certs/ca-certificates.crt, turns off
+core.fsmonitor (Git's monitor supports only macOS and Windows), and signs with ssh-keygen.
+Commit signing stays on. ssh-keygen signs with the public user.signingkey through the SSH
+agent, so connect with the 1Password agent forwarded:
+
+```fish
+ssh -A my-server
+```
+
+Without an agent that holds the signing key, commits fail instead of going out unsigned.
+Doctor checks the platform.conf link and the effective CA bundle.

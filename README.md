@@ -1,8 +1,9 @@
 # dots
 
-Personal dotfiles for macOS on Apple Silicon, managed with GNU Stow and the `dot` CLI.
+Personal dotfiles for macOS on Apple Silicon and headless Ubuntu machines,
+managed with GNU Stow and the `dot` CLI.
 
-## Setup
+## Setup on macOS
 
 Install [Homebrew](https://brew.sh) first. Then clone the repository, run setup,
 and put `dot` on PATH:
@@ -23,6 +24,26 @@ Rust setup is optional. Setup offers rustup from `https://sh.rustup.rs` if missi
 Fish loads `~/.cargo/env.fish` when present. `dot doctor` checks for rustup.
 Authenticate apps separately. Credentials are not part of these dotfiles.
 
+## Setup on Ubuntu
+
+Debian and Ubuntu servers and VMs use apt instead of Homebrew. Your account needs sudo.
+Install Git, then run the same commands:
+
+```fish
+sudo apt-get update; and sudo apt-get install -y git curl
+git clone https://github.com/luxass/dots.git ~/dots
+cd ~/dots
+./dot/bin/dot init
+./dot/bin/dot link
+```
+
+Setup installs [packages/apt](packages/apt), then starship, mise, and uv into
+`~/.local/bin` (the `linux_extras` component). macOS-only components such as Homebrew
+and Cua Driver are skipped. Log in again after setup changes the login shell to Fish.
+Commit signing stays on: forward the 1Password SSH agent with `ssh -A`
+(see [Git](dot/lib/components/git.md#linux)).
+`dot/tests/headless-ubuntu` runs the whole setup in an Ubuntu container.
+
 ## Everyday commands
 
 ```fish
@@ -31,14 +52,14 @@ dot update --only rex,pi    # Update some components
 dot doctor                  # Check every component, including a secret scan
 dot components              # What dot manages, in run order
 dot stow                    # Re-link the Stow packages
-dot package add ripgrep     # Install a package and add it to packages/bundle
+dot package add ripgrep     # Install a package and add it to packages/bundle (or packages/apt)
 dot check-packages          # Report missing packages
 dot help                    # All commands and global options
 ```
 
 `init`, `update`, and `doctor` take `--only` and `--skip` with component names.
 `init` and `update` also take `--dry-run`.
-`dot update` upgrades every outdated Homebrew package without asking.
+`dot update` upgrades every outdated Homebrew or apt package without asking.
 `dot stow` backs up blocking files before replacing them.
 See [managed links](dot/lib/components/stow.md) for backup locations and recovery notes.
 [dot/README.md](dot/README.md) explains how the CLI works.
@@ -47,7 +68,7 @@ See [managed links](dot/lib/components/stow.md) for backup locations and recover
 
 Instructions live beside each component's implementation:
 
-- [Homebrew packages](dot/lib/components/packages.md)
+- [Homebrew and apt packages](dot/lib/components/packages.md)
 - [Managed links and local state](dot/lib/components/stow.md)
 - [Git identities and signing](dot/lib/components/git.md)
 - [Fish and plugins](dot/lib/components/fish.md)

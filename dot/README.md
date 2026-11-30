@@ -1,11 +1,13 @@
 # dot
 
-`dot` sets up, updates, and checks this Mac from the repository. It is Bash,
-split into small files. It runs on the macOS system Bash (3.2) and needs no
-managed language runtime.
+`dot` sets up, updates, and checks this Mac or Ubuntu machine from the repository.
+It is Bash, split into small files. It runs on the macOS system Bash (3.2) and on
+Linux Bash, and needs no managed language runtime. platform.sh detects the OS,
+and each component names the OS it runs on (`define_component NAME required|optional
+"Title" [all|darwin|linux]`).
 
 ```fish
-dot init                    # install everything (new Mac)
+dot init                    # install everything (new machine)
 dot update                  # pull the repository, then update everything
 dot doctor                  # check everything; exits 1 on critical problems
 dot components              # what dot manages, in run order
@@ -42,7 +44,7 @@ Each component is `required` or `optional`. A failed required step stops
 components warn and continue. `dot components` shows the table.
 
 `init` and `update` take a run lock in the local dot state directory
-(`~/.local/state/dot/run.lock`), so two runs never change the Mac at the same time.
+(`~/.local/state/dot/run.lock`), so two runs never change the machine at the same time.
 
 ## Layout
 
@@ -53,18 +55,20 @@ dot/
 │   ├── dot-lib.sh             # loads everything below in order
 │   ├── dot-main.sh            # global options, command list, dispatch
 │   ├── paths.sh               # repository paths and managed versions
+│   ├── platform.sh            # DOT_OS, DOT_PACKAGE_MANAGER, run_as_root
 │   ├── terminal-output.sh     # print_*, confirm, no_args
 │   ├── file-links.sh          # backup_path, ensure_link, check_link
 │   ├── dotfiles-repo.sh       # repo_git
 │   ├── run-lock.sh            # acquire_run_lock, release_run_lock
-│   ├── package-lists.sh       # packages/bundle and bundle.work: read, add, remove
-│   ├── package-manager.sh     # Homebrew install, upgrade, uninstall, list
+│   ├── package-lists.sh       # packages/bundle, bundle.work, and apt: read, add, remove
+│   ├── package-manager.sh     # Homebrew and apt install, upgrade, uninstall, list
 │   ├── component-registry.sh  # define_component, DOT_COMPONENT_ORDER, --only/--skip
 │   ├── component-runner.sh    # run_component_phase install|update|check, summary
 │   ├── components/<name>.sh   # one per component, with <name>.md beside it
 │   └── *.bats                 # tests, next to the code they cover
 ├── commands/<command>.sh      # cmd_<command> and cmd_<command>_usage (dashes become _)
-└── tests/test-helpers.bash    # shared bats setup: a temporary HOME
+├── tests/test-helpers.bash    # shared bats setup: a temporary HOME, use_platform_for_test
+└── tests/headless-ubuntu      # full init, update, and doctor in an Ubuntu container
 ```
 
 Sourcing `dot/bin/dot` defines every function and runs nothing. The bats tests use that.
@@ -100,7 +104,7 @@ Sourcing `dot/bin/dot` defines every function and runs nothing. The bats tests u
 3. Run `dot lint`. The registry tests fail when a component file is not in the
    order list or a step is missing.
 
-A plain Homebrew package is not a component: run `dot package add <name>`.
+A plain Homebrew or apt package is not a component: run `dot package add <name>`.
 
 ## Add a command
 

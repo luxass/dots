@@ -1,6 +1,6 @@
 # DOTFILES
 
-Personal macOS development environment managed with GNU Stow and the `dot` CLI.
+Personal macOS and headless Ubuntu development environment managed with GNU Stow and the `dot` CLI.
 This repo is public-facing. [README.md](README.md) is the entry point.
 [dot/README.md](dot/README.md) explains the CLI. Operational references live beside
 component scripts in `dot/lib/components/*.md`.
@@ -11,7 +11,8 @@ component scripts in `dot/lib/components/*.md`.
 | --- | --- | --- |
 | Setup, update, and doctor flow | `dot/commands/{init,update,doctor}.sh`, `dot/lib/component-runner.sh` | [dot](dot/README.md) |
 | Component order and selection | `dot/lib/component-registry.sh` | [dot](dot/README.md) |
-| Packages | `dot/lib/components/packages.sh`, `dot/lib/package-*.sh`, `dot/commands/package.sh`, `packages/bundle*` | [Packages](dot/lib/components/packages.md) |
+| Packages | `dot/lib/components/packages.sh`, `dot/lib/package-*.sh`, `dot/commands/package.sh`, `packages/bundle*`, `packages/apt`, `dot/lib/components/linux_extras.sh` | [Packages](dot/lib/components/packages.md) |
+| Platform detection | `dot/lib/platform.sh` | [dot](dot/README.md) |
 | Paths and versions | `dot/lib/paths.sh` | |
 | Managed links | `dot/lib/components/stow.sh`, `dot/lib/file-links.sh` | [Stow](dot/lib/components/stow.md) |
 | Runtime policy and global tools | `dot/lib/components/pnpm.sh`, `stow/runtime-policy/` | [pnpm](dot/lib/components/pnpm.md) |
@@ -22,22 +23,26 @@ component scripts in `dot/lib/components/*.md`.
 | Pi customizations and reviews | `stow/pi/.pi/agent/`, `stow/plannotator/` | [Pi](dot/lib/components/pi.md) |
 | Cua Driver | `dot/lib/components/cua.sh` | [Cua](dot/lib/components/cua.md) |
 | Shared Agent Skills | `shared/agents/`, `dot/lib/components/skills.sh` | [Skills](dot/lib/components/skills.md) |
-| Tests | `dot/**/*.bats`, `dot/tests/test-helpers.bash` | [dot](dot/README.md) |
+| Tests | `dot/**/*.bats`, `dot/tests/test-helpers.bash`, `dot/tests/headless-ubuntu` | [dot](dot/README.md) |
 
 ## CLI DESIGN
 
 - `dot/bin/dot` loads `dot/lib/dot-lib.sh` and runs `dot_main`. Sourcing it only defines
   functions, which the bats tests use. `dot link` puts `~/.local/bin/dot` on PATH.
-- Target macOS system Bash 3.2. Do not use associative arrays, `mapfile`, `${x,,}`,
+- Target macOS system Bash 3.2; the same code runs on Linux Bash. Do not use associative arrays, `mapfile`, `${x,,}`,
   `[[ -v ]]`, or globstar. Guard empty-array expansion under `set -u`.
   Assign arrays, then mark them `readonly NAME`: on Bash 3.2, `readonly NAME=(...)` inside a
   function makes a local array. Test with `/bin/bash`, not Homebrew's Bash.
   Runtime code must not require Node.js, Python, Ruby, or another managed language runtime.
 - Everything dot sets up is a component. `dot/lib/components/<name>.sh` calls
-  `define_component NAME required|optional "Title"` and defines `component_<name>_install`
+  `define_component NAME required|optional "Title" [all|darwin|linux]` and defines `component_<name>_install`
   (safe to run again) and `component_<name>_check`. `component_<name>_update` is optional;
   without it, update runs install. List the name in `DOT_COMPONENT_ORDER` in
   `dot/lib/component-registry.sh`. Remove both to remove a component.
+- Platform differences live in `dot/lib/platform.sh` (`DOT_OS`, `DOT_PACKAGE_MANAGER`, `is_macos`,
+  `is_linux`, `run_as_root`, `sha256_digest`). Tag OS-only components instead of skipping inside
+  them. Use `is_linux` branches inside a shared component only for small differences.
+  Tests run as macOS by default; call `use_platform_for_test ubuntu` for Linux paths.
   Put useful operating instructions beside it as `<name>.md`.
 - init, update, and doctor walk `DOT_COMPONENT_ORDER`. A failed required step stops init and
   update, and a failed required check fails doctor. Optional components warn and continue.
@@ -56,7 +61,8 @@ component scripts in `dot/lib/components/*.md`.
 
 ## SAFETY AND LOCAL STATE
 
-- Target macOS on Apple Silicon unless asked otherwise. Prefer the `dot` CLI, never bare Stow.
+- Target macOS on Apple Silicon and headless Debian/Ubuntu (apt) servers and VMs. No Linux desktop,
+  WSL, or non-apt distributions unless asked. Prefer the `dot` CLI, never bare Stow.
 - Edit files under `stow/`, not symlink targets in HOME. Do not stage or commit unless asked.
 - Never track or stow tokens, auth, private keys, private identities, histories, sessions,
   logs, caches, sockets, downloaded plugins, or machine-local secrets. Never print sensitive
@@ -72,14 +78,16 @@ component scripts in `dot/lib/components/*.md`.
   `~/.config/git/local.conf` last. Private profiles belong there and under `~/.config/git/extras/`.
   Keep work name, email, and signing key together. Keep private paths in Git and Stow ignores
   and out of `stow_sources`. Preserve signing behavior.
-- Use Homebrew's CA bundle. Never modify Apple's system bundle or disable TLS verification.
+- Use Homebrew's CA bundle on macOS and the system bundle on Linux (`stow/git/.config/git/linux.conf`,
+  linked as `~/.config/git/platform.conf` on Linux only). Never modify Apple's system bundle or
+  disable TLS verification. Commit signing stays on for Linux too (ssh-keygen with a forwarded agent).
 - Runtime policy holds install rules, never auth. Keep release-age overrides scoped to a command.
   Never relax the global policy. Use Socket Firewall for package-manager installs
   (`sfw pnpm install`, `sfw npm install`, etc.). Only standalone pnpm and sfw bootstraps are exempt.
 - Use HOME, repo-relative paths, or existing helpers instead of hardcoded user paths.
   Do not create nested Git repositories or unmanaged dependency installs inside Stow packages.
 - Do not reintroduce OpenCode, Herdr, tmux, Ghostty, skhd, lazygit, wezterm, Neovim configuration, or custom alias/function
-  files unless requested. Do not add Linux setup or casks in `packages/bundle.work` unless asked.
+  files unless requested. Do not add casks in `packages/bundle.work` or a Linux work list unless asked.
 
 ## FEATURE CONSTRAINTS
 
@@ -91,6 +99,10 @@ Read the relevant feature reference before changing its behavior. These constrai
   package. Run Homebrew changes through `brew_without_cleanup`. Never add `brew cleanup`,
   automatic cleanup, or anything that deletes user data. Failed installs are recorded only in the
   local dot state directory.
+- apt: `packages/apt` lists one package per line. Run apt through `apt_get` (root via `run_as_root`,
+  noninteractive). Never run `apt-get autoremove`, `purge`, or `dist-upgrade`. Tools apt lacks
+  go in `linux_extras` (official installers into `~/.local/bin`, downloaded to a file before running)
+  and must not edit tracked shell configuration.
 - Pi: Git allow-lists customizations. Expect Pi to rewrite `settings.json`.
   Pi extension dependencies install in `stow/pi/.pi` (Pi resolves imports from the real path),
   through `dot init --only pi`. That one install allows npm scripts so Git dependencies such as mpl
@@ -98,6 +110,8 @@ Read the relevant feature reference before changing its behavior. These constrai
   Never include credentials or local development package paths. Re-add local packages with `pi install`.
 - Rex: install only when missing, from the Bleeding Edge appcast, after signature, team ID,
   bundle ID, and notarization checks. Never replace, launch, or restart an existing app.
+  On Linux, install only when missing through Superlogical's signed apt repository (snapshot
+  channel); apt owns updates.
   Rex's updater owns updates. Keep Remote Control enabled and import missing themes with
   `init.lua`'s `import_*` actions. Preserve terminfo and missing-skill setup offers.
   Keep generated theme IDs, the registry, `ssh_config`, and `terminfo-hosts` local.
@@ -123,8 +137,10 @@ Read the relevant feature reference before changing its behavior. These constrai
   Style comes from `.editorconfig` and `.shellcheckrc`.
 - Run `dot doctor` after setup behavior changes. Use `dot info` for paths, runtimes, and status.
 - `dot hooks` installs the tracked pre-push hook and repo filters. The hook runs
-  `dot secret-scan` and `dot lint`. CI also runs `dot init --only stow,skills`,
-  `dot doctor --only stow,skills`, and `dot unstow` in an empty HOME.
+  `dot secret-scan` and `dot lint`. CI runs them on macOS and Ubuntu, plus `dot init --only stow,skills`,
+  `dot doctor --only stow,skills`, and `dot unstow` in an empty HOME. Pushes to main also run
+  `dot/tests/headless-ubuntu` (full init, update, doctor in an `ubuntu:24.04` container).
+  Run it locally after Linux setup changes; it needs Docker and never changes the host.
 - The secret scanner never prints values. It skips ignored files, submodules, and history.
   Execution errors must fail the command. Reviewed exceptions in `.secret-scan-allowlist`
   match an exact source-line SHA-256 plus path. Never use whole-file or directory exclusions.
