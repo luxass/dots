@@ -30,7 +30,7 @@ setup() {
 component_stow_update() {
   local owner inode
   read -r owner <"$DOT_RUN_LOCK_DIR/pid" || return 1
-  inode="$(stat -f %i "$DOT_RUN_LOCK_DIR")" || return 1
+  inode="$(stat -c %i "$DOT_RUN_LOCK_DIR" 2>/dev/null || stat -f %i "$DOT_RUN_LOCK_DIR")" || return 1
   printf 'update %s %s %s %s %s\n' "$owner" "$inode" "$$" "$DOT_VERBOSE" "$DOT_YES" >>"$UPDATE_TEST_TRACE"
 }
 EOF
@@ -48,7 +48,7 @@ EOF
 #!/bin/bash
 lock="$XDG_STATE_HOME/dot/run.lock"
 read -r owner <"$lock/pid" || exit 1
-inode="$(stat -f %i "$lock")" || exit 1
+inode="$(stat -c %i "$lock" 2>/dev/null || stat -f %i "$lock")" || exit 1
 printf 'pull %s %s\n' "$owner" "$inode" >>"$UPDATE_TEST_TRACE"
 EOF
   chmod +x "$checkout/.git/hooks/post-merge"
@@ -62,7 +62,7 @@ teardown() {
   mkdir -p "$lock"
   printf '%s\n' "$$" >"$lock/pid"
   local inode
-  inode="$(stat -f %i "$lock")"
+  inode="$(stat -c %i "$lock" 2>/dev/null || stat -f %i "$lock")"
 
   run "$checkout/dot/bin/dot" update --dry-run --only stow,skills --skip skills
   [ "$status" -eq 0 ]
@@ -71,7 +71,7 @@ teardown() {
   [[ "$output" != *"Would run component_skills_install"* ]]
   [ "$(git -C "$checkout" rev-parse HEAD)" = "$initial_head" ]
   [ "$(git -C "$checkout" rev-parse origin/main)" = "$initial_head" ]
-  [ "$(stat -f %i "$lock")" = "$inode" ]
+  [ "$(stat -c %i "$lock" 2>/dev/null || stat -f %i "$lock")" = "$inode" ]
   [ "$(<"$lock/pid")" = "$$" ]
   [ ! -e "$UPDATE_TEST_TRACE" ]
   [ -z "$(find "$HOME" -type l)" ]

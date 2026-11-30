@@ -1,0 +1,34 @@
+# Debian and Ubuntu base packages: one apt package per line, # starts a comment.
+# Tools apt lacks or ships too old come from the linux_extras component.
+# Some Debian names differ from Homebrew's commands:
+#   bat      installs batcat (conf.d/linux.fish adds a bat alias)
+#   fd-find  installs fdfind (conf.d/linux.fish adds an fd alias)
+
+bat
+build-essential
+ca-certificates
+curl
+direnv
+eza
+fd-find
+file
+fish
+fzf
+gh
+git
+golang-go
+jq
+just
+less
+locales
+neovim
+openssh-client
+procps
+ripgrep
+rsync
+stow
+unzip
+wget
+xz-utils
+zip
+zoxide

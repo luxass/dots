@@ -47,7 +47,9 @@ pnpm_install_standalone() {
   }
 
   print_info "Installing standalone pnpm $PNPM_INSTALL_VERSION"
-  if ! curl -fsSL https://get.pnpm.io/install.sh | env PNPM_VERSION="$PNPM_INSTALL_VERSION" SHELL="$fish" sh -; then
+  # PNPM_NO_MODIFY_PATH: conf.d/pnpm.fish already sets PNPM_HOME, and pnpm setup
+  # would rewrite the tracked config.fish (on Linux it replaced the Stow link).
+  if ! curl -fsSL https://get.pnpm.io/install.sh | env PNPM_VERSION="$PNPM_INSTALL_VERSION" PNPM_NO_MODIFY_PATH=1 SHELL="$fish" sh -; then
     print_error "Failed to install pnpm"
     return 1
   fi

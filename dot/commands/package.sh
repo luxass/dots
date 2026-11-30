@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # dot package: edit the package lists (dot/lib/package-lists.sh) and install,
-# upgrade, or uninstall through Homebrew (dot/lib/package-manager.sh).
+# upgrade, or uninstall through Homebrew or apt (dot/lib/package-manager.sh).
 
 cmd_package_usage() {
   cat <<EOF
@@ -9,12 +9,14 @@ ${BOLD}USAGE${RESET}
 
 ${BOLD}SUBCOMMANDS${RESET}
   list [all|base|work]                List packages and whether they are installed (default)
-  add NAME [brew|cask] [base|work]    Install a package and add it to a list
+  add NAME [brew|cask|apt] [base|work]
+                                      Install a package and add it to a list
   remove NAME [base|work|all]         Remove a package from the lists; asks before uninstalling
   update [NAME|all] [all|base|work]   Upgrade one package, one list, or everything
 
-TYPE is detected when omitted. base is packages/bundle. work is
-packages/bundle.work, which takes formulas only.
+TYPE is detected when omitted. On macOS, base is packages/bundle and work is
+packages/bundle.work, which takes formulas only. On Debian and Ubuntu, base
+is packages/apt and there is no work list.
 
 ${BOLD}EXAMPLES${RESET}
   dot package add ripgrep
@@ -67,14 +69,14 @@ package_command_add() {
 
   if [[ -z "$package_name" || "$package_name" == -* ]]; then
     print_error "Package name required"
-    print_info "Usage: dot package add NAME [brew|cask] [base|work]"
+    print_info "Usage: dot package add NAME [brew|cask|apt] [base|work]"
     return 1
   fi
   shift
   for argument in "$@"; do
     case "$argument" in
       base | work) list_name="$argument" ;;
-      auto | brew | cask) package_type="$argument" ;;
+      auto | brew | cask | apt) package_type="$argument" ;;
       *)
         print_error "Unexpected argument for package add: $argument"
         return 1
@@ -82,7 +84,7 @@ package_command_add() {
     esac
   done
 
-  homebrew_require || return 1
+  package_manager_require || return 1
   list_file="$(package_list_file "$list_name")" || return 1
   if [[ "$package_type" == auto ]]; then
     package_type="$(package_detect_type "$package_name")"
@@ -132,8 +134,8 @@ package_command_remove() {
     print_warning "Package '$package_name' is not in any package list"
     return 0
   fi
-  homebrew_require || return 1
-  if confirm "Uninstall '$package_name' from this Mac?" n; then
+  package_manager_require || return 1
+  if confirm "Uninstall '$package_name' from this machine?" n; then
     if package_uninstall "$removed_type" "$package_name"; then
       print_success "Uninstalled $package_name"
     else
@@ -152,7 +154,7 @@ package_command_update() {
     print_error "Too many arguments for package update"
     return 1
   fi
-  homebrew_require || return 1
+  package_manager_require || return 1
   list_names="$(selected_package_list_names "$list_argument")" || return 1
 
   print_header "Updating packages"
@@ -161,7 +163,7 @@ package_command_update() {
     return
   fi
 
-  print_info "Updating the Homebrew package index"
+  print_info "Updating the $(package_manager_label) package index"
   package_refresh_index || return 1
   if [[ "$list_argument" == all ]]; then
     package_upgrade_all
@@ -265,7 +267,7 @@ package_command_list() {
     print_error "Too many arguments for package list"
     return 1
   fi
-  homebrew_require || return 1
+  package_manager_require || return 1
   list_names="$(selected_package_list_names "$list_argument")" || return 1
 
   for list_name in $list_names; do

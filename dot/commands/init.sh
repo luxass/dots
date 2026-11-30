@@ -6,7 +6,7 @@ cmd_init_usage() {
 ${BOLD}USAGE${RESET}
   dot init [--only LIST] [--skip LIST] [--dry-run]
 
-Install everything this Mac needs, one component at a time (list them with
+Install everything this machine needs, one component at a time (list them with
 'dot components'). Safe to run again: each step skips what is already
 installed. A failed required component stops the run.
 

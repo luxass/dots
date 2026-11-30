@@ -14,7 +14,7 @@ cmd_check_packages() {
   local list_name list_file total missing missing_count all_missing=0
 
   no_args "$@" || return 1
-  homebrew_require || return 1
+  package_manager_require || return 1
   print_header "Checking installed packages"
 
   for list_name in $(package_list_names); do

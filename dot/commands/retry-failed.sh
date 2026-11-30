@@ -7,7 +7,7 @@ ${BOLD}USAGE${RESET}
   dot retry-failed
 
 Retry every package a failed init recorded in $(pretty_path "$FAILED_PACKAGES_DIR")
-(entries are <type>:<name>). See Homebrew's error for each failed install.
+(entries are <type>:<name>). See the package manager's error for each failed install.
 Dot saves packages that still fail before it removes the old records.
 EOF
 }
@@ -41,7 +41,7 @@ cmd_retry_failed() {
     print_error "Failed to read failed package records: $(pretty_path "$FAILED_PACKAGES_DIR")"
     return 1
   fi
-  homebrew_require || return 1
+  package_manager_require || return 1
 
   print_info "Found ${#failed_files[@]} failed package file(s)"
   DOT_FAILED_PACKAGES=()

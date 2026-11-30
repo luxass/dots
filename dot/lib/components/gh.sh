@@ -8,6 +8,16 @@ readonly GH_EXTENSIONS_FILE="$STOW_DIR/gh/.config/gh/extensions.txt"
 
 gh_extension_sources() { sources_file_entries "$GH_EXTENSIONS_FILE"; }
 
+# gh_logged_in: listing and installing extensions needs a GitHub login. A new
+# server has none until you run gh auth login, so callers warn instead of failing.
+gh_logged_in() {
+  if gh auth status >/dev/null 2>&1; then
+    return 0
+  fi
+  print_warning "GitHub CLI is not logged in; run 'gh auth login', then 'dot init --only gh'"
+  return 1
+}
+
 gh_extensions_missing() {
   local registry installed sources
 
@@ -21,6 +31,9 @@ gh_install_extensions() {
   local missing source
 
   [[ -f "$GH_EXTENSIONS_FILE" ]] || return 0
+  if command_exists gh && ! gh_logged_in; then
+    return 0
+  fi
   if ! command_exists gh || ! command_exists sfw; then
     print_error "GitHub CLI extension setup requires gh and sfw; run 'dot init'"
     return 1
@@ -45,6 +58,8 @@ gh_update_extensions() {
   local sources source
 
   command_exists gh || return 0
+  # gh_install_extensions already warned about a missing login.
+  gh auth status >/dev/null 2>&1 || return 0
   sources="$(gh_extension_sources)" || return 1
   [[ -n "$sources" ]] || return 0
   confirm "Update managed GitHub CLI extensions?" n || return 0
@@ -67,6 +82,7 @@ gh_check() {
   fi
   config_dir="${GH_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/gh}"
   check_link "$config_dir/config.yml" "$STOW_DIR/gh/.config/gh/config.yml" "GitHub CLI preferences" || failed=1
+  gh_logged_in || return "$failed"
   missing="$(gh_extensions_missing)" || {
     print_error "Could not read installed GitHub CLI extensions"
     return 1

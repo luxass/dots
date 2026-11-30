@@ -10,6 +10,27 @@ Dot never replaces an existing app. Rex updates itself. Dot never launches or re
 Dot update only configures Rex. It never installs or updates the app.
 The [official guide](https://www.superlogical.com/rex/docs/installation) is the fallback.
 
+## Linux (Debian and Ubuntu)
+
+On Linux, Rex is the `rex` CLI on PATH (or in `REX_BIN_DIR`). Ubuntu has an unrelated
+Perl package that is also named rex, "(R)?ex". Dot accepts a rex only when dpkg names
+Superlogical as the package maintainer, or when `rex version` prints `rex <version>`.
+
+If Superlogical's Rex is missing and the system uses apt, dot init offers to install it.
+Dot downloads Superlogical's [installer](https://pkgs.superlogical.com/rex/install.sh)
+into a new temporary directory and runs it with `--channel snapshot`, the Linux
+equivalent of the Bleeding Edge appcast. Then dot deletes the directory.
+The installer uses sudo. It adds a signed apt repository, pins rex against the Perl
+package, and installs rex. Apt then owns updates, so dot never upgrades Rex itself.
+
+The rex step checks init.lua and reloads it if a server runs. App preferences, theme
+import, and Remote Control need the macOS app, so dot skips them. If the account has a
+systemd user session, the step offers `rex server install`, which starts a server at boot.
+Dot sets XDG_RUNTIME_DIR to /run/user/UID when an SSH session leaves it unset.
+Without a user session, start a server with `rex server start`.
+Terminfo and agent setup work as below. Doctor warns, rather than fails, when Rex or
+its user server is missing. It fails when the configuration is invalid.
+
 ## Link configuration and themes
 
 Launch Rex once to install its bundled CLI, then run dot update --only rex.

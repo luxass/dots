@@ -9,18 +9,19 @@
 
 # Run order for every phase. Later components may use what earlier ones installed.
 DOT_COMPONENT_ORDER=(
-  homebrew # Homebrew itself
-  packages # packages/bundle, and packages/bundle.work when you confirm
-  stow     # Stow packages; before pnpm, so its install policy applies
-  skills   # shared agent skills and their lock
-  git      # private starter files, repository hooks and filters
-  fish     # login shell and Fisher plugins
-  pnpm     # standalone pnpm, Node.js, and pnpm globals such as sfw and pi
-  rust     # rustup
-  gh       # GitHub CLI extensions (needs sfw)
-  pi       # Pi extension dependencies and updates
-  cua      # Cua Driver
-  rex      # Rex app (missing installs only) and its configuration
+  homebrew     # Homebrew itself (macOS)
+  packages     # packages/bundle (+ bundle.work) on macOS, packages/apt on Linux
+  linux_extras # tools apt lacks, installed into ~/.local (Linux)
+  stow         # Stow packages; before pnpm, so its install policy applies
+  skills       # shared agent skills and their lock
+  git          # private starter files, repository hooks and filters
+  fish         # login shell and Fisher plugins
+  pnpm         # standalone pnpm, Node.js, and pnpm globals such as sfw and pi
+  rust         # rustup
+  gh           # GitHub CLI extensions (needs sfw)
+  pi           # Pi extension dependencies and updates
+  cua          # Cua Driver (macOS)
+  rex          # Rex (missing installs only) and its configuration
 )
 readonly DOT_COMPONENT_ORDER
 
@@ -30,12 +31,13 @@ DOT_COMPONENTS=()
 DOT_ONLY_COMPONENTS=""
 DOT_SKIP_COMPONENTS=""
 
-# define_component NAME required|optional TITLE: register a component.
-# Call it once at the top of the component file. A required component stops
-# init and update when its step fails, and its failed check fails doctor.
-# Optional components warn and continue.
+# define_component NAME required|optional TITLE [all|darwin|linux]: register a
+# component. Call it once at the top of the component file. A required
+# component stops init and update when its step fails, and its failed check
+# fails doctor. Optional components warn and continue. The last argument names
+# the OS the component runs on (default all); elsewhere it is never selected.
 define_component() {
-  local name="$1" requirement="$2" title="$3"
+  local name="$1" requirement="$2" title="$3" os="${4:-all}"
 
   if [[ ! "$name" =~ ^[a-z][a-z0-9_]*$ ]]; then
     print_error "Invalid component name '$name': use lowercase letters, digits, and _"
@@ -52,9 +54,17 @@ define_component() {
     print_error "Component $name needs a title"
     return 1
   fi
+  case "$os" in
+    all | darwin | linux) ;;
+    *)
+      print_error "Invalid OS '$os' for component $name: expected all, darwin, or linux"
+      return 1
+      ;;
+  esac
 
   printf -v "DOT_COMPONENT_REQUIREMENT__$name" '%s' "$requirement"
   printf -v "DOT_COMPONENT_TITLE__$name" '%s' "$title"
+  printf -v "DOT_COMPONENT_OS__$name" '%s' "$os"
   DOT_COMPONENTS+=("$name")
 }
 
@@ -71,6 +81,19 @@ component_title() {
 component_is_required() {
   local requirement_var="DOT_COMPONENT_REQUIREMENT__$1"
   [[ "${!requirement_var}" == required ]]
+}
+
+# component_os NAME: print the OS a component runs on: all, darwin, or linux.
+component_os() {
+  local os_var="DOT_COMPONENT_OS__$1"
+  printf '%s\n' "${!os_var:-all}"
+}
+
+# component_runs_here NAME: the component runs on this OS (DOT_OS).
+component_runs_here() {
+  local os
+  os="$(component_os "$1")"
+  [[ "$os" == all || "$os" == "$DOT_OS" ]]
 }
 
 # component_phase_function NAME PHASE: print the function that runs a phase
@@ -99,6 +122,9 @@ select_components() {
     if ! component_is_defined "$name"; then
       print_error "Unknown component '$name' in --only (list them with: dot components)"
       return 1
+    fi
+    if ! component_runs_here "$name"; then
+      print_warning "Component $name runs only on $(component_os "$name"); skipping it on $(platform_label)"
     fi
     DOT_ONLY_COMPONENTS+="$name "
   done
@@ -162,10 +188,12 @@ append_component_option() {
   fi
 }
 
-# component_is_selected NAME: the component runs with the current --only and --skip.
+# component_is_selected NAME: the component runs on this OS and with the
+# current --only and --skip.
 component_is_selected() {
   local name="$1"
 
+  component_runs_here "$name" || return 1
   if [[ -n "$DOT_ONLY_COMPONENTS" && "$DOT_ONLY_COMPONENTS" != *" $name "* ]]; then
     return 1
   fi

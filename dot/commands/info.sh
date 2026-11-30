@@ -26,13 +26,18 @@ cmd_info() {
   no_args "$@" || return 1
 
   print_section "dot $DOT_VERSION"
+  printf '  %-12s %s\n' Platform "$(platform_label) (${DOT_PACKAGE_MANAGER:-no package manager})"
   printf '  %-12s %s\n' Repository "$(pretty_path "$DOTFILES_DIR")" \
     dot "$(pretty_path "$DOT_ROOT")" \
     State "$(pretty_path "$STATE_DIR")" \
     PNPM_HOME "$(pretty_path "$PNPM_HOME")"
 
   print_section "Runtimes"
-  info_row Homebrew brew --version
+  if is_macos; then
+    info_row Homebrew brew --version
+  else
+    info_row apt apt-get --version
+  fi
   info_row pnpm pnpm --version
   info_row Node.js node --version
   info_row npm npm --version

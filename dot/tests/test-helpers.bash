@@ -18,11 +18,33 @@ use_temporary_home() {
   mkdir -p "$HOME" "$DOT_PACKAGES_DIR"
 }
 
-# load_dot_for_test: a temporary HOME, then every dot function.
+# load_dot_for_test: a temporary HOME, then every dot function. Tests run as
+# macOS unless they call use_platform_for_test, so they pass on any CI runner.
 load_dot_for_test() {
   use_temporary_home
   # shellcheck source=../bin/dot
   source "$DOT_TEST_BIN"
+  use_platform_for_test darwin
+}
+
+# use_platform_for_test darwin|ubuntu: pretend dot runs on this platform.
+use_platform_for_test() {
+  case "$1" in
+    darwin)
+      DOT_OS=darwin
+      DOT_DISTRO=""
+      DOT_PACKAGE_MANAGER=brew
+      ;;
+    ubuntu)
+      DOT_OS=linux
+      DOT_DISTRO=ubuntu
+      DOT_PACKAGE_MANAGER=apt
+      ;;
+    *)
+      printf 'unknown test platform: %s\n' "$1"
+      return 1
+      ;;
+  esac
 }
 
 cleanup_dot_test() {
@@ -39,7 +61,7 @@ reset_components_for_test() {
   local name
   for name in ${DOT_COMPONENTS[@]+"${DOT_COMPONENTS[@]}"}; do
     unset -f "component_${name}_install" "component_${name}_update" "component_${name}_check"
-    unset "DOT_COMPONENT_REQUIREMENT__$name" "DOT_COMPONENT_TITLE__$name"
+    unset "DOT_COMPONENT_REQUIREMENT__$name" "DOT_COMPONENT_TITLE__$name" "DOT_COMPONENT_OS__$name"
   done
   DOT_COMPONENTS=()
   DOT_ONLY_COMPONENTS=""

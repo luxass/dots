@@ -4,6 +4,16 @@
 define_component fish optional "Fish shell and plugins"
 
 readonly FISH_PLUGINS_FILE="$HOME/.config/fish/fish_plugins"
+# Fisher on Linux, where apt has no package for it. Homebrew provides it on macOS.
+readonly FISHER_RELEASE_VERSION="4.4.8"
+readonly FISHER_RELEASE_URL="https://raw.githubusercontent.com/jorgebucaran/fisher/$FISHER_RELEASE_VERSION/functions/fisher.fish"
+
+# fish_same_path A B: both paths name the same file. On merged-/usr systems
+# /bin/fish and /usr/bin/fish are one file.
+fish_same_path() {
+  [[ "$1" == "$2" ]] && return 0
+  [[ -e "$1" && -e "$2" && "$(realpath "$1")" == "$(realpath "$2")" ]]
+}
 
 fish_setup() {
   local fish login_shell
@@ -18,26 +28,66 @@ fish_setup() {
     echo "$fish" | sudo tee -a /etc/shells >/dev/null || return 1
   fi
 
-  login_shell="$(dscl . -read "$HOME" UserShell 2>/dev/null | awk '{ print $2 }')"
-  if [[ "$login_shell" == "$fish" ]]; then
+  login_shell="$(login_shell_of_current_user)"
+  if fish_same_path "$login_shell" "$fish"; then
     print_success "Fish is the login shell"
   else
     print_info "Setting Fish as the login shell"
-    chsh -s "$fish" || return 1
-    print_success "Fish is the login shell; restart the terminal to use it"
+    if is_macos; then
+      chsh -s "$fish" || return 1
+    else
+      # chsh asks for the account password; sudo avoids it on passwordless-sudo VMs.
+      run_as_root chsh -s "$fish" "$(id -un)" || return 1
+    fi
+    print_success "Fish is the login shell; log in again to use it"
   fi
 }
 
-# Fisher is a Fish function from Homebrew, not a command on PATH.
+# Fisher is a Fish function (from Homebrew on macOS), not a command on PATH.
 fish_has_fisher() {
   command_exists fish && fish -c 'functions -q fisher' 2>/dev/null
+}
+
+# The Linux Fisher function file. conf.d/fisher.fish puts this directory on
+# fish_function_path. Fisher does not manage this file, like Homebrew's copy on
+# macOS, so `fisher update` neither removes it nor adds Fisher to fish_plugins.
+fish_fisher_file() {
+  printf '%s\n' "${XDG_DATA_HOME:-$HOME/.local/share}/fisher/functions/fisher.fish"
+}
+
+# fish_install_fisher: on Linux, install the pinned fisher.fish when it is
+# missing or another version.
+fish_install_fisher() {
+  local file temp_file
+
+  is_linux || return 0
+  file="$(fish_fisher_file)"
+  if fish_has_fisher && [[ "$(fish -c 'fisher --version' 2>/dev/null)" == *" $FISHER_RELEASE_VERSION" ]]; then
+    print_verbose "Fisher $FISHER_RELEASE_VERSION is installed"
+    return 0
+  fi
+
+  print_info "Installing Fisher $FISHER_RELEASE_VERSION"
+  mkdir -p "${file%/*}" || return 1
+  temp_file="$(mktemp "$file.XXXXXX")" || return 1
+  if ! curl --proto '=https' --tlsv1.2 -fsSL -o "$temp_file" "$FISHER_RELEASE_URL" \
+    || ! grep -q '^function fisher' "$temp_file" || ! mv "$temp_file" "$file"; then
+    rm -f "$temp_file"
+    print_error "Failed to download Fisher $FISHER_RELEASE_VERSION"
+    return 1
+  fi
+  print_success "Fisher $FISHER_RELEASE_VERSION installed"
+}
+
+fish_plugins_wanted() {
+  grep -Ev '^[[:space:]]*(#|$)' "$FISH_PLUGINS_FILE"
 }
 
 # fish_plugins_missing: plugins listed in fish_plugins that are not installed.
 fish_plugins_missing() {
   comm -23 \
-    <(grep -Ev '^[[:space:]]*(#|$)' "$FISH_PLUGINS_FILE" | sort -u) \
-    <(fish -c 'fisher list' 2>/dev/null | sort -u)
+    <(fish_plugins_wanted | sort -u) \
+    <(fish -c 'fisher list' 2>/dev/null | sed 's/@.*$//' | sort -u)
 }
 
 fish_install_plugins() {
@@ -45,7 +95,7 @@ fish_install_plugins() {
 
   [[ -f "$FISH_PLUGINS_FILE" ]] || return 0
   fish_has_fisher || {
-    print_error "Fisher is missing; it comes from packages/bundle ('dot init')"
+    print_error "Fisher is missing; it comes from packages/bundle on macOS ('dot init')"
     return 1
   }
 
@@ -77,7 +127,7 @@ fish_check() {
 
   [[ -f "$FISH_PLUGINS_FILE" ]] || return 0
   if ! fish_has_fisher; then
-    print_error "Fisher is missing; run 'dot init'"
+    print_error "Fisher is missing; run 'dot init --only packages,fish'"
     return 1
   fi
 
@@ -91,9 +141,13 @@ fish_check() {
 
 component_fish_install() {
   fish_setup || return 1
+  fish_install_fisher || return 1
   fish_install_plugins
 }
 
-component_fish_update() { fish_update_plugins; }
+component_fish_update() {
+  fish_install_fisher || return 1
+  fish_update_plugins
+}
 
 component_fish_check() { fish_check; }

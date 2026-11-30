@@ -64,3 +64,37 @@ teardown() {
   touch "$DOT_PACKAGES_DIR/bundle.work"
   [ "$(package_list_names)" = $'base\nwork' ]
 }
+
+@test "package_list_file picks packages/apt on Ubuntu, which has no work list" {
+  use_platform_for_test ubuntu
+  [ "$(package_list_file base)" = "$DOT_PACKAGES_DIR/apt" ]
+  run package_list_file work
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"macOS only"* ]]
+  touch "$DOT_PACKAGES_DIR/bundle.work"
+  [ "$(package_list_names)" = base ]
+}
+
+@test "apt lists take one name per line with comments" {
+  local apt_list="$DOT_PACKAGES_DIR/apt"
+  printf '# Base.\nbat\n\nfd-find  # installs fdfind\nlibstdc++6\n' >"$apt_list"
+
+  [ "$(read_package_list "$apt_list" | tr '\t' ' ')" = $'apt bat\napt fd-find\napt libstdc++6' ]
+  run parse_apt_entry 'Bad Name'
+  [ "$status" -eq 1 ]
+}
+
+@test "package_list_add and package_list_remove edit apt lists in sorted order" {
+  local apt_list="$DOT_PACKAGES_DIR/apt"
+  printf '# Base.\nbat\nfd-find\n' >"$apt_list"
+
+  package_list_add "$apt_list" apt curl
+  package_list_add "$apt_list" apt zoxide
+  [ "$(cat "$apt_list")" = $'# Base.\nbat\ncurl\nfd-find\nzoxide' ]
+
+  run package_list_add "$apt_list" cask slack
+  [ "$status" -eq 1 ]
+
+  [ "$(package_list_remove "$apt_list" curl)" = apt ]
+  [ "$(cat "$apt_list")" = $'# Base.\nbat\nfd-find\nzoxide' ]
+}

@@ -111,6 +111,6 @@ print_component_summary() {
     if component_is_required "$name"; then
       requirement=required
     fi
-    printf '  %s %-10s %-9s %-8s %3ss\n' "$mark" "$name" "$status" "$requirement" "${DOT_RESULT_SECONDS[$index]}"
+    printf '  %s %-13s %-9s %-8s %3ss\n' "$mark" "$name" "$status" "$requirement" "${DOT_RESULT_SECONDS[$index]}"
   done
 }

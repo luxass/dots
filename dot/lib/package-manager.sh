@@ -1,31 +1,76 @@
 # shellcheck shell=bash
-# Homebrew verbs for the package lists: install, upgrade, uninstall, and list.
-# Every verb takes a package type (brew or cask), so commands and components
-# never repeat Homebrew flags. Homebrew's automatic cleanup and autoremove
-# stay off for every change dot makes.
+# Package manager verbs for the package lists: install, upgrade, uninstall,
+# and list. Every verb takes a package type (brew or cask on macOS, apt on
+# Debian and Ubuntu), so commands and components never repeat package manager
+# flags. Homebrew's automatic cleanup and autoremove stay off for every change
+# dot makes, and dot never runs apt autoremove or purge.
 
 # Packages that failed during this run, as "<type>:<name>". See save_failed_packages.
 DOT_FAILED_PACKAGES=()
+
+# package_manager_label: Homebrew or apt, for messages.
+package_manager_label() {
+  case "$DOT_PACKAGE_MANAGER" in
+    brew) printf 'Homebrew\n' ;;
+    apt) printf 'apt\n' ;;
+    *) printf 'package manager\n' ;;
+  esac
+}
+
+# package_manager_require: the package manager for this platform is usable.
+package_manager_require() {
+  case "$DOT_PACKAGE_MANAGER" in
+    brew) homebrew_require ;;
+    apt)
+      if command_exists apt-get && command_exists dpkg-query; then
+        return 0
+      fi
+      print_error "apt-get and dpkg-query are missing on $(platform_label)"
+      return 1
+      ;;
+    *)
+      print_error "No supported package manager on $(platform_label): dot supports Homebrew on macOS and apt on Debian and Ubuntu"
+      return 1
+      ;;
+  esac
+}
+
+# apt_get ARGS...: run apt-get as root without interactive prompts.
+apt_get() {
+  run_as_root env DEBIAN_FRONTEND=noninteractive apt-get "$@"
+}
+
+# apt_upgradable_names: print the installed apt packages that have a newer
+# version. A simulated upgrade needs no root and prints "Inst NAME ..." lines.
+apt_upgradable_names() {
+  local simulation
+
+  simulation="$(LC_ALL=C apt-get -s -o Debug::NoLocking=1 upgrade)" || return 1
+  awk '$1 == "Inst" { print $2 }' <<<"$simulation"
+}
 
 # brew_without_cleanup ARGS...: run brew without its automatic cleanup or autoremove.
 brew_without_cleanup() {
   HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_AUTOREMOVE=1 brew "$@"
 }
 
-# package_types: print the package types dot manages, one per line.
+# package_types: print the package types dot manages on this platform, one per line.
 package_types() {
-  printf '%s\n' brew cask
+  case "$DOT_PACKAGE_MANAGER" in
+    brew) printf '%s\n' brew cask ;;
+    apt) printf '%s\n' apt ;;
+  esac
 }
 
 package_type_is_supported() {
-  case "$1" in
-    brew | cask) return 0 ;;
+  case "$DOT_PACKAGE_MANAGER:$1" in
+    brew:brew | brew:cask | apt:apt) return 0 ;;
     *) return 1 ;;
   esac
 }
 
 unknown_package_type() {
-  print_error "Unknown package type '$1': expected brew or cask"
+  print_error "Unknown package type '$1': expected $(package_types | paste -sd '|' -) on $(platform_label)"
   return 1
 }
 
@@ -36,6 +81,7 @@ package_install() {
   case "$package_type" in
     brew) brew_without_cleanup install --formula "$@" ;;
     cask) brew_without_cleanup install --cask "$@" ;;
+    apt) apt_get install -y "$@" ;;
     *) unknown_package_type "$package_type" ;;
   esac
 }
@@ -47,18 +93,20 @@ package_upgrade() {
   case "$package_type" in
     brew) brew_without_cleanup upgrade --formula "$@" ;;
     cask) brew_without_cleanup upgrade --cask "$@" ;;
+    apt) apt_get install -y --only-upgrade "$@" ;;
     *) unknown_package_type "$package_type" ;;
   esac
 }
 
 # package_uninstall TYPE NAME...: uninstall packages of one type. Dependencies
-# that become unused stay installed.
+# that become unused stay installed, and apt keeps configuration files (remove, not purge).
 package_uninstall() {
   local package_type="$1"
   shift
   case "$package_type" in
     brew) brew_without_cleanup uninstall --formula "$@" ;;
     cask) brew_without_cleanup uninstall --cask "$@" ;;
+    apt) apt_get remove -y "$@" ;;
     *) unknown_package_type "$package_type" ;;
   esac
 }
@@ -68,6 +116,7 @@ package_installed_names() {
   case "$1" in
     brew) brew list --formula -1 ;;
     cask) brew list --cask -1 ;;
+    apt) dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | awk '$1 == "ii" { print $2 }' ;;
     *) unknown_package_type "$1" ;;
   esac
 }
@@ -77,13 +126,17 @@ package_outdated_names() {
   case "$1" in
     brew) brew outdated --formula --quiet ;;
     cask) brew outdated --cask --quiet ;;
+    apt) apt_upgradable_names ;;
     *) unknown_package_type "$1" ;;
   esac
 }
 
 # package_detect_type NAME: print brew for a formula or cask for a cask.
+# apt has one type.
 package_detect_type() {
-  if brew info --json=v2 --formula "$1" >/dev/null 2>&1; then
+  if [[ "$DOT_PACKAGE_MANAGER" == apt ]]; then
+    printf 'apt\n'
+  elif brew info --json=v2 --formula "$1" >/dev/null 2>&1; then
     printf 'brew\n'
   elif brew info --json=v2 --cask "$1" >/dev/null 2>&1; then
     printf 'cask\n'
@@ -93,27 +146,51 @@ package_detect_type() {
   fi
 }
 
-# package_refresh_index: download the newest Homebrew package index.
+# package_refresh_index: download the newest package index.
 package_refresh_index() {
-  brew update
+  case "$DOT_PACKAGE_MANAGER" in
+    apt) apt_get update ;;
+    *) brew update ;;
+  esac
 }
 
-# package_upgrade_all: upgrade every outdated Homebrew package, including
-# packages that are not in a package list.
+# package_upgrade_all: upgrade every outdated package, including packages
+# that are not in a package list. apt-get upgrade never removes packages.
 package_upgrade_all() {
   local outdated
 
-  outdated="$(brew outdated)" || return 1
+  if [[ "$DOT_PACKAGE_MANAGER" == apt ]]; then
+    outdated="$(apt_upgradable_names)" || return 1
+  else
+    outdated="$(brew outdated)" || return 1
+  fi
   if [[ -z "$outdated" ]]; then
-    print_success "All installed Homebrew packages are up to date"
+    print_success "All installed $(package_manager_label) packages are up to date"
     return 0
   fi
   print_info "Upgrading:"
   indent <<<"$outdated"
-  brew_without_cleanup upgrade --yes
+  if [[ "$DOT_PACKAGE_MANAGER" == apt ]]; then
+    apt_get upgrade -y
+  else
+    brew_without_cleanup upgrade --yes
+  fi
 }
 
-# install_package_list FILE: install a Brewfile in one batch. When the batch
+# install_package_list_batch FILE ENTRIES: install every entry in one command.
+install_package_list_batch() {
+  local list_file="$1" entries="$2" names
+
+  if [[ "$(package_list_format "$list_file")" == brewfile ]]; then
+    brew_without_cleanup bundle --file="$list_file"
+    return
+  fi
+  names="$(cut -f 2 <<<"$entries")"
+  # shellcheck disable=SC2086 # apt package names never contain spaces
+  apt_get install -y $names
+}
+
+# install_package_list FILE: install a package list in one batch. When the batch
 # fails, retry one package at a time and record failures in DOT_FAILED_PACKAGES.
 install_package_list() {
   local list_file="$1" list_label entries entry_type entry_name
@@ -123,19 +200,19 @@ install_package_list() {
     print_error "Package list not found: $(pretty_path "$list_file")"
     return 1
   fi
+  if ! entries="$(read_package_list "$list_file")"; then
+    print_error "Failed to read package list: $(pretty_path "$list_file")"
+    return 1
+  fi
+  [[ -n "$entries" ]] || return 0
 
-  if brew_without_cleanup bundle --file="$list_file"; then
+  if install_package_list_batch "$list_file" "$entries"; then
     print_success "All packages in $list_label are installed"
     return 0
   fi
 
   # One bad name fails the whole batch, so retry one package at a time.
   print_warning "Some packages in $list_label failed to install; trying them one at a time"
-  if ! entries="$(read_package_list "$list_file")"; then
-    print_error "Failed to read package list: $(pretty_path "$list_file")"
-    return 1
-  fi
-  [[ -n "$entries" ]] || return 0
   while IFS=$'\t' read -r entry_type entry_name; do
     print_info "Installing $entry_type package: $entry_name"
     if ! package_install "$entry_type" "$entry_name"; then
@@ -167,7 +244,7 @@ load_package_cache() {
 }
 
 # package_listed_name TYPE NAME: brew list and brew outdated drop the tap from
-# tap-qualified names (user/tap/name -> name).
+# tap-qualified names (user/tap/name -> name). apt names have no slash.
 package_listed_name() {
   printf '%s\n' "${2##*/}"
 }
@@ -191,7 +268,7 @@ package_is_outdated() {
   package_name_in_list "$(package_listed_name "$1" "$2")" "${!cache_var}"
 }
 
-# find_missing_packages FILE: print the entries of a Brewfile that are not
+# find_missing_packages FILE: print the entries of a package list that are not
 # installed, as "<type><TAB><name>".
 find_missing_packages() {
   local entries entry_type entry_name status

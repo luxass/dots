@@ -21,7 +21,7 @@ cmd_help() {
     return
   fi
 
-  printf '%sdot%s %s - set up, update, and check this Mac from the dotfiles repository\n\n' "$BOLD" "$RESET" "$DOT_VERSION"
+  printf '%sdot%s %s - set up, update, and check this machine from the dotfiles repository\n\n' "$BOLD" "$RESET" "$DOT_VERSION"
   printf '%sUSAGE%s\n' "$BOLD" "$RESET"
   printf '  dot [OPTIONS] COMMAND [ARGS]\n'
   printf '  dot COMMAND --help\n\n'
@@ -42,7 +42,7 @@ ${BOLD}EXAMPLES${RESET}
   dot update                     # pull and update everything
   dot update --only rex,pi       # update two components
   dot init --dry-run             # show the plan
-  dot doctor                     # check this Mac
+  dot doctor                     # check this machine
   dot components                 # what dot manages
   dot package add ripgrep        # install and add to packages/bundle
 
