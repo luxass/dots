@@ -29,7 +29,8 @@ cmd_doctor() {
   select_components "$DOT_OPTION_ONLY" "$DOT_OPTION_SKIP" || return 1
 
   print_header "Running diagnostics"
-  if command_exists dot; then
+  # dot adds ~/.local/bin for itself; ask about the PATH it started with.
+  if (PATH="$DOT_CALLER_PATH" && hash -r && command -v dot >/dev/null 2>&1); then
     print_success "dot is on PATH"
   else
     print_warning "dot is not on PATH; run '$DOT_ROOT/bin/dot link'"

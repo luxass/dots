@@ -35,10 +35,10 @@ cmd_link() {
     return 1
   fi
   print_success "Linked $(pretty_path "$DOT_LINK_PATH") -> $(pretty_path "$DOT_ROOT/bin/dot")"
-  case ":$PATH:" in
-    *":$HOME/.local/bin:"*) ;;
-    *) print_warning "$(pretty_path "$HOME/.local/bin") is not on PATH" ;;
-  esac
+  # dot adds ~/.local/bin for itself; ask about the PATH it started with.
+  if ! caller_path_has "$HOME/.local/bin"; then
+    print_warning "$(pretty_path "$HOME/.local/bin") is not on PATH"
+  fi
 }
 
 cmd_unlink() {

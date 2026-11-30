@@ -56,6 +56,7 @@ dot/
 │   ├── dot-main.sh            # global options, command list, dispatch
 │   ├── paths.sh               # repository paths and managed versions
 │   ├── platform.sh            # DOT_OS, DOT_PACKAGE_MANAGER, run_as_root
+│   ├── managed-path.sh        # PATH order shared with Fish: PNPM_HOME/bin, ~/.local/bin
 │   ├── terminal-output.sh     # print_*, confirm, no_args
 │   ├── file-links.sh          # backup_path, ensure_link, check_link
 │   ├── dotfiles-repo.sh       # repo_git

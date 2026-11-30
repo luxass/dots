@@ -254,9 +254,9 @@ stow_check() {
     print_success "Stow package links (${#STOW_PACKAGES[@]} packages)"
   fi
 
-  case ":$PATH:" in
-    *":$HOME/.local/bin:"*) ;;
-    *) print_warning "$(pretty_path "$HOME/.local/bin") is not on PATH" ;;
-  esac
+  # dot adds ~/.local/bin for itself; ask about the PATH it started with.
+  if ! caller_path_has "$HOME/.local/bin"; then
+    print_warning "$(pretty_path "$HOME/.local/bin") is not on PATH"
+  fi
   return "$failed"
 }

@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
-# headless-ubuntu: run a full `dot init`, `dot update`, and `dot doctor` in a
-# throwaway Ubuntu container, as a sudo user with no terminal. With no
-# terminal, dot's confirm prompts take their default answers.
+# headless-ubuntu: run a full `dot init`, `dot link`, `dot update`, and
+# `dot doctor` in a throwaway Ubuntu container, as a sudo user with no
+# terminal. With no terminal, dot's confirm prompts take their default answers.
+#
+# The user starts like one on exe.dev's exeuntu image: a preinstalled pi in
+# ~/.local/pi/pi, linked as ~/.local/bin/pi, and ~/.local/bin first on PATH.
+# Setup must leave that pi alone and use the pi it manages, in dot and in Fish.
 #
 # Usage:
 #   dot/tests/headless-ubuntu
@@ -42,18 +46,56 @@ container_main() {
   rsync -a /src/.git/ /home/tester/dots/.git/
   chown -R tester:tester /home/tester/dots
 
+  # exeuntu's preinstalled pi, which dot did not install.
+  mkdir -p /home/tester/.local/pi /home/tester/.local/bin
+  printf '#!/bin/sh\necho exeuntu-pi\n' >/home/tester/.local/pi/pi
+  chmod 0755 /home/tester/.local/pi/pi
+  ln -s /home/tester/.local/pi/pi /home/tester/.local/bin/pi
+  chown -R tester:tester /home/tester/.local
+  local preinstalled_digest
+  preinstalled_digest="$(sha256sum /home/tester/.local/pi/pi)"
+
   cd /home/tester/dots
   run_as_tester ./dot/bin/dot init
+  run_as_tester ./dot/bin/dot link
   # --no-pull: test this checkout, not the remote. A CI checkout is a
   # detached HEAD, where git pull fails.
   run_as_tester ./dot/bin/dot update --no-pull
   run_as_tester ./dot/bin/dot doctor
+
+  check_preinstalled_pi "$preinstalled_digest"
 }
 
-# run_as_tester COMMAND...: run a command as tester with no terminal on stdin.
+# check_preinstalled_pi DIGEST: the preinstalled pi is unchanged, and both
+# dot's PATH order and a Fish shell find the pi in PNPM_HOME first.
+check_preinstalled_pi() {
+  local managed_pi=/home/tester/.local/share/pnpm/bin/pi fish_pi
+
+  if [[ "$(sha256sum /home/tester/.local/pi/pi)" != "$1" ]] \
+    || [[ "$(readlink /home/tester/.local/bin/pi)" != /home/tester/.local/pi/pi ]]; then
+    echo "headless-ubuntu: setup changed the preinstalled pi or its link" >&2
+    return 1
+  fi
+  fish_pi="$(run_as_tester fish -c 'command -s pi')"
+  if [[ "$fish_pi" != "$managed_pi" ]]; then
+    echo "headless-ubuntu: Fish finds pi at '$fish_pi', expected $managed_pi" >&2
+    return 1
+  fi
+  if [[ "$(run_as_tester fish -c 'command -s dot')" != /home/tester/.local/bin/dot ]]; then
+    echo "headless-ubuntu: Fish does not find the dot link" >&2
+    return 1
+  fi
+  echo "headless-ubuntu: the preinstalled pi is untouched; Fish uses $managed_pi"
+}
+
+# run_as_tester COMMAND...: run a command as tester with no terminal on stdin,
+# with ~/.local/bin ahead of PNPM_HOME/bin on PATH, as on exeuntu. env sets
+# PATH, because sudo replaces it with secure_path.
 run_as_tester() {
-  sudo -u tester -H --preserve-env=GITHUB_TOKEN \
-    DEBIAN_FRONTEND=noninteractive "$@" </dev/null
+  sudo -u tester -H --preserve-env=GITHUB_TOKEN env \
+    DEBIAN_FRONTEND=noninteractive \
+    PATH=/home/tester/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/home/tester/.local/share/pnpm/bin \
+    "$@" </dev/null
 }
 
 main() {
@@ -74,7 +116,7 @@ main() {
     -e GITHUB_TOKEN \
     -v "$repo:/src:ro" \
     "$image" \
-    bash -c "$(declare -f container_main run_as_tester); container_main" </dev/null
+    bash -c "$(declare -f container_main check_preinstalled_pi run_as_tester); container_main" </dev/null
 }
 
 main "$@"

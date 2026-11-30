@@ -11,6 +11,12 @@ Restart the terminal afterward. On Linux dot runs chsh through sudo, so password
 machines need no password, and you log in again to use Fish. Put dot on PATH once with ~/dots/dot/bin/dot link.
 It links ~/.local/bin/dot, and [conf.d/paths.fish](../../../stow/fish/.config/fish/conf.d/paths.fish)
 adds ~/.local/bin to PATH.
+
+PATH order is the same in Fish and in dot ([managed-path.sh](../../managed-path.sh)):
+PNPM_HOME/bin first, then ~/.local/bin. Both move the entries to the front even when the
+login environment already lists them. So the pi, node, and pnpm that dot manages win over
+other copies in ~/.local/bin, such as the pi that exe.dev's exeuntu image links there.
+dot never removes those copies; `dot doctor` names any it shadows.
 Mise activates in all shells so scripts can use project runtimes.
 [conf.d/mise.fish](../../../stow/fish/.config/fish/conf.d/mise.fish) disables Homebrew's
 vendor activation to avoid running mise twice. Use mise use inside a project for project runtimes.

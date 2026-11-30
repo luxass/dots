@@ -6,15 +6,17 @@
 DOT_TEST_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DOT_TEST_BIN="$DOT_TEST_ROOT/bin/dot"
 
-# use_temporary_home: point HOME, XDG_STATE_HOME, and the packages directory
-# at a new temporary directory, DOT_TEST_TMP.
+# use_temporary_home: point HOME, XDG_STATE_HOME, XDG_DATA_HOME (and so
+# PNPM_HOME), and the packages directory at a new temporary directory,
+# DOT_TEST_TMP. A shell that exports PNPM_HOME must not reach the real one.
 use_temporary_home() {
   DOT_TEST_TMP="$(mktemp -d)"
   export HOME="$DOT_TEST_TMP/home"
   export XDG_STATE_HOME="$HOME/.local/state"
+  export XDG_DATA_HOME="$HOME/.local/share"
   export DOT_PACKAGES_DIR="$DOT_TEST_TMP/packages"
   export NO_COLOR=1
-  unset DOT_RUN_LOCK_DIR DOT_LIB_LOADED
+  unset DOT_RUN_LOCK_DIR DOT_LIB_LOADED PNPM_HOME DOT_CALLER_PATH
   mkdir -p "$HOME" "$DOT_PACKAGES_DIR"
 }
 

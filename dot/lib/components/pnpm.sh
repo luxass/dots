@@ -2,13 +2,8 @@
 # Standalone pnpm, pnpm-managed Node.js, pnpm globals, and package-manager policy.
 define_component pnpm required "pnpm, Node.js, and pnpm globals"
 
-pnpm_export_path() {
-  export PNPM_HOME
-  case ":$PATH:" in
-    *":$PNPM_HOME/bin:"*) ;;
-    *) export PATH="$PNPM_HOME/bin:$PATH" ;;
-  esac
-}
+# pnpm_export_path: PNPM_HOME/bin first on PATH (managed-path.sh).
+pnpm_export_path() { export_managed_paths; }
 
 in_pnpm_home() { [[ -n "$1" && "$1" == "$PNPM_HOME/bin/"* ]]; }
 
@@ -90,7 +85,8 @@ pnpm_install_globals() {
       fi
       print_warning "npm is not the managed $NPM_RUNTIME_VERSION.x release"
     elif [[ -n "$path" ]]; then
-      print_warning "$command at $path is not managed from PNPM_HOME"
+      # Such as the pi that exe.dev's exeuntu image links in ~/.local/bin.
+      print_info "$command at $(pretty_path "$path") was not installed by dot; it stays, and PNPM_HOME/bin comes first on PATH"
     fi
 
     print_info "Installing pnpm global $package"
@@ -192,6 +188,19 @@ pnpm_update_node() {
   print_success "Node.js $(node --version); restart Node.js applications to use the new runtime"
 }
 
+# pnpm_report_shadowed COMMAND: name other copies of COMMAND later on PATH.
+# dot leaves them alone; PNPM_HOME/bin comes first, so they never run.
+pnpm_report_shadowed() {
+  local other
+
+  while IFS= read -r other; do
+    if [[ -z "$other" ]] || in_pnpm_home "$other"; then
+      continue
+    fi
+    print_info "Another $1 at $(pretty_path "$other") is not managed by dot; the one in PNPM_HOME comes first on PATH"
+  done < <(type -a -P "$1" 2>/dev/null | awk '!seen[$0]++')
+}
+
 pnpm_check_origins() {
   local command path failed=0
 
@@ -202,6 +211,7 @@ pnpm_check_origins() {
       failed=1
     elif in_pnpm_home "$path"; then
       print_success "$command resolves from PNPM_HOME"
+      pnpm_report_shadowed "$command"
     else
       print_error "$command is not managed by pnpm: $path"
       failed=1

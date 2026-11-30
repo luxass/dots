@@ -82,6 +82,6 @@ dot_main() {
     return
   fi
 
-  pnpm_export_path
+  export_managed_paths
   "$handler" "$@"
 }

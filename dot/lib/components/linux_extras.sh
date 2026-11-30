@@ -13,12 +13,8 @@ LINUX_EXTRAS_TOOLS=(
 )
 readonly LINUX_EXTRAS_TOOLS
 
-linux_extras_export_path() {
-  case ":$PATH:" in
-    *":$LINUX_EXTRAS_BIN_DIR:"*) ;;
-    *) export PATH="$LINUX_EXTRAS_BIN_DIR:$PATH" ;;
-  esac
-}
+# linux_extras_export_path: ~/.local/bin on PATH, after PNPM_HOME/bin (managed-path.sh).
+linux_extras_export_path() { export_managed_paths; }
 
 # linux_extras_run_installer COMMAND URL: download an installer to a temporary
 # file, then run it, so a partial download never runs. Installers write to

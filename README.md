@@ -40,6 +40,8 @@ cd ~/dots
 Setup installs [packages/apt](packages/apt), then starship, mise, and uv into
 `~/.local/bin` (the `linux_extras` component). macOS-only components such as Homebrew
 and Cua Driver are skipped. Log in again after setup changes the login shell to Fish.
+A tool that an image preinstalls in `~/.local/bin`, such as exeuntu's pi, stays in place.
+The copy dot manages comes first on PATH.
 Commit signing stays on: forward the 1Password SSH agent with `ssh -A`
 (see [Git](dot/lib/components/git.md#linux)).
 `dot/tests/headless-ubuntu` runs the whole setup in an Ubuntu container.

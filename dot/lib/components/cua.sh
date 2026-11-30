@@ -2,12 +2,8 @@
 # Cua Driver: signed macOS installation, native updates, and read-only checks.
 define_component cua optional "Cua Driver" darwin
 
-cua_export_path() {
-  case ":$PATH:" in
-    *":$HOME/.local/bin:"*) ;;
-    *) export PATH="$HOME/.local/bin:$PATH" ;;
-  esac
-}
+# cua_export_path: ~/.local/bin on PATH, after PNPM_HOME/bin (managed-path.sh).
+cua_export_path() { export_managed_paths; }
 
 cua_offer_permissions() {
   print_info "macOS permissions require your approval: cua-driver permissions grant"

@@ -10,6 +10,8 @@ readonly DOT_COMMANDS_DIR="$DOT_ROOT/commands"
 source "$DOT_LIB_DIR/paths.sh"
 # shellcheck source=terminal-output.sh
 source "$DOT_LIB_DIR/terminal-output.sh"
+# shellcheck source=managed-path.sh
+source "$DOT_LIB_DIR/managed-path.sh"
 # shellcheck source=platform.sh
 source "$DOT_LIB_DIR/platform.sh"
 # shellcheck source=file-links.sh
