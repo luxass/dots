@@ -5,9 +5,13 @@ define_component stow required "Stow packages"
 
 stow_require() {
   command_exists stow && return 0
-  homebrew_require || return 1
+  package_manager_require || return 1
   print_info "Installing GNU Stow"
-  brew install stow
+  if [[ "$DOT_PACKAGE_MANAGER" == apt ]]; then
+    package_install apt stow
+  else
+    package_install brew stow
+  fi
 }
 
 # Deployment files only; skip the shared ignore file and source byproducts.
