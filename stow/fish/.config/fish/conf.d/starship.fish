@@ -1,5 +1,14 @@
 if status is-interactive; and set -l starship_bin (command -s starship)
-    set -l starship_cache "$__fish_cache_dir/starship_init.fish"
+    # Fish 4 sets __fish_cache_dir; older Fish, such as Ubuntu 24.04's 3.7, does not.
+    set -l starship_cache_dir "$__fish_cache_dir"
+    if test -z "$starship_cache_dir"
+        if test -n "$XDG_CACHE_HOME"
+            set starship_cache_dir "$XDG_CACHE_HOME/fish"
+        else
+            set starship_cache_dir "$HOME/.cache/fish"
+        end
+    end
+    set -l starship_cache "$starship_cache_dir/starship_init.fish"
     # The generated script embeds the command path. The resolved Homebrew path
     # also includes the Cellar version, so upgrades invalidate the cache.
     set -l starship_cache_key "# starship-init: $starship_bin "(path resolve -- "$starship_bin")
@@ -8,7 +17,7 @@ if status is-interactive; and set -l starship_bin (command -s starship)
         read starship_cached_key <"$starship_cache"
     end
     if test "$starship_cached_key" != "$starship_cache_key"
-        if mkdir -p -- "$__fish_cache_dir"; and set -l starship_tmp (mktemp "$starship_cache.XXXXXX")
+        if mkdir -p -- "$starship_cache_dir"; and set -l starship_tmp (mktemp "$starship_cache.XXXXXX")
             # Publish only complete output, even when multiple shells start together.
             if begin
                 printf '%s\n' "$starship_cache_key"

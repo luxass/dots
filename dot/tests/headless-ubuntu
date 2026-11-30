@@ -64,6 +64,27 @@ container_main() {
   run_as_tester ./dot/bin/dot doctor
 
   check_preinstalled_pi "$preinstalled_digest"
+  check_starship_cache
+}
+
+# check_starship_cache: an interactive Fish caches Starship's init script
+# without errors. Ubuntu's Fish 3.7 has no __fish_cache_dir, so starship.fish
+# falls back to XDG_CACHE_HOME/fish (env.fish sets XDG_CACHE_HOME).
+check_starship_cache() {
+  local errors
+
+  # TERM: sudo starts Fish without one, and Fish warns about the terminal.
+  errors="$(run_as_tester env TERM=xterm-256color fish --interactive -c true 2>&1 >/dev/null)" || true
+  if [[ -n "$errors" ]]; then
+    echo "headless-ubuntu: an interactive Fish printed errors:" >&2
+    printf '%s\n' "$errors" >&2
+    return 1
+  fi
+  if [[ ! -s /home/tester/.cache/fish/starship_init.fish ]]; then
+    echo "headless-ubuntu: Starship's init cache is missing from ~/.cache/fish" >&2
+    return 1
+  fi
+  echo "headless-ubuntu: Fish caches Starship's init in ~/.cache/fish"
 }
 
 # check_preinstalled_pi DIGEST: the preinstalled pi is unchanged, and both
@@ -116,7 +137,7 @@ main() {
     -e GITHUB_TOKEN \
     -v "$repo:/src:ro" \
     "$image" \
-    bash -c "$(declare -f container_main check_preinstalled_pi run_as_tester); container_main" </dev/null
+    bash -c "$(declare -f container_main check_preinstalled_pi check_starship_cache run_as_tester); container_main" </dev/null
 }
 
 main "$@"
