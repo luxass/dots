@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
+import type { PiExec } from "../git-worktrees.ts";
 import { openWorktreeInRex } from "../rex-worktrees.ts";
 
 const path = "/tmp/worktree with spaces; echo not-a-command";
@@ -10,7 +10,7 @@ const env = { REX_BIN_DIR: "/tmp/Rex Bin", REX_SESSION: "session:dev", REX_BLOCK
 
 test("opens a new Pi tab in the current Rex session and passes paths as arguments", async () => {
 	let called = false;
-	const exec: ExtensionAPI["exec"] = async (file, args, options) => {
+	const exec: PiExec = async (file, args, options) => {
 		called = true;
 		assert.equal(file, "/tmp/Rex Bin/rex");
 		assert.deepEqual(args, [

@@ -8,7 +8,7 @@ import { promisify } from "node:util";
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 
-import { GitWorktrees, worktreeDirectoryName } from "../git-worktrees.ts";
+import { GitWorktrees, worktreeDirectoryName, type PiExec } from "../git-worktrees.ts";
 import piWorktreesExtension from "../index.ts";
 
 const execFileAsync = promisify(execFile);
@@ -26,7 +26,7 @@ async function worktreeFixture(t: TestContext) {
 		GIT_AUTHOR_EMAIL: "worktrees@example.invalid",
 		GIT_COMMITTER_EMAIL: "worktrees@example.invalid",
 	};
-	const exec: ExtensionAPI["exec"] = async (command, args, options) => {
+	const exec: PiExec = async (command, args, options) => {
 		try {
 			const result = await execFileAsync(command, args, { cwd: options?.cwd, env });
 			return { ...result, code: 0, killed: false, truncated: false };

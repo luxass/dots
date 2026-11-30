@@ -6,8 +6,8 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { promisify } from "node:util";
 
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
+import type { PiExec } from "../git-worktrees.ts";
 import { GitHubWorktreeSources } from "../github-worktrees.ts";
 
 const HEAD_OID = "a".repeat(40);
@@ -22,7 +22,7 @@ function execResult(stdout: string, code = 0, stderr = "") {
 function githubSourceFixture(metadata: unknown, origin = "git@github.com:Owner/Repo.git") {
 	const cwd = "/repo with spaces";
 	const calls: string[][] = [];
-	const exec: ExtensionAPI["exec"] = async (command, args, options) => {
+	const exec: PiExec = async (command, args, options) => {
 		assert.equal(options?.cwd, cwd);
 		calls.push([command, ...args]);
 		if (command === "gh") return execResult(JSON.stringify(metadata));
@@ -79,7 +79,7 @@ test("rejects a non-GitHub origin and gh metadata for another repository, type, 
 
 test("rejects a GitHub origin repository changed after confirmation metadata was read", async () => {
 	let origin = "https://github.com/Owner/Repo.git";
-	const exec: ExtensionAPI["exec"] = async (command, args) => {
+	const exec: PiExec = async (command, args) => {
 		if (command === "gh") return execResult(JSON.stringify(PR));
 		assert.deepEqual([command, ...args], ["git", "remote", "get-url", "origin"]);
 		return execResult(`${origin}\n`);
@@ -135,7 +135,7 @@ async function githubPullRefFixture(t: TestContext) {
 	const fetchHead = join(repo, ".git", "FETCH_HEAD");
 	await writeFile(fetchHead, `${base}\t\tprevious fetch\n`);
 
-	const exec: ExtensionAPI["exec"] = async (command, args, options) => {
+	const exec: PiExec = async (command, args, options) => {
 		assert.equal(options?.cwd, repo);
 		if (command === "gh") return execResult(JSON.stringify({ ...PR, headRefOid: head }));
 		assert.equal(command, "git");
