@@ -32,12 +32,15 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq stow
 
       # Only mise itself: the next step installs the pinned tools on both OSes.
+      # The repository allows GitHub-owned actions only, so use mise's installer.
       - name: Install mise (Ubuntu)
         if: runner.os == 'Linux'
-        uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
-        with:
-          install: false
-          cache: false
+        run: |
+          set -euo pipefail
+          installer="$RUNNER_TEMP/mise-install.sh"
+          curl --proto '=https' --tlsv1.2 -fsSL -o "$installer" https://mise.run
+          MISE_INSTALL_PATH="$HOME/.local/bin/mise" sh "$installer"
+          echo "$HOME/.local/bin" >>"$GITHUB_PATH"
 
       - name: Install pinned lint tools
         env:
