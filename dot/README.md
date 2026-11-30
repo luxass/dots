@@ -105,7 +105,8 @@ A plain Homebrew package is not a component: run `dot package add <name>`.
 ## Add a command
 
 Create `commands/<command>.sh` with `cmd_<command>` and `cmd_<command>_usage`.
-Add a line to `DOT_COMMAND_SUMMARIES` in `lib/dot-main.sh`, and add it to
+Add a line to `DOT_COMMAND_SUMMARIES` in `lib/dot-main.sh`. Help and Fish
+completions use this list. For command-specific options, edit
 `stow/fish/.config/fish/completions/dot.fish`. The CLI tests fail when a
 listed command has no `--help`.
 

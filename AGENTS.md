@@ -44,7 +44,7 @@ component scripts in `dot/lib/components/*.md`.
   `dot stow` only re-links. Plugins, skills links, and app configuration belong to components.
 - Add commands as `dot/commands/<name>.sh` with `cmd_<name>` and `cmd_<name>_usage`.
   `dot foo-bar` runs `cmd_foo_bar`. Add it to `DOT_COMMAND_SUMMARIES` in `dot/lib/dot-main.sh`
-  and to the `dot.fish` completions.
+  for help and Fish command completion. Add command-specific options to `dot.fish` as needed.
 - Return status explicitly with `|| return 1`. Do not rely on `set -e` in functions:
   it is disabled for functions called from `if`, `&&`, or `||`.
 - Use `x=$((x + 1))`, not `((x++))`, which fails under `set -e` at zero.

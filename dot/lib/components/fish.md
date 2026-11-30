@@ -41,6 +41,8 @@ Dot init installs missing plugins. After editing the list, run dot init --only f
 Dot update updates them and removes unlisted plugins.
 Dot doctor checks installation.
 
-Managed completions live in the tracked completions directory.
+Managed completions live in the tracked completions directory. When you press
+Tab after `dot` or `dot help`, Fish reads the command list from `dot completions`.
+There is no generated file to update.
 OrbStack owns its generated Docker, kubectl, and orbctl completions in HOME.
 Do not commit generated completions, plugin files, or fish_variables.

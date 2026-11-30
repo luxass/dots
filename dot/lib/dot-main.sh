@@ -3,7 +3,7 @@
 # cmd_<command> from dot/commands/<command>.sh. `dot <command> --help` runs
 # cmd_<command>_usage from the same file.
 
-# Every command and its one-line description, for `dot help`.
+# Every command and its one-line description, for help and Fish completions.
 # Arrays are assigned first and marked readonly after: on Bash 3.2,
 # `readonly NAME=(...)` inside a function (bats setup) makes a local.
 DOT_COMMAND_SUMMARIES=(
@@ -11,6 +11,7 @@ DOT_COMMAND_SUMMARIES=(
   "update|Pull the repository, then update every component"
   "doctor|Check every component and report problems"
   "components|List components in run order"
+  "completions|Print Fish command completions"
   "info|Show paths, runtime versions, and repository status"
   "package|List, add, remove, or upgrade packages in the package lists"
   "check-packages|Report installed and missing packages from the package lists"

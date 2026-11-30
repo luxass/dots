@@ -4,26 +4,8 @@ complete -c dot -s y -l yes -d 'Answer yes to confirmations'
 complete -c dot -s h -l help -d 'Show help'
 complete -c dot -l version -d 'Show version'
 
-set -l dot_commands init update doctor components info package check-packages retry-failed stow unstow hooks secret-scan lint benchmark-shell link unlink edit help
-complete -c dot -n __fish_use_subcommand -a init -d 'Install everything (every component install step)'
-complete -c dot -n __fish_use_subcommand -a update -d 'Pull, then update every component'
-complete -c dot -n __fish_use_subcommand -a doctor -d 'Check every component'
-complete -c dot -n __fish_use_subcommand -a components -d 'List components in run order'
-complete -c dot -n __fish_use_subcommand -a info -d 'Show paths, runtimes, and repo status'
-complete -c dot -n __fish_use_subcommand -a package -d 'List, add, remove, or upgrade packages'
-complete -c dot -n __fish_use_subcommand -a check-packages -d 'Report missing packages'
-complete -c dot -n __fish_use_subcommand -a retry-failed -d 'Retry packages that failed during init'
-complete -c dot -n __fish_use_subcommand -a stow -d 'Re-link the Stow packages'
-complete -c dot -n __fish_use_subcommand -a unstow -d 'Remove the Stow and skills links'
-complete -c dot -n __fish_use_subcommand -a hooks -d 'Point Git at .githooks and set up repo filters'
-complete -c dot -n __fish_use_subcommand -a secret-scan -d 'Scan for secrets'
-complete -c dot -n __fish_use_subcommand -a lint -d 'Run shellcheck, shfmt, and bats'
-complete -c dot -n __fish_use_subcommand -a benchmark-shell -d 'Time Fish startup'
-complete -c dot -n __fish_use_subcommand -a link -d 'Link ~/.local/bin/dot'
-complete -c dot -n __fish_use_subcommand -a unlink -d 'Remove ~/.local/bin/dot'
-complete -c dot -n __fish_use_subcommand -a edit -d 'Open the repository in $EDITOR'
-complete -c dot -n __fish_use_subcommand -a help -d 'Show help'
-complete -c dot -n '__fish_seen_subcommand_from help' -a "$dot_commands"
+# Generate candidates on Tab, not at shell startup. Dot help uses the same list.
+complete -c dot -n '__fish_use_subcommand; or __fish_seen_subcommand_from help' -a '(command dot completions 2>/dev/null)'
 
 # init, update, doctor: component selection
 complete -c dot -n '__fish_seen_subcommand_from init update doctor' -l only -x -a '(dot components --names 2>/dev/null)' -d 'Only these components (comma-separated)'
