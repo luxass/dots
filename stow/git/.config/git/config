@@ -51,6 +51,11 @@
 [url "git@github.com:"]
 	insteadOf = https://github.com/
 
+# Platform overrides: dot links platform.conf to linux.conf on Linux only.
+# Git skips includes that do not exist, so macOS uses the values above.
+[include]
+	path = ~/.config/git/platform.conf
+
 # Keep machine-specific overrides last and outside this repository.
 [include]
 	path = ~/.config/git/local.conf

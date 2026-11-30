@@ -11,6 +11,16 @@ readonly GIT_PI_SETTINGS_CLEAN="jq -j 'del(.lastChangelogVersion)'"
 # native lock's missing final newline; leave the on-disk lock untouched.
 readonly GIT_SKILLS_LOCK_CLEAN="jq -j 'del(.lastSelectedAgents)'"
 
+# The public configuration includes platform.conf before local.conf. On Linux
+# it links to the tracked linux.conf; macOS has no platform.conf.
+readonly GIT_PLATFORM_CONFIG="$HOME/.config/git/platform.conf"
+readonly GIT_LINUX_CONFIG="$STOW_DIR/git/.config/git/linux.conf"
+
+git_link_platform_config() {
+  is_linux || return 0
+  ensure_link "$GIT_PLATFORM_CONFIG" linux.conf
+}
+
 # Private starters are created once. Existing local customization is never replaced.
 git_create_private_starters() {
   local dir="$HOME/.config/git"
@@ -69,7 +79,7 @@ git_secret_scan_allowed() {
 
   [[ -f "$file" ]] || return 1
 
-  digest="$(printf '%s' "$2" | shasum -a 256)" || return 2
+  digest="$(printf '%s' "$2" | sha256_digest)" || return 2
   digest="${digest%% *}"
 
   while IFS= read -r entry || [[ -n "$entry" ]]; do
@@ -218,13 +228,18 @@ git_check() {
       failed=1
     fi
   done
-  local bundle configured
-  bundle="$(git config --file "$STOW_DIR/git/.config/git/config" --path --get http.sslCAInfo)" || return 1
+  local bundle configured bundle_file="$STOW_DIR/git/.config/git/config" bundle_label=Homebrew
+  if is_linux; then
+    check_link "$GIT_PLATFORM_CONFIG" "$GIT_LINUX_CONFIG" "Git Linux overrides" "dot init --only git" || failed=1
+    bundle_file="$GIT_LINUX_CONFIG"
+    bundle_label=system
+  fi
+  bundle="$(git config --file "$bundle_file" --path --get http.sslCAInfo)" || return 1
   configured="$(git config --global --includes --path --get http.sslCAInfo || true)"
   if [[ "$configured" == "$bundle" && -s "$bundle" && -r "$bundle" ]]; then
-    print_success "Git Homebrew CA bundle"
+    print_success "Git $bundle_label CA bundle"
   else
-    print_error "Git CA bundle is missing or overridden; check Homebrew ca-certificates and ~/.config/git/config"
+    print_error "Git CA bundle is missing or overridden; check $bundle_label ca-certificates and ~/.config/git/config"
     failed=1
   fi
   if git_secret_scan; then
@@ -242,6 +257,7 @@ git_check() {
 
 component_git_install() {
   git_create_private_starters || return 1
+  git_link_platform_config || return 1
   git_install_hooks
 }
 
