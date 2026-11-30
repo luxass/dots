@@ -26,7 +26,7 @@ cmd_lint() {
 
   no_args "$@" || return 1
   command_exists mise || {
-    print_error "mise is missing; it comes from packages/bundle ('dot init --only packages')"
+    print_error "mise is missing; install it with 'dot init --only packages' (macOS) or 'dot init --only linux_extras' (Linux)"
     return 1
   }
   if ! (cd "$DOTFILES_DIR" && mise trust --show 2>/dev/null | grep -q ': trusted'); then
@@ -40,6 +40,7 @@ cmd_lint() {
     "$DOT_ROOT"/lib/components/*.sh
     "$DOT_ROOT"/commands/*.sh
     "$DOT_ROOT"/tests/*.bash
+    "$DOT_ROOT"/tests/headless-ubuntu
     "$DOTFILES_DIR"/.githooks/*
   )
   tests=("$DOT_ROOT"/lib/*.bats "$DOT_ROOT"/lib/components/*.bats "$DOT_ROOT"/commands/*.bats)

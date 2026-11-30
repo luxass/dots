@@ -10,7 +10,11 @@ permissions:
 
 jobs:
   check:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -19,8 +23,21 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install tools
+      - name: Install tools (macOS)
+        if: runner.os == 'macOS'
         run: brew install stow mise
+
+      - name: Install Stow (Ubuntu)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq stow
+
+      # Only mise itself: the next step installs the pinned tools on both OSes.
+      - name: Install mise (Ubuntu)
+        if: runner.os == 'Linux'
+        uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          install: false
+          cache: false
 
       - name: Install pinned lint tools
         env:
@@ -69,3 +86,20 @@ jobs:
             echo "$left"
             exit 1
           fi
+
+  # A full init, update, and doctor as a sudo user in a fresh Ubuntu container.
+  # Slow, so it runs on pushes to main, not on pull requests.
+  headless-ubuntu:
+    runs-on: ubuntu-latest
+    needs: check
+    if: github.event_name != 'pull_request'
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Init, update, and doctor in Docker
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./dot/tests/headless-ubuntu

@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# headless-ubuntu: run a full `dot init`, `dot update`, and `dot doctor` in a
+# throwaway Ubuntu container, as a sudo user with no terminal. With no
+# terminal, dot's confirm prompts take their default answers.
+#
+# Usage:
+#   dot/tests/headless-ubuntu
+#   DOT_TEST_IMAGE=ubuntu:22.04 dot/tests/headless-ubuntu
+#
+# Needs Docker. The repository is mounted read-only and the container is
+# removed when it exits (docker run --rm), so nothing on the host changes
+# except Docker's image cache. The copy holds tracked and unignored files,
+# uncommitted edits included, plus .git. Ignored files (local secrets,
+# node_modules, caches) stay on the host. GITHUB_TOKEN passes through when it
+# is set, to avoid GitHub API rate limits; it is never printed.
+#
+# Environment:
+#   DOT_TEST_IMAGE  Image to test (default: ubuntu:24.04)
+#   GITHUB_TOKEN    Optional token for installers that call the GitHub API
+set -euo pipefail
+
+# container_main: runs as root inside the container. It prepares a sudo user
+# and a copy of the repository, then runs dot as that user.
+container_main() {
+  set -euo pipefail
+  export DEBIAN_FRONTEND=noninteractive
+
+  # dot's packages component installs the rest; git and curl come first.
+  apt-get update
+  apt-get install -y sudo ca-certificates curl git rsync
+
+  useradd --create-home --shell /bin/bash tester
+  printf 'tester ALL=(ALL) NOPASSWD:ALL\n' >/etc/sudoers.d/tester
+  chmod 0440 /etc/sudoers.d/tester
+
+  # dot's git component needs a Git repository, so .git comes along too.
+  # The bind mount belongs to another user, so Git needs safe.directory.
+  git config --global --add safe.directory /src
+  mkdir -p /home/tester/dots
+  git -C /src ls-files -z --cached --others --exclude-standard \
+    | rsync -a --from0 --files-from=- --ignore-missing-args /src/ /home/tester/dots/
+  rsync -a /src/.git/ /home/tester/dots/.git/
+  chown -R tester:tester /home/tester/dots
+
+  cd /home/tester/dots
+  run_as_tester ./dot/bin/dot init
+  # --no-pull: test this checkout, not the remote. A CI checkout is a
+  # detached HEAD, where git pull fails.
+  run_as_tester ./dot/bin/dot update --no-pull
+  run_as_tester ./dot/bin/dot doctor
+}
+
+# run_as_tester COMMAND...: run a command as tester with no terminal on stdin.
+run_as_tester() {
+  sudo -u tester -H --preserve-env=GITHUB_TOKEN \
+    DEBIAN_FRONTEND=noninteractive "$@" </dev/null
+}
+
+main() {
+  local repo image
+
+  repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
+  image="${DOT_TEST_IMAGE:-ubuntu:24.04}"
+
+  command -v docker >/dev/null 2>&1 || {
+    echo "headless-ubuntu: docker is missing" >&2
+    return 1
+  }
+
+  echo "headless-ubuntu: testing $repo in $image"
+  # -e GITHUB_TOKEN copies the value from this environment only when it is
+  # set, and keeps it off the command line.
+  docker run --rm \
+    -e GITHUB_TOKEN \
+    -v "$repo:/src:ro" \
+    "$image" \
+    bash -c "$(declare -f container_main run_as_tester); container_main" </dev/null
+}
+
+main "$@"

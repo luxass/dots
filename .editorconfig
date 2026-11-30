@@ -7,7 +7,7 @@ insert_final_newline = true
 trim_trailing_whitespace = true
 
 # Shell style for dot, also read by shfmt.
-[{*.sh,*.bash,*.bats,dot,pre-push}]
+[{*.sh,*.bash,*.bats,dot,pre-push,headless-ubuntu}]
 indent_style = space
 indent_size = 2
 shell_variant = bash
