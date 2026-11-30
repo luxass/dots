@@ -55,14 +55,14 @@ test("creation matches Fish's sibling layout and default base, including from a 
 	await run(repo, "switch", "-c", "not-the-default");
 	await run(repo, "commit", "--allow-empty", "-m", "Local commit");
 	const branch = "feature/foo+bar";
-	const plan = await worktrees.planWorktreeCreation(branch, worktreeDirectoryName(branch), "");
+	const plan = await worktrees.planWorktreeCreation({ branch, directory: worktreeDirectoryName(branch), base: "" });
 	assert.equal(plan.path, join(`${repo}.worktrees`, "feature-foo-bar"));
 	await worktrees.createWorktree(plan);
 	assert.equal(await run(plan.path, "symbolic-ref", "--short", "HEAD"), branch);
 	assert.equal(await run(plan.path, "rev-parse", "HEAD"), main);
 
 	const linked = new GitWorktrees(exec, plan.path, "");
-	const explicit = await linked.planWorktreeCreation("review", "review name", "not-the-default");
+	const explicit = await linked.planWorktreeCreation({ branch: "review", directory: "review name", base: "not-the-default" });
 	assert.equal(explicit.path, join(`${repo}.worktrees`, "review name"));
 	await linked.createWorktree(explicit);
 	assert.equal(await run(explicit.path, "rev-parse", "HEAD"), await run(repo, "rev-parse", "not-the-default"));
@@ -78,7 +78,7 @@ test("creation reuses an existing local branch and handles .bare and WT_DIR layo
 	const bare = new GitWorktrees(exec, root, "");
 	assert.deepEqual(await bare.listWorktrees(), []);
 	await run(root, "branch", "existing");
-	const plan = await bare.planWorktreeCreation("existing", "existing", "unused-base");
+	const plan = await bare.planWorktreeCreation({ branch: "existing", directory: "existing", base: "unused-base" });
 	assert.equal(plan.kind, "existing");
 	assert.equal(plan.path, join(root, "existing"));
 	await bare.createWorktree(plan);
@@ -86,15 +86,15 @@ test("creation reuses an existing local branch and handles .bare and WT_DIR layo
 	assert.deepEqual((await bare.listWorktrees()).map((tree) => [tree.path, tree.primary]), [[plan.path, false]]);
 
 	const override = new GitWorktrees(exec, plan.path, "../custom worktrees");
-	assert.equal((await override.planWorktreeCreation("next", "next", "")).path, join(root, "custom worktrees", "next"));
+	assert.equal((await override.planWorktreeCreation({ branch: "next", directory: "next", base: "" })).path, join(root, "custom worktrees", "next"));
 });
 
 test("creation rejects invalid input and never reuses an occupied destination", async (t) => {
 	const { temp, repo, worktrees } = await worktreeFixture(t);
-	await assert.rejects(() => worktrees.planWorktreeCreation("--force", "topic", ""), /Invalid worktree branch/);
-	await assert.rejects(() => worktrees.planWorktreeCreation("topic", "../outside", ""), /Invalid worktree directory/);
-	await assert.rejects(() => worktrees.planWorktreeCreation("topic", "topic", "--all"), /does not resolve to a commit/);
-	const plan = await worktrees.planWorktreeCreation("topic", "topic", "");
+	await assert.rejects(() => worktrees.planWorktreeCreation({ branch: "--force", directory: "topic", base: "" }), /Invalid worktree branch/);
+	await assert.rejects(() => worktrees.planWorktreeCreation({ branch: "topic", directory: "../outside", base: "" }), /Invalid worktree directory/);
+	await assert.rejects(() => worktrees.planWorktreeCreation({ branch: "topic", directory: "topic", base: "--all" }), /does not resolve to a commit/);
+	const plan = await worktrees.planWorktreeCreation({ branch: "topic", directory: "topic", base: "" });
 	await mkdir(`${repo}.worktrees`);
 	await symlink(join(temp, "missing"), plan.path);
 	await assert.rejects(() => worktrees.createWorktree(plan), /destination already exists/);
@@ -102,28 +102,28 @@ test("creation rejects invalid input and never reuses an occupied destination", 
 
 test("fetch updates and prunes origin and creation prefers the local counterpart of origin HEAD", async (t) => {
 	const { temp, repo, run, worktrees } = await worktreeFixture(t);
-	await assert.rejects(() => worktrees.fetchWorktrees(), /does not have an origin remote/);
+	await assert.rejects(() => worktrees.fetchOriginRefs(), /has no origin remote/);
 	const remote = join(temp, "origin.git");
 	await run(repo, "clone", "--bare", repo, remote);
 	await run(remote, "branch", "trunk");
 	await run(remote, "branch", "obsolete");
 	await run(repo, "remote", "add", "origin", remote);
-	await worktrees.fetchWorktrees();
+	await worktrees.fetchOriginRefs();
 	assert.ok(await run(repo, "rev-parse", "refs/remotes/origin/obsolete"));
 	await run(remote, "branch", "-d", "obsolete");
-	await worktrees.fetchWorktrees();
+	await worktrees.fetchOriginRefs();
 	assert.equal(await run(repo, "for-each-ref", "refs/remotes/origin/obsolete"), "");
 	await run(repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/trunk");
-	const remoteBase = await worktrees.planWorktreeCreation("topic", "topic", "");
+	const remoteBase = await worktrees.planWorktreeCreation({ branch: "topic", directory: "topic", base: "" });
 	assert.equal(remoteBase.kind === "new" && remoteBase.base, "refs/remotes/origin/trunk");
 	await run(repo, "branch", "trunk");
-	const localBase = await worktrees.planWorktreeCreation("topic", "topic", "");
+	const localBase = await worktrees.planWorktreeCreation({ branch: "topic", directory: "topic", base: "" });
 	assert.equal(localBase.kind === "new" && localBase.base, "refs/heads/trunk");
 });
 
 test("removal protects the current, primary, locked, missing, changed, and ignored-file checkouts", async (t) => {
 	const { temp, repo, run, exec, worktrees } = await worktreeFixture(t);
-	const plan = await worktrees.planWorktreeCreation("topic", "topic", "");
+	const plan = await worktrees.planWorktreeCreation({ branch: "topic", directory: "topic", base: "" });
 	await worktrees.createWorktree(plan);
 	const subdir = join(plan.path, "subdir");
 	await mkdir(subdir);
@@ -131,24 +131,24 @@ test("removal protects the current, primary, locked, missing, changed, and ignor
 	await symlink(subdir, alias);
 	const fromTopic = new GitWorktrees(exec, alias, "");
 	const [primary, current] = await fromTopic.listWorktrees();
-	await assert.rejects(() => fromTopic.removeWorktree(current, true), /current Pi worktree/);
-	await assert.rejects(() => fromTopic.removeWorktree(primary, true), /primary checkout/);
+	await assert.rejects(() => fromTopic.removeWorktree(current, { deleteBranch: true }), /current Pi worktree/);
+	await assert.rejects(() => fromTopic.removeWorktree(primary, { deleteBranch: true }), /primary checkout/);
 
 	const [, clean] = await worktrees.listWorktrees();
 	await run(repo, "worktree", "lock", plan.path);
-	await assert.rejects(() => worktrees.removeWorktree(clean, true), /locked worktree/);
+	await assert.rejects(() => worktrees.removeWorktree(clean, { deleteBranch: true }), /locked worktree/);
 	await run(repo, "worktree", "unlock", plan.path);
 	for (const filename of ["untracked", "build.ignored", ".gitignore"]) {
 		const path = join(plan.path, filename);
 		await writeFile(path, "user files");
-		await assert.rejects(() => worktrees.removeWorktree(clean, true), /changed, untracked, or ignored files/);
+		await assert.rejects(() => worktrees.removeWorktree(clean, { deleteBranch: true }), /changed, untracked, or ignored files/);
 		if (filename === ".gitignore") await run(plan.path, "restore", filename);
 		else await rm(path);
 	}
 	await rm(plan.path, { recursive: true });
 	const [, missing] = await worktrees.listWorktrees();
 	assert.equal(missing.prunable, true);
-	await assert.rejects(() => worktrees.removeWorktree(missing, true), /status is unavailable/);
+	await assert.rejects(() => worktrees.removeWorktree(missing, { deleteBranch: true }), /status is unavailable/);
 });
 
 test("removal uses the exact path and Git keeps an unmerged branch", async (t) => {
@@ -164,10 +164,10 @@ test("removal uses the exact path and Git keeps an unmerged branch", async (t) =
 	};
 	const oldSecond = await target(second);
 	await run(second, "commit", "--allow-empty", "-m", "Unmerged commit");
-	await assert.rejects(() => worktrees.removeWorktree(oldSecond, true), /changed since selection/);
-	assert.match((await worktrees.removeWorktree(await target(second), true)) ?? "", /Kept branch second/);
+	await assert.rejects(() => worktrees.removeWorktree(oldSecond, { deleteBranch: true }), /changed since selection/);
+	assert.match((await worktrees.removeWorktree(await target(second), { deleteBranch: true })) ?? "", /Kept local branch after worktree removal: second/);
 	assert.equal(await run(repo, "branch", "--list", "second"), "second");
-	await worktrees.removeWorktree(await target(first), true);
+	await worktrees.removeWorktree(await target(first), { deleteBranch: true });
 	assert.equal(await run(repo, "branch", "--list", "first"), "");
 });
 
@@ -178,15 +178,15 @@ test("removal preserves detached commits until a branch or tag contains them", a
 	await run(path, "commit", "--allow-empty", "-m", "Detached commit");
 	const [, detached] = await worktrees.listWorktrees();
 	assert.equal(detached.branch, undefined);
-	await assert.rejects(() => worktrees.removeWorktree(detached, false), /Save its commit/);
+	await assert.rejects(() => worktrees.removeWorktree(detached, { deleteBranch: false }), /Save its commit/);
 	await run(path, "branch", "save-detached");
-	await worktrees.removeWorktree(detached, false);
+	await worktrees.removeWorktree(detached, { deleteBranch: false });
 	assert.equal((await worktrees.listWorktrees()).length, 1);
 });
 
 test("the slash command requires final removal confirmation and keeps the branch by default", async (t) => {
 	const { repo, worktrees, run, exec } = await worktreeFixture(t);
-	const plan = await worktrees.planWorktreeCreation("topic", "topic", "");
+	const plan = await worktrees.planWorktreeCreation({ branch: "topic", directory: "topic", base: "" });
 	await worktrees.createWorktree(plan);
 	let handler: Parameters<ExtensionAPI["registerCommand"]>[1]["handler"] | undefined;
 	const pi: Pick<ExtensionAPI, "exec" | "registerCommand"> = {

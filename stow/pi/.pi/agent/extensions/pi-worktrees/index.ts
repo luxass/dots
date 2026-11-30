@@ -1,6 +1,6 @@
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 
-import { GitWorktrees, worktreeDirectoryName, type GitWorktree } from "./git-worktrees.ts";
+import { GitWorktrees, worktreeDirectoryName, type GitWorktree, type PiExec } from "./git-worktrees.ts";
 import { GitHubWorktreeSources, type GitHubWorktreeSourceKind } from "./github-worktrees.ts";
 import { openWorktreeInRex } from "./rex-worktrees.ts";
 
@@ -14,6 +14,9 @@ const CANCEL = "Cancel";
 const OPEN_IN_REX = "Open Pi in a new Rex tab";
 const REMOVE = "Remove worktree";
 const REMOVE_WITH_BRANCH = "Remove worktree and try to delete its merged local branch";
+
+/** Pi status-line key for long-running worktree steps. */
+const WORKTREES_STATUS_KEY = "worktrees";
 
 type WorktreeUI = ExtensionCommandContext["ui"];
 
@@ -37,13 +40,14 @@ function worktreePickerLabel(worktree: GitWorktree): string {
 	return worktreeDisplayText(`${branch} [${flags}]  ${worktree.path}`);
 }
 
-type WorktreeSource = {
+/** Suggested values for the create dialog, from a GitHub issue or pull request. */
+type WorktreeCreationPrefill = {
 	branch: string;
 	label: string;
 	fetchHead?: () => Promise<string>;
 };
 
-async function createWorktreeDialog(ui: WorktreeUI, git: GitWorktrees, source?: WorktreeSource): Promise<void> {
+async function createWorktreeDialog(ui: WorktreeUI, git: GitWorktrees, source?: WorktreeCreationPrefill): Promise<void> {
 	const enteredBranch = await ui.input(
 		source ? `Branch for ${worktreeDisplayText(source.label)} (blank uses suggestion)` : "Branch for the new worktree",
 		source?.branch ?? "feature/topic",
@@ -63,7 +67,7 @@ async function createWorktreeDialog(ui: WorktreeUI, git: GitWorktrees, source?: 
 		if (enteredBase === undefined) return;
 		base = enteredBase.trim();
 	}
-	const plan = await git.planWorktreeCreation(branch, directory.trim() || suggested, base);
+	const plan = await git.planWorktreeCreation({ branch, directory: directory.trim() || suggested, base });
 	if (source?.fetchHead && plan.kind === "existing") {
 		throw new Error("That local branch already exists. Choose a new branch for the pull request worktree.");
 	}
@@ -83,35 +87,38 @@ async function createGitHubWorktreeDialog(
 ): Promise<void> {
 	const number = await ui.input(kind === "issue" ? "GitHub issue number in origin" : "GitHub pull request number in origin", "123");
 	if (number === undefined) return;
-	ui.setStatus("worktrees", `Worktrees: looking up GitHub ${kind}`);
-	const item = await sources.viewGitHubWorktreeSource(kind, number).finally(() => ui.setStatus("worktrees", undefined));
+	ui.setStatus(WORKTREES_STATUS_KEY, `Worktrees: looking up GitHub ${kind}`);
+	const item = await sources.viewGitHubWorktreeSource(kind, number).finally(() => ui.setStatus(WORKTREES_STATUS_KEY, undefined));
 	await createWorktreeDialog(ui, git, {
 		branch: item.branch,
 		label: `${item.repository} #${item.number}: ${item.title}`,
 		fetchHead: item.kind === "pr" ? () => {
-			ui.setStatus("worktrees", `Worktrees: fetching PR #${item.number}`);
-			return sources.fetchGitHubPullRequestHead(item).finally(() => ui.setStatus("worktrees", undefined));
+			ui.setStatus(WORKTREES_STATUS_KEY, `Worktrees: fetching PR #${item.number}`);
+			return sources.fetchGitHubPullRequestHead(item).finally(() => ui.setStatus(WORKTREES_STATUS_KEY, undefined));
 		} : undefined,
 	});
 }
 
-async function fetchWorktreesDialog(ui: WorktreeUI, git: GitWorktrees): Promise<void> {
+async function fetchOriginDialog(ui: WorktreeUI, git: GitWorktrees): Promise<void> {
 	if (!await ui.confirm("Fetch origin?", "Update origin's refs and prune stale remote-tracking refs.")) return;
-	ui.setStatus("worktrees", "Worktrees: fetching origin");
+	ui.setStatus(WORKTREES_STATUS_KEY, "Worktrees: fetching origin");
 	try {
-		await git.fetchWorktrees();
+		await git.fetchOriginRefs();
 		ui.notify("Fetched origin.", "info");
 	} finally {
-		ui.setStatus("worktrees", undefined);
+		ui.setStatus(WORKTREES_STATUS_KEY, undefined);
 	}
 }
 
-async function worktreeActions(
+/** What the worktree manager does after a checkout's action menu closes. */
+type WorktreeManagerNext = "close" | "stay";
+
+async function worktreeActionsDialog(
 	ui: WorktreeUI,
 	git: GitWorktrees,
-	exec: ExtensionAPI["exec"],
+	exec: PiExec,
 	worktree: GitWorktree,
-): Promise<boolean> {
+): Promise<WorktreeManagerNext> {
 	const path = worktreeDisplayText(worktree.path);
 	const choice = await ui.select(`Checkout: ${path}`, [CANCEL, OPEN_IN_REX, REMOVE]);
 	if (choice === OPEN_IN_REX) {
@@ -120,14 +127,14 @@ async function worktreeActions(
 		}
 		await openWorktreeInRex(exec, worktree.path);
 		ui.notify(`Opened a new Pi tab for ${path}.`, "info");
-		return true;
+		return "close";
 	}
 	if (choice === REMOVE) await removeWorktreeDialog(ui, git, worktree);
-	return false;
+	return "stay";
 }
 
 async function removeWorktreeDialog(ui: WorktreeUI, git: GitWorktrees, worktree: GitWorktree): Promise<void> {
-	const blocked = git.worktreeRemovalBlock(worktree);
+	const blocked = git.worktreeRemovalBlocker(worktree);
 	if (blocked) {
 		ui.notify(blocked, "warning");
 		return;
@@ -144,7 +151,7 @@ async function removeWorktreeDialog(ui: WorktreeUI, git: GitWorktrees, worktree:
 	if (await ui.select(`Confirm removal of ${path}\n${worktreeDisplayText(detail)}`, [CANCEL, REMOVE], {
 		blockedKind: "permission",
 	}) !== REMOVE) return;
-	const warning = await git.removeWorktree(worktree, deleteBranch);
+	const warning = await git.removeWorktree(worktree, { deleteBranch });
 	ui.notify(`Removed worktree at ${path}.`, "info");
 	if (warning) ui.notify(worktreeDisplayText(warning), "warning");
 }
@@ -163,7 +170,7 @@ export default function piWorktreesExtension(pi: ExtensionAPI): void {
 			open = true;
 			try {
 				await ctx.waitForIdle();
-				const exec: ExtensionAPI["exec"] = (...args) => pi.exec(...args);
+				const exec: PiExec = (...args) => pi.exec(...args);
 				const git = new GitWorktrees(exec, ctx.cwd);
 				const sources = new GitHubWorktreeSources(exec, ctx.cwd);
 				while (true) {
@@ -183,10 +190,10 @@ export default function piWorktreesExtension(pi: ExtensionAPI): void {
 						if (choice === CREATE) await createWorktreeDialog(ctx.ui, git);
 						else if (choice === CREATE_FROM_ISSUE || choice === CREATE_FROM_PR) {
 							await createGitHubWorktreeDialog(ctx.ui, git, sources, choice === CREATE_FROM_ISSUE ? "issue" : "pr");
-						} else if (choice === FETCH) await fetchWorktreesDialog(ctx.ui, git);
+						} else if (choice === FETCH) await fetchOriginDialog(ctx.ui, git);
 						else {
 							const worktree = entries.get(choice);
-							if (worktree && await worktreeActions(ctx.ui, git, exec, worktree)) return;
+							if (worktree && await worktreeActionsDialog(ctx.ui, git, exec, worktree) === "close") return;
 						}
 					} catch (error) {
 						ctx.ui.notify(worktreeDisplayText(String(error)), "error");

@@ -1,12 +1,12 @@
 import { join } from "node:path";
 
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { PiExec } from "./git-worktrees.ts";
 
 type RexEnvironment = Partial<Record<"REX_BIN_DIR" | "REX_BLOCK" | "REX_SESSION", string>>;
 
 /** Open a fresh Pi session in a new tab of the current Rex session. */
 export async function openWorktreeInRex(
-	exec: ExtensionAPI["exec"],
+	exec: PiExec,
 	path: string,
 	env: RexEnvironment = process.env,
 ): Promise<void> {

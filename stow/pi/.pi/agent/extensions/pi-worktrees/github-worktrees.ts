@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { PiExec } from "./git-worktrees.ts";
 
 /** The GitHub item type selected separately from its number. */
 export type GitHubWorktreeSourceKind = "issue" | "pr";
@@ -45,10 +45,10 @@ function githubWorktreeBranch(kind: GitHubWorktreeSourceKind, number: number, ti
 
 /** Resolve GitHub worktree sources against the current repository's github.com origin. */
 export class GitHubWorktreeSources {
-	private readonly exec: ExtensionAPI["exec"];
+	private readonly exec: PiExec;
 	private readonly cwd: string;
 
-	constructor(exec: ExtensionAPI["exec"], cwd: string) {
+	constructor(exec: PiExec, cwd: string) {
 		this.exec = exec;
 		this.cwd = cwd;
 	}
@@ -111,7 +111,7 @@ export class GitHubWorktreeSources {
 				"--no-write-fetch-head", "--refmap=", "--", "origin", `refs/pull/${source.number}/head:${fetchedRef}`,
 			], { ...options, timeout: 120_000 });
 			// Do not surface fetch stderr: it can include remote URLs with credentials.
-			if (result.code !== 0 || result.killed) throw new Error(`Cannot fetch GitHub pull request #${source.number} from origin (Git exit ${result.code}).`);
+			if (result.code !== 0 || result.killed) throw new Error(`Cannot fetch GitHub pull request from origin: #${source.number} (Git exit ${result.code}).`);
 			const fetched = await this.exec("git", ["rev-parse", "--verify", "--end-of-options", fetchedRef], options);
 			if (fetched.code !== 0 || fetched.stdout.trim() !== source.headRefOid) {
 				throw new Error("Fetched GitHub pull request head does not match GitHub metadata. Look up the pull request again before creating a worktree.");
