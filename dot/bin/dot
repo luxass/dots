@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# dot: set up, update, and check this Mac from the dotfiles repository.
+# dot: set up, update, and check this Mac or Ubuntu machine from the dotfiles repository.
 # This file finds the repository, loads dot/lib/dot-lib.sh, and runs dot_main
 # (dot/lib/dot-main.sh). Sourcing it loads every function and runs nothing,
-# which the bats tests use. Runs on the macOS system Bash (3.2). See dot/README.md.
+# which the bats tests use. Runs on the macOS system Bash (3.2) and Linux Bash. See dot/README.md.
 
 # Load once per shell, even when sourced again.
 if [[ -z "${DOT_LIB_LOADED:-}" ]]; then

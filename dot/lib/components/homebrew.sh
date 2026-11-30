@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Homebrew itself. Install it by hand first; dot prints the official command.
 # Its packages are the packages component, which also runs brew update.
-define_component homebrew required "Homebrew"
+define_component homebrew required "Homebrew" darwin
 
 homebrew_require() {
   command_exists brew && return 0

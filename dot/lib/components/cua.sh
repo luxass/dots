@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Cua Driver: signed macOS installation, native updates, and read-only checks.
-define_component cua optional "Cua Driver"
+define_component cua optional "Cua Driver" darwin
 
 cua_export_path() {
   case ":$PATH:" in

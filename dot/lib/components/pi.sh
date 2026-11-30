@@ -29,11 +29,11 @@ pi_dependency_fingerprint() (
 
   node_version="$(node --version)" && [[ -n "$node_version" ]] || return 1
   pnpm_version="$(pnpm --version)" && [[ -n "$pnpm_version" ]] || return 1
-  inputs="$(shasum -a 256 pnpm-lock.yaml pnpm-workspace.yaml package.json agent/extensions/*/package.json)" || return 1
+  inputs="$(sha256_digest pnpm-lock.yaml pnpm-workspace.yaml package.json agent/extensions/*/package.json)" || return 1
   if [[ -f "$STOW_DIR/runtime-policy/.config/pnpm/config.yaml" ]]; then
-    policy="$(cd "$STOW_DIR" && shasum -a 256 runtime-policy/.config/pnpm/config.yaml)" || return 1
+    policy="$(cd "$STOW_DIR" && sha256_digest runtime-policy/.config/pnpm/config.yaml)" || return 1
   fi
-  digest="$(printf '%s\n' "$node_version" "$pnpm_version" "$inputs" "$policy" "$PI_MINIMUM_RELEASE_AGE_EXCLUDE" | shasum -a 256)" || return 1
+  digest="$(printf '%s\n' "$node_version" "$pnpm_version" "$inputs" "$policy" "$PI_MINIMUM_RELEASE_AGE_EXCLUDE" | sha256_digest)" || return 1
   printf '%s\n' "${digest%% *}"
 )
 

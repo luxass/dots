@@ -1,0 +1,85 @@
+#!/usr/bin/env bats
+# Platform detection from a fake kernel name and os-release file.
+
+setup() {
+  load "../tests/test-helpers"
+  load_dot_for_test
+  OS_RELEASE="$DOT_TEST_TMP/os-release"
+}
+
+teardown() {
+  cleanup_dot_test
+}
+
+@test "macOS uses Homebrew" {
+  detect_platform Darwin "$OS_RELEASE"
+  [ "$DOT_OS" = darwin ]
+  [ "$DOT_PACKAGE_MANAGER" = brew ]
+  [ -z "$DOT_DISTRO" ]
+}
+
+@test "Ubuntu and Debian derivatives use apt" {
+  printf 'NAME="Ubuntu"\nID=ubuntu\nID_LIKE=debian\n' >"$OS_RELEASE"
+  detect_platform Linux "$OS_RELEASE"
+  [ "$DOT_OS" = linux ]
+  [ "$DOT_DISTRO" = ubuntu ]
+  [ "$DOT_PACKAGE_MANAGER" = apt ]
+
+  printf 'ID=pop\nID_LIKE="ubuntu debian"\n' >"$OS_RELEASE"
+  detect_platform Linux "$OS_RELEASE"
+  [ "$DOT_DISTRO" = pop ]
+  [ "$DOT_PACKAGE_MANAGER" = apt ]
+}
+
+@test "other Linux distributions and kernels have no package manager" {
+  printf 'ID=fedora\n' >"$OS_RELEASE"
+  detect_platform Linux "$OS_RELEASE"
+  [ "$DOT_OS" = linux ]
+  [ -z "$DOT_PACKAGE_MANAGER" ]
+
+  detect_platform FreeBSD "$OS_RELEASE"
+  [ "$DOT_OS" = unknown ]
+  [ -z "$DOT_PACKAGE_MANAGER" ]
+}
+
+@test "os-release is read, never run" {
+  # shellcheck disable=SC2016 # the file must not expand this
+  printf 'ID=$(touch %s)\n' "$DOT_TEST_TMP/ran" >"$OS_RELEASE"
+  detect_platform Linux "$OS_RELEASE"
+  [ ! -e "$DOT_TEST_TMP/ran" ]
+  [ -z "$DOT_PACKAGE_MANAGER" ]
+}
+
+@test "components for another OS are never selected" {
+  reset_components_for_test
+  define_component stub_all optional "All"
+  define_component stub_mac optional "Mac" darwin
+  define_component stub_linux optional "Linux" linux
+
+  use_platform_for_test darwin
+  select_components "" ""
+  component_is_selected stub_all
+  component_is_selected stub_mac
+  assert_fails component_is_selected stub_linux
+
+  use_platform_for_test ubuntu
+  run select_components stub_mac ""
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Component stub_mac runs only on darwin"* ]]
+  select_components stub_mac,stub_linux ""
+  assert_fails component_is_selected stub_mac
+  component_is_selected stub_linux
+}
+
+@test "define_component rejects an unknown OS" {
+  run define_component stub_bad optional "Bad" windows
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Invalid OS 'windows'"* ]]
+}
+
+@test "the tracked apt list parses with no invalid names" {
+  local entries
+  entries="$(read_package_list "$DOTFILES_DIR/packages/apt" 2>&1)"
+  [[ "$entries" != *"Ignoring"* ]]
+  [ "$(cut -f 1 <<<"$entries" | sort -u)" = apt ]
+}

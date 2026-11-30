@@ -8,6 +8,8 @@ setup() {
   STOW_DIR="$DOT_TEST_TMP/stow"
   # shellcheck source=../terminal-output.sh
   source "$DOT_TEST_ROOT/lib/terminal-output.sh"
+  # shellcheck source=../platform.sh
+  source "$DOT_TEST_ROOT/lib/platform.sh"
   # shellcheck source=../component-registry.sh
   source "$DOT_TEST_ROOT/lib/component-registry.sh"
   # shellcheck source=pnpm.sh
