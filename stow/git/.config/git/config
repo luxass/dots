@@ -48,11 +48,7 @@
 [rerere]
 	enabled = true
 
-[url "git@github.com:"]
-	insteadOf = https://github.com/
-
-# Platform overrides: dot links platform.conf to linux.conf on Linux only.
-# Git skips includes that do not exist, so macOS uses the values above.
+# Platform overrides: dot links platform.conf to macos.conf or linux.conf.
 [include]
 	path = ~/.config/git/platform.conf
 

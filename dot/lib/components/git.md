@@ -64,9 +64,13 @@ This configuration does not change curl or Python.
 ## Linux
 
 The public configuration names macOS paths: Homebrew's CA bundle and 1Password's
-op-ssh-sign. On Linux, dot init --only git links ~/.config/git/platform.conf to the tracked
-[linux.conf](../../../stow/git/.config/git/linux.conf). The public configuration includes
-platform.conf before local.conf. Git skips a missing include, so macOS never reads it.
+op-ssh-sign. dot init --only git links ~/.config/git/platform.conf to the tracked
+[linux.conf](../../../stow/git/.config/git/linux.conf) on Linux and
+[macos.conf](../../../stow/git/.config/git/macos.conf) on macOS. The public configuration
+includes platform.conf before local.conf.
+
+macos.conf sends GitHub URLs over SSH with the 1Password agent. Linux keeps HTTPS, because
+it has no GitHub SSH key.
 
 linux.conf uses the system bundle at /etc/ssl/certs/ca-certificates.crt, turns off
 core.fsmonitor (Git's monitor supports only macOS and Windows), and signs with ssh-keygen.
@@ -78,4 +82,9 @@ ssh -A my-server
 ```
 
 Without an agent that holds the signing key, commits fail instead of going out unsigned.
+
+linux.conf also includes ~/.config/git/credentials.conf when it exists. On exe.dev devboxes,
+infra writes it: [git-credential-github-app](https://github.com/luxass/git-credential-github-app)
+as GitHub's credential helper, the bot author, and commit signing turned off. The linux_extras
+component installs the helper. Dots itself holds no credentials.
 Doctor checks the platform.conf link and the effective CA bundle.

@@ -11,14 +11,18 @@ readonly GIT_PI_SETTINGS_CLEAN="jq -j 'del(.lastChangelogVersion)'"
 # native lock's missing final newline; leave the on-disk lock untouched.
 readonly GIT_SKILLS_LOCK_CLEAN="jq -j 'del(.lastSelectedAgents)'"
 
-# The public configuration includes platform.conf before local.conf. On Linux
-# it links to the tracked linux.conf; macOS has no platform.conf.
+# The public configuration includes platform.conf before local.conf. It links to
+# the tracked linux.conf on Linux and macos.conf on macOS.
 readonly GIT_PLATFORM_CONFIG="$HOME/.config/git/platform.conf"
 readonly GIT_LINUX_CONFIG="$STOW_DIR/git/.config/git/linux.conf"
+readonly GIT_MACOS_CONFIG="$STOW_DIR/git/.config/git/macos.conf"
 
 git_link_platform_config() {
-  is_linux || return 0
-  ensure_link "$GIT_PLATFORM_CONFIG" linux.conf
+  if is_linux; then
+    ensure_link "$GIT_PLATFORM_CONFIG" linux.conf
+  elif is_macos; then
+    ensure_link "$GIT_PLATFORM_CONFIG" macos.conf
+  fi
 }
 
 # Private starters are created once. Existing local customization is never replaced.
@@ -233,6 +237,8 @@ git_check() {
     check_link "$GIT_PLATFORM_CONFIG" "$GIT_LINUX_CONFIG" "Git Linux overrides" "dot init --only git" || failed=1
     bundle_file="$GIT_LINUX_CONFIG"
     bundle_label=system
+  elif is_macos; then
+    check_link "$GIT_PLATFORM_CONFIG" "$GIT_MACOS_CONFIG" "Git macOS overrides" "dot init --only git" || failed=1
   fi
   bundle="$(git config --file "$bundle_file" --path --get http.sslCAInfo)" || return 1
   configured="$(git config --global --includes --path --get http.sslCAInfo || true)"

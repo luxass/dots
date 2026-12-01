@@ -37,7 +37,7 @@ cd ~/dots
 ./dot/bin/dot link
 ```
 
-Setup installs [packages/apt](packages/apt), then starship, mise, and uv into
+Setup installs [packages/apt](packages/apt), then starship, mise, uv, and git-credential-github-app into
 `~/.local/bin` (the `linux_extras` component). macOS-only components such as Homebrew
 and Cua Driver are skipped. Log in again after setup changes the login shell to Fish.
 A tool that an image preinstalls in `~/.local/bin`, such as exeuntu's pi, stays in place.
