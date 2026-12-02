@@ -27,16 +27,20 @@ browse_run_installer() {
   return "$failed"
 }
 
+# browse_bin: where the installer puts browse. Only this one counts: another
+# program named browse can be on PATH (Ubuntu ships one).
+browse_bin() { printf '%s/.local/bin/browse\n' "$HOME"; }
+
 # browse_has_paired_browser: succeed when at least one browser profile is paired.
 browse_has_paired_browser() {
   local paired
-  paired="$(browse pair --list 2>/dev/null)" || return 1
+  paired="$("$(browse_bin)" pair --list 2>/dev/null)" || return 1
   [[ -n "$paired" && "$paired" != "No paired browsers"* ]]
 }
 
 browse_setup() {
   browse_export_path
-  if command_exists browse; then
+  if [[ -x "$(browse_bin)" ]]; then
     print_success "browse is already installed"
     return 0
   fi
@@ -44,8 +48,8 @@ browse_setup() {
   print_info "Installing browse (stable channel, into ~/.local/bin)"
   browse_run_installer || return 1
   hash -r
-  if ! command_exists browse; then
-    print_error "browse installation is incomplete; expected $(pretty_path "$HOME/.local/bin/browse")"
+  if [[ ! -x "$(browse_bin)" ]]; then
+    print_error "browse installation is incomplete; expected $(pretty_path "$(browse_bin)")"
     return 1
   fi
   print_success "browse installed ($BROWSE_PAIR_HINT)"
@@ -53,11 +57,11 @@ browse_setup() {
 
 browse_check() {
   browse_export_path
-  if ! command_exists browse; then
+  if [[ ! -x "$(browse_bin)" ]]; then
     print_error "browse is missing; run 'dot init --only browse'"
     return 1
   fi
-  browse --version || return 1
+  "$(browse_bin)" --version || return 1
   if browse_has_paired_browser; then
     print_success "browse is paired with a browser"
   else

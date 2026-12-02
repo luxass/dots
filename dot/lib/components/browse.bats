@@ -6,9 +6,12 @@
 setup() {
   load "../../tests/test-helpers"
   load_dot_for_test
-  # export_managed_paths adds the temporary ~/.local/bin. System folders only otherwise,
-  # so a real browse on this machine never satisfies a test.
-  PATH="/usr/bin:/bin:/usr/sbin:/sbin"
+  # Another program named browse comes first on PATH, as on Ubuntu. It must never
+  # count as the installed browse.
+  mkdir -p "$DOT_TEST_TMP/system-bin"
+  printf '#!/bin/bash\necho "some other browse"\n' >"$DOT_TEST_TMP/system-bin/browse"
+  chmod +x "$DOT_TEST_TMP/system-bin/browse"
+  PATH="$DOT_TEST_TMP/system-bin:$PATH"
   installer_log="$DOT_TEST_TMP/installer-args"
   pair_list_output="No paired browsers"
   export installer_log pair_list_output
