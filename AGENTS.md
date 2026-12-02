@@ -110,6 +110,7 @@ Read the relevant feature reference before changing its behavior. These constrai
 - Pi: Git allow-lists customizations. `~/.pi/agent/settings.json` is local to each machine and
   untracked. Shared keys and packages live in `stow/pi/.pi/agent/settings.shared.json`, which
   Stow never links; dot merges it in and installs or removes packages (only ones it installed).
+  `~/.pi/agent/mcp.json` works the same way with `mcp.shared.json`; `macosMcpServers` are macOS only.
   Pi extension dependencies install in `stow/pi/.pi` (Pi resolves imports from the real path),
   through `dot init --only pi`. That one install allows npm scripts so Git dependencies such as mpl
   can build; `pnpm-workspace.yaml`'s `allowBuilds` names every package that may run one.
@@ -128,7 +129,7 @@ Read the relevant feature reference before changing its behavior. These constrai
   sessions. Abort if it does not stop. Stow never installs or launches it.
   The human approves macOS permission dialogs.
 - browse: install only when missing, with `--no-setup`; browse updates itself. Never let
-  `browse install` edit agent configs (Pi's entry is tracked in mcp.json). Pairing a browser
+  `browse install` edit agent configs (Pi's entry is in mcp.shared.json). Pairing a browser
   is a manual human step. Keep ~/.local/share/browse local.
 - Mise: never pin global runtime versions here. Node.js stays with pnpm unless explicitly migrated.
 - Skills: use `sfw pnpx skills add/list/update/remove -g`. There is no `dot skills` command.

@@ -5,6 +5,8 @@ node_modules
 # Private Git customization belongs only in HOME.
 \.config/git/local\.conf
 \.config/git/extras
-# Pi settings are local to each machine; dot merges the shared file into them.
+# Pi settings and MCP servers are local to each machine; dot merges the shared files into them.
 \.pi/agent/settings\.json
 \.pi/agent/settings\.shared\.json
+\.pi/agent/mcp\.json
+\.pi/agent/mcp\.shared\.json

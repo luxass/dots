@@ -28,8 +28,9 @@ setup() {
   printf 'lockfileVersion: 9\n' >"$PI_PACKAGE_DIR/pnpm-lock.yaml"
   printf 'packages: ["agent/extensions/*"]\n' >"$PI_PACKAGE_DIR/pnpm-workspace.yaml"
 
-  # These tests cover the dependency install. pi-settings.bats covers the settings sync.
+  # These tests cover the dependency install. pi-settings.bats and pi-mcp.bats cover the syncs.
   pi_sync_settings() { :; }
+  pi_sync_mcp() { :; }
 }
 
 teardown() {

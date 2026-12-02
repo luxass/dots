@@ -59,9 +59,28 @@ save an older copy when it exits. Close Pi before dot update, or run dot update
 again when dot doctor reports a difference.
 
 The first run on a machine replaces the old link into the repository with a copy.
-The copy drops the shared `deviceId`; Pi creates a new one on first use. On a machine that pulled before it ran dot update, the old
-link is gone. Dot then starts from the shared settings, so pick a model again with
-`/model`.
+The copy drops the shared `deviceId`; Pi creates a new one on first use. On a
+machine that pulled before it ran dot update, the old link is gone. Dot then starts
+from the shared settings, so pick a model again with `/model`.
+
+## MCP servers on each machine
+
+~/.pi/agent/mcp.json works the same way. It is a real file on each machine, and
+[mcp.shared.json](../../../stow/pi/.pi/agent/mcp.shared.json) lists the shared servers:
+
+- `mcpServers`: servers for every machine.
+- `macosMcpServers`: servers that need macOS, such as Cua Driver (`computer`) and
+  `browse`. Linux machines do not get them.
+
+Dot init and dot update set each shared server in the local file. The shared entry
+replaces the local one, except a local `"enabled": false`, so a server you turn off
+in `/mcp` stays off. Servers you add by hand with `pi mcp add` stay. Dot removes
+only servers it added that the shared file no longer lists. Its record is in
+~/.local/state/dot/pi-mcp-servers.json. Login tokens stay in ~/.pi/agent/mcp-auth.json.
+
+The first run turns the old link into a copy. All servers in that copy came from
+the repository, so dot owns them, and a Linux machine drops the macOS-only ones.
+Dot doctor shows differences and planned additions and removals.
 
 ## Check Pi extensions
 
