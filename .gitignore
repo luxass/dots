@@ -71,4 +71,3 @@ stow/pi/.pi/.pi/todos/
 !stow/pi/.pi/agent/themes/*.json
 !stow/pi/.pi/agent/extensions/
 !stow/pi/.pi/agent/extensions/**
-!stow/pi/.pi/agent/voice-settings.json

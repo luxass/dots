@@ -1,7 +1,6 @@
 {
   "$schema": "https://pi.dev/schemas/settings.schema.json",
   "packages": [
-    "npm:@luxass/pi-voice",
     "npm:@luxass/pi-whimsical",
     "npm:@luxass/pi-btw",
     "npm:@luxass/pi-personal",
