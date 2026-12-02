@@ -140,7 +140,8 @@ Read the relevant feature reference before changing its behavior. These constrai
 ## VALIDATION
 
 - `dot lint` must pass. It runs shellcheck, shfmt, and the bats tests, pinned in `.mise.toml`
-  and run through `mise exec`. Run `mise trust` and `mise install` once per machine.
+  and run through `mise exec`, then the Pi extension checks (packaged ones only when
+  `dot init --only pi` installed their dependencies). Run `mise trust` and `mise install` once per machine.
   Style comes from `.editorconfig` and `.shellcheckrc`.
 - Run `dot doctor` after setup behavior changes. Use `dot info` for paths, runtimes, and status.
 - `dot hooks` installs the tracked pre-push hook and repo filters. The hook runs

@@ -25,6 +25,49 @@ run_strict() {
   run /bin/bash -c 'source "$1"; set -euo pipefail; eval "$2"' _ "$DOT_TEST_BIN" "$1"
 }
 
+# stub_pnpm EXIT: a pnpm that records its arguments and release-age exception
+# in $DOT_TEST_TMP/pnpm-call, then exits EXIT.
+stub_pnpm() {
+  export PNPM_STUB_EXIT="$1" PNPM_STUB_LOG="$DOT_TEST_TMP/pnpm-call"
+  cat >"$stub_bin/pnpm" <<'STUB'
+#!/bin/bash
+printf '%s\n' "$*" "$PNPM_CONFIG_MINIMUM_RELEASE_AGE_EXCLUDE" >"$PNPM_STUB_LOG"
+echo "check output"
+exit "$PNPM_STUB_EXIT"
+STUB
+  chmod +x "$stub_bin/pnpm"
+}
+
+@test "lint_pi_packages runs the workspace check with the pinned Pi exception" {
+  stub_pnpm 0
+  pi_dependencies_present() { :; }
+
+  run lint_pi_packages
+  [ "$status" -eq 0 ]
+  [ "$(sed -n 1p "$DOT_TEST_TMP/pnpm-call")" = "--dir $PI_PACKAGE_DIR run check" ]
+  [ "$(sed -n '2,$p' "$DOT_TEST_TMP/pnpm-call")" = "$PI_MINIMUM_RELEASE_AGE_EXCLUDE" ]
+}
+
+@test "lint_pi_packages fails and shows the output when a check fails" {
+  stub_pnpm 1
+  pi_dependencies_present() { :; }
+
+  run lint_pi_packages
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"check output"* ]]
+  [[ "$output" == *"Pi package checks failed"* ]]
+}
+
+@test "lint_pi_packages skips with a warning when dependencies are not installed" {
+  stub_pnpm 1
+  pi_dependencies_present() { return 1; }
+
+  run lint_pi_packages
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"dot init --only pi"* ]]
+  [ ! -e "$DOT_TEST_TMP/pnpm-call" ]
+}
+
 @test "lint_mise_trusts_repo accepts a trusted repository" {
   stub_mise 'echo "~/dots: trusted"'
   lint_mise_trusts_repo

@@ -118,5 +118,6 @@ listed command has no `--help`.
 ## Tests
 
 `dot lint` runs shellcheck, shfmt, and every `*.bats` file at the versions
-pinned in `.mise.toml`. The pre-push hook and CI run it. CI also links the
+pinned in `.mise.toml`, then the Pi extension checks (see
+[Pi](lib/components/pi.md#check-pi-extensions)). The pre-push hook and CI run it. CI also links the
 stow and skills components into an empty HOME, checks them, and unlinks them.

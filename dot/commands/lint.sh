@@ -64,14 +64,14 @@ cmd_lint() {
     return 1
   }
   print_success "Shell code is clean and tests pass"
-  lint_pi_extensions
+  lint_pi_extensions || return 1
+  lint_pi_packages
 }
 
 # lint_pi_extensions: run the Pi extension tests with Node's built-in test
 # runner. They need a Node that strips TypeScript types (22.18 or newer), so
 # without one this warns and skips instead of failing. Extensions with their
-# own package.json test with their own dependencies in ~/.pi (pnpm test), so
-# they are left out here.
+# own package.json are left out here; lint_pi_packages checks them.
 lint_pi_extensions() {
   local test_file pi_tests=() output
 
@@ -91,4 +91,25 @@ lint_pi_extensions() {
     return 1
   fi
   print_success "Pi extension tests pass ($(grep -E '^ℹ tests ' <<<"$output" | awk '{ print $3 }') tests)"
+}
+
+# lint_pi_packages: type-check and test the Pi workspace packages (extensions
+# with their own package.json) through the workspace's `check` script. pnpm
+# checks the lockfile against the release-age policy before running scripts, so
+# this applies the same pinned-Pi exception as `dot init --only pi`. Without
+# installed dependencies (CI, a fresh machine) this warns and skips.
+lint_pi_packages() {
+  local output
+
+  if ! command_exists pnpm || ! pi_dependencies_present; then
+    print_warning "Skipping Pi package checks: run 'dot init --only pi' to install their dependencies"
+    return 0
+  fi
+  if ! output="$(PNPM_CONFIG_MINIMUM_RELEASE_AGE_EXCLUDE="$PI_MINIMUM_RELEASE_AGE_EXCLUDE" \
+    NODE_NO_WARNINGS=1 pnpm --dir "$PI_PACKAGE_DIR" run check 2>&1)"; then
+    printf '%s\n' "$output" >&2
+    print_error "Pi package checks failed"
+    return 1
+  fi
+  print_success "Pi packages type-check and pass their tests"
 }

@@ -35,14 +35,17 @@ For native computer use, see [Cua Driver](cua.md).
 
 ## Check Pi extensions
 
-After setting up Pi, run this from the repository root:
+Dot lint checks the Pi extensions. Standalone extensions (a single file with
+tests) run with Node's test runner. Packaged extensions (a folder with its own
+package.json, such as mpl and session-finder) run their workspace `check`
+script: type checks and tests.
 
-```fish
-pnpm --dir stow/pi/.pi run check
-```
+Packaged checks need their dependencies, so run `dot init --only pi` first.
+Without them, dot lint warns and skips the packaged checks.
 
-This checks types and runs tests for the packaged extensions, which currently
-include mpl and session-finder. Dot lint checks standalone extensions separately.
+Do not run `pnpm --dir stow/pi/.pi run check` by hand. Pnpm checks the lockfile
+against the release-age policy first, and the pinned Pi release is newer than
+the policy allows. Dot lint applies the same narrow exception as dot init.
 
 ## Draw charts
 
