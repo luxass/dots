@@ -51,6 +51,20 @@ is_macos() { [[ "$DOT_OS" == darwin ]]; }
 
 is_linux() { [[ "$DOT_OS" == linux ]]; }
 
+# sfw ARGS...: on devboxes with an egress firewall (infra/exe-dev), Socket Firewall runs under
+# the egress-direct group, which the firewall lets out directly, because sfw fetches packages
+# itself and cannot use the devbox's proxy. Only defined there; elsewhere `sfw` is the command.
+if [[ "$(uname -s)" == Linux ]] && id -nG "$(id -un)" 2>/dev/null | tr ' ' '\n' | grep -qx egress-direct; then
+  sfw() {
+    local arg quoted=""
+    # sg runs a /bin/sh command line, so quote every argument for sh.
+    for arg in "$@"; do
+      quoted+=" '${arg//\'/\'\\\'\'}'"
+    done
+    sg egress-direct -c "exec sfw$quoted"
+  }
+fi
+
 # platform_label: a short name for messages, such as "macOS" or "ubuntu".
 platform_label() {
   case "$DOT_OS" in
