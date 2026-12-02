@@ -87,7 +87,7 @@ Dot doctor shows differences and planned additions and removals.
 
 Dot lint checks the Pi extensions. Standalone extensions (a single file with
 tests) run with Node's test runner. Packaged extensions (a folder with its own
-package.json, such as mpl and session-finder) run their workspace `check`
+package.json, such as mpl, session-finder, and git-browse) run their workspace `check`
 script: type checks and tests.
 
 Packaged checks need their dependencies, so run `dot init --only pi` first.
@@ -111,6 +111,15 @@ Dot doctor checks that the mpl library is built.
 It is [Dillon Mulroy's session-finder](../../../stow/pi/.pi/agent/extensions/session-finder/README.md),
 copied with credit. Its index is ~/.pi/agent/cache/session-finder/index.sqlite, outside the repository.
 The index is safe to delete; it rebuilds.
+
+## Open the repository in the browser
+
+/gitbrowse opens the current repository on its forge, such as GitHub or GitLab.
+Give it a path to open a file or directory. Add `:N` or `:N-M` to highlight lines.
+Give it a revision, such as a SHA or a tag, to open a commit. /gitbrowse repo opens the home page.
+Over SSH or mosh, it copies the URL to the clipboard instead.
+It never fetches. If the remote lacks your branch, it opens a fallback page and says why.
+See the [git-browse README](../../../stow/pi/.pi/agent/extensions/git-browse/README.md).
 
 ## Review with Plannotator
 
