@@ -69,8 +69,9 @@ from the shared settings, so pick a model again with `/model`.
 [mcp.shared.json](../../../stow/pi/.pi/agent/mcp.shared.json) lists the shared servers:
 
 - `mcpServers`: servers for every machine.
-- `macosMcpServers`: servers that need macOS, such as Cua Driver (`computer`) and
-  `browse`. Linux machines do not get them.
+- `macosMcpServers`: servers only for macOS. Linux machines do not get them. Cua
+  Driver (`computer`) and `browse` need macOS. `executor` is here because the Linux
+  devboxes' egress firewall blocks mcp.executor.sh.
 
 Dot init and dot update set each shared server in the local file. The shared entry
 replaces the local one, except a local `"enabled": false`, so a server you turn off

@@ -1,10 +1,9 @@
 {
-  "mcpServers": {
+  "mcpServers": {},
+  "macosMcpServers": {
     "executor": {
       "url": "https://mcp.executor.sh/mcp"
-    }
-  },
-  "macosMcpServers": {
+    },
     "computer": {
       "command": "cua-driver",
       "args": [
