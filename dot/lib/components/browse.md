@@ -12,8 +12,9 @@ Agents work in their own tab groups. They hand a tab to you for logins, 2FA, and
   installs only the program. It does not change agent configuration files.
 - Dot update does the same. browse updates itself every hour, so dot never replaces it.
 - Dot doctor checks the program and warns until a browser is paired.
-- Pi's MCP entry is tracked in [mcp.json](../../../stow/pi/.pi/agent/mcp.json) as the
-  `browse` server. Its tools use the `mcp__browse__` prefix through codemode.
+- Pi's MCP entry is the `browse` server under `macosMcpServers` in
+  [mcp.shared.json](../../../stow/pi/.pi/agent/mcp.shared.json). Dot adds it to
+  ~/.pi/agent/mcp.json on macOS. Its tools use the `mcp__browse__` prefix through codemode.
 
 The component runs on macOS only. Linux servers have no browser.
 
@@ -41,4 +42,5 @@ browse keeps its token, logs, and settings under ~/.local/share/browse. Never tr
 ## Remove browse
 
 Run `browse uninstall`, then remove the extension from Chrome. Remove the `browse`
-entry from mcp.json and the component from `DOT_COMPONENT_ORDER` if you stop using it.
+entry from mcp.shared.json and the component from `DOT_COMPONENT_ORDER` if you stop
+using it. The next dot update removes the server from each Mac's mcp.json.

@@ -1,6 +1,7 @@
 # Cua Driver
 
-Pi declares Cua Driver through native MCP in [mcp.json](../../../stow/pi/.pi/agent/mcp.json).
+Pi declares Cua Driver through native MCP as the `computer` server under `macosMcpServers`
+in [mcp.shared.json](../../../stow/pi/.pi/agent/mcp.shared.json). Dot adds it to ~/.pi/agent/mcp.json on macOS.
 It runs cua-driver mcp with standard permissions, without startup grants or approval bypasses.
 No adapter extension, Cua Spaces, or VM is required.
 

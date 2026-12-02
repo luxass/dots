@@ -23,7 +23,9 @@ stow_sources() {
       -o -path "$STOW_DIR/$package/.config/git/local.conf" \
       -o -path "$STOW_DIR/$package/.config/git/extras" \
       -o -path "$STOW_DIR/$package/.pi/agent/settings.json" \
-      -o -path "$STOW_DIR/$package/.pi/agent/settings.shared.json" \) -prune -o \
+      -o -path "$STOW_DIR/$package/.pi/agent/settings.shared.json" \
+      -o -path "$STOW_DIR/$package/.pi/agent/mcp.json" \
+      -o -path "$STOW_DIR/$package/.pi/agent/mcp.shared.json" \) -prune -o \
       \( -type f -o -type l \) -print0 || return 1
   done
 }

@@ -1,5 +1,10 @@
 {
   "mcpServers": {
+    "executor": {
+      "url": "https://mcp.executor.sh/mcp"
+    }
+  },
+  "macosMcpServers": {
     "computer": {
       "command": "cua-driver",
       "args": [
@@ -15,9 +20,6 @@
       ],
       "exposure": "codemode",
       "description": "Use the signed-in Chrome through the browse extension: open scoped tabs, read pages, click, fill, take screenshots, capture network and console, and hand a tab to the user for logins."
-    },
-    "executor": {
-      "url": "https://mcp.executor.sh/mcp"
     }
   }
 }
