@@ -27,6 +27,9 @@ setup() {
   printf '%s\n' '{"devDependencies":{"typescript":"5.9.2"}}' >"$finder/package.json"
   printf 'lockfileVersion: 9\n' >"$PI_PACKAGE_DIR/pnpm-lock.yaml"
   printf 'packages: ["agent/extensions/*"]\n' >"$PI_PACKAGE_DIR/pnpm-workspace.yaml"
+
+  # These tests cover the dependency install. pi-settings.bats covers the settings sync.
+  pi_sync_settings() { :; }
 }
 
 teardown() {

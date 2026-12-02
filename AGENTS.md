@@ -107,7 +107,9 @@ Read the relevant feature reference before changing its behavior. These constrai
   noninteractive). Never run `apt-get autoremove`, `purge`, or `dist-upgrade`. Tools apt lacks
   go in `linux_extras` (official installers into `~/.local/bin`, downloaded to a file before running)
   and must not edit tracked shell configuration.
-- Pi: Git allow-lists customizations. Expect Pi to rewrite `settings.json`.
+- Pi: Git allow-lists customizations. `~/.pi/agent/settings.json` is local to each machine and
+  untracked. Shared keys and packages live in `stow/pi/.pi/agent/settings.shared.json`, which
+  Stow never links; dot merges it in and installs or removes packages (only ones it installed).
   Pi extension dependencies install in `stow/pi/.pi` (Pi resolves imports from the real path),
   through `dot init --only pi`. That one install allows npm scripts so Git dependencies such as mpl
   can build; `pnpm-workspace.yaml`'s `allowBuilds` names every package that may run one.

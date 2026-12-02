@@ -6,8 +6,8 @@ cmd_hooks_usage() {
 ${BOLD}USAGE${RESET}
   dot hooks
 
-Set core.hooksPath to .githooks and configure the Pi settings and skills
-lock clean filters. The git component runs the same step.
+Set core.hooksPath to .githooks and configure the skills lock clean filter.
+The git component runs the same step.
 EOF
 }
 

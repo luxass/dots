@@ -1,0 +1,37 @@
+{
+  "settings": {
+    "$schema": "https://pi.dev/schemas/settings.schema.json",
+    "theme": "catppuccin-latte/catppuccin-macchiato",
+    "quietStartup": true,
+    "defaultTools": [
+      "+codemode"
+    ],
+    "steeringMode": "all",
+    "followUpMode": "all",
+    "enableAnalytics": false,
+    "subagents": {
+      "preferredProviders": [
+        "pi-claude-cli",
+        "crow"
+      ]
+    },
+    "notices": {
+      "cacheMisses": true,
+      "cacheWarming": true,
+      "compactionCosts": true,
+      "reasoningDrops": true
+    }
+  },
+  "packages": [
+    "npm:@luxass/pi-whimsical",
+    "npm:@luxass/pi-btw",
+    "npm:@luxass/pi-personal",
+    "npm:@luxass/pi-questions",
+    "npm:@luxass/pi-resources",
+    "npm:@luxass/pi-cost-explorer",
+    "npm:@plannotator/pi-extension",
+    "git:github.com/dmmulroy/pi-claude-cli",
+    "npm:@luxass/pi-subagents",
+    "git:github.com/dmmulroy/rex-sdk"
+  ]
+}
