@@ -230,11 +230,13 @@
       "source": "trycua/cua",
       "sourceType": "github",
       "sourceUrl": "https://github.com/trycua/cua.git",
-      "ref": "cua-driver-rs-v0.36.0",
+      "ref": "cua-driver-rs-v0.71.1",
+      "commit": "253215ed09f46baa91eb81ac35eeee7c9fe0ade9",
       "skillPath": "libs/cua-driver/rust/Skills/cua-driver/SKILL.md",
-      "skillFolderHash": "229cf71d61810fb3fe25771705478985640d93a0",
+      "skillFolderHash": "8454e44cb59a2056eb0aa3a582360e72b3709695",
+      "installMode": "copy",
       "installedAt": "2026-10-20T04:44:49.014Z",
-      "updatedAt": "2026-10-20T04:44:49.014Z"
+      "updatedAt": "2026-12-02T03:48:20.180Z"
     },
     "write-discoverable-code": {
       "source": "luxass/agent-skills",

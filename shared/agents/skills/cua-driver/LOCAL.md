@@ -20,28 +20,56 @@ installation and diagnostics, not one-shot actions mixed into that workflow.
 Read the upstream companion guides when needed. The installed schemas take
 precedence when an example disagrees with the running driver.
 
+## Use the GUI only when needed
+
+If an API, a CLI tool, or a file operation can do the task, use it. Use Cua
+for work that only exists in a GUI: native apps, signed-in app windows,
+browser windows, and checking a result visually.
+
+## Chrome profiles
+
+The user has two Chrome profiles. Choose one before you act in Chrome:
+
+- **Work:** work accounts, company services, and internal tools.
+- **Personal:** personal accounts, finance, and shopping.
+- If the task could belong to either, ask which profile to use.
+
+Before the first action, read the window and confirm that it shows the chosen
+profile or its signed-in account. Prefer a window that already uses the right
+profile. Never switch profiles or sign in or out without a request.
+
 ## Browser and desktop
 
-Do not attach browser tools to personal browser profiles or enable remote
-debugging for them. Native app and window control remains available. Use a
-driver-owned browser only when requested; do not substitute one silently or
-copy a personal profile.
+Do not attach Cua's browser tools to personal browser profiles or enable
+remote debugging for them. Native app and window control remains available.
+Use a driver-owned browser only when the user asks for one. Never substitute
+one silently, and never copy a personal profile.
 
-Prefer background input and keep the agent cursor visible. Ask before visible
-foreground or desktop takeover unless the user already authorized it for this
-workflow. A refusal does not authorize AppleScript, global pointer injection,
-new permissions, or an unrestricted runtime.
+Use background input and keep the agent cursor visible. Ask before you take
+over the foreground or the desktop, unless the user already allowed it for
+this workflow.
 
 Use exact window IDs and fresh element tokens. Inspect the rendered result
-before retrying text insertion or reporting success. For a tab-close action,
-identify the exact tab and its own Close control. After the action, make sure
-that the intended tab disappeared and unrelated tabs remain. Do not assume a
-successful keyboard shortcut closed a tab.
+before you retry text insertion or report success. To close a tab, find the
+exact tab and its own Close control. Afterwards, check that only that tab is
+gone. Do not assume a keyboard shortcut closed it.
 
-Prefer existing APIs, CLI tools, and file tools for non-GUI outcomes. Use Cua
-for browser interaction, native apps, and visual inspection. Do not enable
-recording or history without a request. OS permission dialogs belong to the
-human.
+Do not turn on recording or history unless the user asks.
+
+## When Cua refuses
+
+A refusal is an answer, not an obstacle. Stop and tell the user what was
+refused. Never work around it:
+
+- no AppleScript, global pointer or keyboard injection, or other automation tools;
+- no remote debugging, new permissions, or broader profile access;
+- no unrestricted runtime or changed permission mode.
+
+## Permissions
+
+OS permission dialogs belong to the user. This includes Cua Driver's own
+Accessibility and Screen Recording prompts: never approve them yourself, even
+though the upstream `SKILL.md` allows it when the owner authorizes it.
 
 ## Concurrent work
 
@@ -54,9 +82,16 @@ report connection count separately from successful actions and elapsed time.
 ## Ownership and updates
 
 The upstream pack was imported with `sfw pnpx skills` from `trycua/cua`, tag
-`cua-driver-rs-v0.36.0`, path `libs/cua-driver/rust/Skills/cua-driver`.
+`cua-driver-rs-v0.71.1`, path `libs/cua-driver/rust/Skills/cua-driver`.
 Its provenance stays in `~/.agents/.skill-lock.json`. Use the skills CLI for
 imports and updates. Do not hand-edit the lock metadata.
+
+The lock pins a release tag, so `skills update` stays on that tag. To move to a
+newer release, run this from HOME with the new tag:
+
+```fish
+sfw pnpx skills add https://github.com/trycua/cua/tree/TAG/libs/cua-driver/rust/Skills/cua-driver -g --skill cua-driver -a universal --copy -y
+```
 
 Retain the upstream pack with two local additions: this `LOCAL.md` and the
 read-first note in `SKILL.md`. Before a CLI update, commit or stash local

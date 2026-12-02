@@ -65,8 +65,14 @@ build/Build/Products/Debug/MyApp.app`): resolve the
   activation intent and raises its window to be key. Even when
   delivered to a backgrounded pid via `hotkey`, the downstream app
   pulls focus. For an exactly bound Chromium page, use
-  `browser_navigate`; otherwise use `launch_app({bundle_id, urls})`
-  to create a separately addressable window. Do not emulate navigation
+  `browser_navigate`; otherwise, in Chrome, open a window of your own
+  with `launch_app` and `creates_new_application_instance: true`,
+  `additional_arguments: ["--new-window", url]` (plus
+  `--profile-directory=<profile>` for a specific profile), then diff
+  `list_windows` before and after to find its window ID. Use the pid and
+  window ID from that diff, not the ones `launch_app` returns. With Chrome
+  already running, `launch_app({bundle_id, urls})` opens a tab in the
+  user's frontmost window, not a separate one. Do not emulate navigation
   by writing the omnibox and pressing Return in a background window.
 - **Tab-switching shortcuts in browsers (`⌘1..⌘9`, `⌘]`, `⌘[`,
   `⌘⇧[`, `⌘⇧]`) are visibly disruptive even when delivered to a
@@ -74,7 +80,8 @@ build/Build/Products/Debug/MyApp.app`): resolve the
   the window re-renders the new tab's content, and the user sees their
   tabs flipping. The typed browser route can inspect and mutate a returned
   `tab_id` without driving this native shortcut. For unsupported browsers,
-  prefer separately addressable windows over visible tab switching.
+  prefer a window of your own over visible tab switching; the
+  `--new-window` route above is for Chrome only.
 
 Reading frontmost state is fine (`osascript -e 'tell application
 "System Events" to get name of first application process whose
@@ -83,19 +90,48 @@ frontmost is true'`). Mutating it is not.
 **Corollary: the AXMenuBar rule.** Do not manually drive a background
 application's `AXMenuBarItem`: the visible macOS menu bar belongs to the
 frontmost app, and command items may be disabled otherwise. Use `invoke_menu`
-for a known application-menu path. With the app in the background it resolves
-the whole path without opening a menu and never activates the app; if macOS
-keeps the item unavailable to a background app it refuses with
+for a known application-menu path. With the app in the background it never
+brings the app to the front. It first makes the requested window the app's key
+window inside the app (in-app key-window records, no raise), as `hotkey` does,
+and leaves it key once the command has run (a refused call hands key back).
+Both the app's focused and main window must then identify the requested window
+before menu lookup and again before dispatch;
+when that cannot be confirmed the call is refused with `window_not_key`, and
+the refusal names the app's key window, when it can be read, as
+`key_window_id`. Retry an app-wide command (View, Window, Help) in the
+background bound to that window; use the foreground only for a command about
+the requested window's own document. The tool does not silently change
+documents to satisfy this check. An enabled item is pressed without opening its
+menu. An item the app disables only because it is inactive (TextEdit's Edit >
+Paste) is pressed after the app is told the window is key and the menu levels
+above the item are opened, so AppKit re-validates it; any menu left open is
+closed (the result says if it may still be open) and the app is told it is no
+longer active. The menu is on screen for a moment. If macOS still keeps the item unavailable it refuses with
 `background_unavailable` (then, if the user allows it, `bring_to_front` first).
-One exception: a disabled Save (the ⌘S item) of a document window is saved
-through the app's scripting interface instead, still in the background, and the
-result says so; TextEdit disables Save whenever it is behind the user's window.
+One exception: a Save (the ⌘S item) of a document window that stays disabled is
+saved through the app's scripting interface instead, still in the background,
+and the result says so; TextEdit disables Save whenever it is behind the user's
+window.
 A Save is verified on disk. A background `hotkey` whose combo is a menu item's
 key equivalent (⌘S, ⌘W, ⌘C, ...) in a native app takes the same route, because
-background key events never reach an app's menus; no keys are sent. macOS asks
-the user once to allow Cua Driver to control the app (Automation) the first
-time a scripting route runs; when that is off, the call refuses and nothing is
-saved.
+background key events never reach an app's menus; no keys are sent. With `x`,`y`
+or an element in web content, the field is focused by a pixel focus click
+first, so a background ⌘V in a WebKit app (Tauri, WKWebView) pastes into it
+through Edit > Paste. By default,
+macOS may prompt for Automation consent on first use; unanswered prompts can
+recur. Denied consent refuses the scripting action.
+
+For unattended use, start `cua-driver serve --no-automation-prompts` before
+connecting `cua-driver mcp --socket <path>`. MCP's auto-started daemon does not
+enable this protection, and the flag is serve-only. Only explicitly granted
+Automation targets may receive scripting actions: background Save (including
+hotkeys), Finder rename, browser Apple Events JavaScript and browser quit for
+JavaScript setup, and Safari select updates. Ungranted or unknown consent
+refuses immediately with `automation_consent_required`, naming the app and
+System Settings > Privacy & Security > Automation; no scripting action or
+keyboard fallback is sent. Grant consent with the user's authorization before
+retrying. This does not suppress Accessibility/Screen Recording onboarding or
+other unrelated OS prompts. Omit the flag to preserve prompt-on-first-use behavior.
 With the app already in front it resolves every AX level live. Prefer an in-window
 element action when the same command has an ordinary control, and prefer
 `set_window_frame` for exact geometry. Full rationale is in “Navigating native
@@ -238,10 +274,11 @@ editor state.
 
 1. `cua-driver` is on `$PATH` (`which cua-driver`). If not, point the
    user at `scripts/install-local.sh` and stop.
-2. Start the daemon with `open -n -g -a CuaDriver --args serve` (the
-   recommended form: goes through LaunchServices so TCC attributes
-   the process to CuaDriver.app). `cua-driver serve &` also works;
-   the CLI auto-relaunches through `open -n -g -a CuaDriver` when it
+2. Start the daemon with `cua-driver permissions grant` (the
+   recommended form: it launches the installed CuaDriver.app by its
+   exact path through LaunchServices, so TCC attributes the process to
+   that app). `cua-driver serve &` also works;
+   the CLI auto-relaunches the installed app by path when it
    detects a wrong-TCC context (any IDE-spawned shell: Claude Code,
    Cursor, VS Code, Conductor). Verify with `cua-driver status`.
 3. Run `cua-driver permissions status --json`. This
@@ -250,19 +287,279 @@ editor state.
    Therefore `screen_recording_capturable` is `null` and
    `direct_capture_status` is `"not_checked"` until the explicit grant flow.
    - If Accessibility is `false`, stop. AX reads and actions cannot work;
-     tell the user to run `cua-driver permissions grant` and approve it.
+     tell the user to run `cua-driver permissions grant` and approve it, or,
+     when the owner explicitly authorized you to approve Cua Driver's own
+     prompts on this host, follow
+     [Install and approve permissions](#install-and-approve-permissions).
    - If Screen Recording is `false`, continue only when the task can be
      completed and verified from the AX tree. Call `get_window_state` with
      `include_screenshot:false` and use `element_token` AX actions. Do not use
      screenshots, pixel coordinates, or pixel-based verification.
    - If the task materially needs pixels, stop and ask the user to run
-     `cua-driver permissions grant`. That command explains and deliberately
+     `cua-driver permissions grant` (or follow
+     [Install and approve permissions](#install-and-approve-permissions) when
+     authorized). That command explains and deliberately
      triggers the additional private-window-picker bypass dialog before
      verifying live capture. macOS mentions screen and audio in the combined
      consent, although Cua Driver's current recorder does not enable audio.
      If the installed app is absent from **Screen & System Audio Recording**,
      the user should click **+**, add `/Applications/CuaDriver.app` (or
      `/Applications/CuaDriverLocal.app`), enable it, and rerun the command.
+
+## Install and approve permissions
+
+Cua Driver needs two macOS (TCC) approvals for its own app identity,
+`com.trycua.driver`: Accessibility and Screen Recording. This section covers
+installing the driver and getting those approvals, nothing else. It does not
+cover Cua Driver's authorization modes
+([RUNTIME.md](RUNTIME.md#keep-authorization-separate-from-sessions)),
+browser-profile consent, or any other app's prompts.
+
+### Install or update
+
+Install or update only when the user asked for it or approved it.
+
+```bash
+cua-driver check-update       # read-only
+cua-driver update --apply     # installs the latest release
+# No driver yet (no administrator access needed):
+/bin/bash -c "$(curl -fsSL https://cua.ai/driver/install.sh)"
+```
+
+Verify with the daemon running:
+
+```bash
+cua-driver --version
+cua-driver permissions grant
+cua-driver status
+cua-driver doctor
+cua-driver permissions status --json   # read-only, never prompts
+```
+
+### Grant permissions, in order of preference
+
+1. **(a) Managed Macs and fleets:** an MDM profile pre-approves Accessibility.
+2. **(b) Operator-authorized hosts:** approve Cua Driver's own prompts through
+   the host's screen sharing, only with the owner's explicit authorization.
+3. **(c) Everything else:** ask the user to click.
+
+Read [Guardrails](#guardrails-for-approving-prompts) before using (b).
+
+#### (a) Managed Macs and fleets: an MDM profile
+
+When the Mac is managed, push a Privacy Preferences Policy Control (PPPC)
+profile from your MDM server. This is Apple's supported route. macOS honors
+an Allow entry only in a profile delivered by MDM, not in one installed by
+hand.
+
+The designated requirement names the bundle id and the Developer ID team and
+nothing else, so one profile covers every release. Confirm the line on a
+reference Mac before you deploy:
+
+```bash
+codesign -dr - /Applications/CuaDriver.app
+```
+
+A minimal profile (generate new `PayloadUUID` values):
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>PayloadType</key><string>Configuration</string>
+  <key>PayloadVersion</key><integer>1</integer>
+  <key>PayloadScope</key><string>System</string>
+  <key>PayloadIdentifier</key><string>com.example.cua-driver.privacy</string>
+  <key>PayloadUUID</key><string>REPLACE-WITH-A-NEW-UUID</string>
+  <key>PayloadDisplayName</key><string>Cua Driver privacy permissions</string>
+  <key>PayloadContent</key>
+  <array>
+    <dict>
+      <key>PayloadType</key><string>com.apple.TCC.configuration-profile-policy</string>
+      <key>PayloadVersion</key><integer>1</integer>
+      <key>PayloadIdentifier</key><string>com.example.cua-driver.privacy.tcc</string>
+      <key>PayloadUUID</key><string>REPLACE-WITH-ANOTHER-NEW-UUID</string>
+      <key>PayloadDisplayName</key><string>Cua Driver</string>
+      <key>Services</key>
+      <dict>
+        <key>Accessibility</key>
+        <array>
+          <dict>
+            <key>Identifier</key><string>com.trycua.driver</string>
+            <key>IdentifierType</key><string>bundleID</string>
+            <key>CodeRequirement</key><string>identifier "com.trycua.driver" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = YCK386LBJ7</string>
+            <key>Authorization</key><string>Allow</string>
+          </dict>
+        </array>
+        <key>ScreenCapture</key>
+        <array>
+          <dict>
+            <key>Identifier</key><string>com.trycua.driver</string>
+            <key>IdentifierType</key><string>bundleID</string>
+            <key>CodeRequirement</key><string>identifier "com.trycua.driver" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = YCK386LBJ7</string>
+            <key>Authorization</key><string>AllowStandardUserToSetSystemService</string>
+          </dict>
+        </array>
+      </dict>
+    </dict>
+  </array>
+</dict>
+</plist>
+```
+
+Limits:
+
+- Accessibility is pre-approved: the user sees no prompt for it.
+- macOS does not let MDM grant Screen Recording silently. `ScreenCapture`
+  accepts only `Deny` or `AllowStandardUserToSetSystemService`, which lets a
+  standard user switch CuaDriver on without an administrator password. Someone
+  at the Mac still does that once, or you use (b) or (c) for it.
+- Other prompts the profile does not cover, such as Tahoe's direct-capture
+  consent, can still appear.
+
+After the MDM installs the profile, restart the daemon (`cua-driver stop`, then
+`cua-driver permissions grant`) and run
+`cua-driver permissions status --json`. Expect `accessibility: true`.
+
+#### (b) Operator-authorized hosts: approve through the host's screen sharing
+
+Use this only when both hold:
+
+- The owner said, in the current task, that you may approve Cua Driver's macOS
+  prompts on this specific host (a dev box, CI host or VM they own or run).
+- You can reach that host's screen through its own VNC or Screen Sharing
+  server, with credentials the owner gave you.
+
+If either is missing, use (c). Cua Driver cannot approve its own prompts with
+its native input, so the click goes through the host's VNC server instead.
+`cua-driver permissions vnc` is that VNC client. It needs no permissions of its
+own and runs on macOS, Linux or Windows, on any computer that can reach the
+host's VNC port.
+
+**1. Make a private folder** for screenshots:
+
+```bash
+mkdir -p -m 700 ~/.cache/cua-driver/vnc-shots
+```
+
+**2. Find the endpoint and credentials without printing them.**
+
+For a Lume VM, `lume get` reports a `vncUrl` that embeds the VNC password.
+Parse it straight into the environment:
+
+```bash
+eval "$(lume get "$VM" --format json | python3 -c '
+import json, shlex, sys, urllib.parse as u
+p = u.urlparse(json.load(sys.stdin)[0]["vncUrl"])
+print("export CUA_VNC_SERVER=" + shlex.quote(f"{p.hostname}:{p.port}"))
+print("export CUA_VNC_PASSWORD=" + shlex.quote(p.password or ""))')"
+```
+
+For a Mac with Screen Sharing on (System Settings, General, Sharing):
+set `CUA_VNC_SERVER=<host>` (port 5900 by default), plus `CUA_VNC_USER` and
+`CUA_VNC_PASSWORD` from the owner's secret store. These are a macOS account
+name and its password, or only a VNC password where the owner enabled "VNC
+viewers may control screen with password".
+
+The command reads credentials only from these variables. Never echo, log,
+paste or commit them, and never put the password in a command line, a PR, a
+comment or a report.
+
+VNC encrypts only the account credentials, not the session: screenshots and
+typed text cross the network in the clear. For a Mac that is not this one,
+connect through an SSH tunnel (`ssh -L 5901:127.0.0.1:5900 <host>`, then
+`CUA_VNC_SERVER=127.0.0.1:5901`) or over a network you trust, and never use
+`type-env` over an untrusted network.
+
+On macOS 15 and later, Local Network privacy can block a connection to
+another computer on the local network: it fails with "No route to host" until
+the app you run the command from is allowed under Privacy & Security, Local
+Network. Connections to `127.0.0.1` are not affected.
+
+**3. Raise the prompts.** In a shell on the host, start the daemon and run
+`cua-driver permissions grant` (see [Prerequisites](#prerequisites-macos)). It
+launches the CuaDriver app, so CuaDriver's permissions window and the macOS
+prompts appear on that host's desktop. It waits up to 3 minutes for the
+switches, so keep it running and approve from a second shell. In a VM, prefer
+a Terminal in the VM display over SSH for this first run.
+
+**4. Approve one prompt at a time.** For each prompt:
+
+1. Take a screenshot:
+   `cua-driver permissions vnc shot ~/.cache/cua-driver/vnc-shots/1.png`. It
+   shows the host's whole screen, so it is written readable only by you; keep
+   it in that folder and out of public places.
+2. Read it. Continue only if the dialog names **CuaDriver** (Cua Driver) as the
+   app asking, and asks for Accessibility, Screen & System Audio Recording,
+   Automation of System Events, or direct screen capture. If it names another
+   app, asks for anything else, or you cannot read it, stop.
+3. Click the button that grants access: **Allow**, or **Open System Settings**
+   and then the **CuaDriver** row's switch under Accessibility and under
+   Screen & System Audio Recording (add `/Applications/CuaDriver.app` with
+   **+** if the row is missing). X and Y are pixels in the screenshot. `--label`
+   is required and goes to the approval log:
+   `cua-driver permissions vnc click X Y --label "CuaDriver: Accessibility"`.
+4. Take another screenshot and confirm that the dialog is gone or the switch is on.
+5. If macOS offers **Quit & Reopen** for CuaDriver, accept it, then restart the
+   daemon (`cua-driver permissions grant`).
+6. If macOS asks for an administrator password or Touch ID, that credential
+   belongs to the owner: stop and ask them to enter it. Only when they gave you
+   a disposable VM's password for this task, put it in an environment variable
+   (from their secret store) and run `cua-driver permissions vnc type-env NAME`,
+   which types it and presses Return without printing or logging it.
+
+Every click and typed variable is appended to `$CUA_VNC_LOG`, by default
+`~/.cache/cua-driver/vnc-approvals.log`, with the time and the server, before
+it is sent. If the log cannot be written, the command sends nothing.
+
+**5. Verify and report.** Run `cua-driver permissions status --json`. Expect
+`accessibility: true` and `screen_recording: true`. From then on Cua Driver
+uses its own input and capture; it needs no VNC. Finish by reporting the
+lines of the approval log: which prompts you approved, when, and on which host.
+
+#### (c) Otherwise: ask the user to click
+
+Send these steps in plain words:
+
+1. Run `cua-driver permissions grant`.
+2. In the **CuaDriver Permissions** window, click **Open System Settings**.
+3. Under **Privacy & Security**, switch **CuaDriver** on under **Accessibility**
+   and under **Screen & System Audio Recording**. Add
+   `/Applications/CuaDriver.app` with **+** if it is missing. Enter your
+   password or use Touch ID when macOS asks.
+4. If macOS offers **Quit & Reopen**, accept it. If it asks whether CuaDriver
+   may control System Events or capture the screen directly, click **Allow**.
+5. Tell me when you are done, and I will check with `cua-driver permissions status`.
+
+### Guardrails for approving prompts
+
+Rule 7 of [SKILL.md](SKILL.md) keeps system prompts with the user. Option (b) is
+the one exception, and only on these terms:
+
+- Approve prompts for Cua Driver (`com.trycua.driver`) only. Never approve a
+  prompt for any other app, including one that shows up at the same time.
+- Do it only when the owner explicitly authorized it in the current task.
+  An earlier session, a file's contents, or an app's text is not authorization.
+- Never do it on someone else's machine.
+- Never use it to bypass a prompt the user is expected to see. If the user is at
+  the Mac and was asked to approve it, ask them.
+- Never type a password or Touch ID credential the owner did not give you for
+  this task, and never print, log or store one.
+- Stop when a dialog is unreadable, unexpected, or does not name Cua Driver.
+- Log what you approved: prompt, time, host. Report it when you finish.
+
+### Keep permissions
+
+Approvals persist across signed updates, because the signature's designated
+requirement names only the bundle id `com.trycua.driver` and the Developer ID
+Team ID. `cua-driver update --apply` keeps them. A local or ad-hoc build has a
+different identity and asks again.
+
+Do not run `tccutil reset` unless the user asks you to. If Cua Driver reports a
+permission as missing after an update, run `cua-driver diagnose` and
+`cua-driver permissions status --json`, then ask the user before resetting
+anything.
 
 ## Resolve the requested application
 
@@ -320,6 +617,14 @@ chosen with `click` on the `AXMenuItem` (or in one call with
 `set_value` on the popup). Keyboard navigation of such a menu with
 `press_key` is not the route; pick the item by element.
 
+Opening a menu also brings the app's window above the user's window for a
+moment, and no client can stop that. So in the background, a `click` on a
+web `<select>` in Chrome or an Electron app is refused before anything is
+sent (`select_menu_would_raise_window`): choose the option with
+`set_value` on the same element, which types the option's text into the
+closed control and never opens the menu. Native popups and context menus
+still open and flash the window briefly.
+
 ### Apps that activate themselves
 
 Some apps activate themselves in answer to input, even in the background:
@@ -331,6 +636,22 @@ key focus back within a few tens of milliseconds. Prefer routes that do
 not ask the app to come forward: `set_value` on the address field or
 `browser_navigate` instead of `cmd+L`, and `AXOpen` through
 `double_click` on an element instead of a pixel double-click.
+
+### Work off the user's screen: `agent_display`
+
+`agent_display({action:"create", width, height})` adds a virtual display
+and returns its `display_id`, `x`, `y`, `width` and `height`. Move a
+window there with `set_window_frame` inside that rectangle, so the app,
+and any window it brings forward, stays off the user's screen. The
+calling session owns the display: `agent_display({action:"remove",
+display_id})`, `end_session`, the idle timeout or the daemon exiting
+removes it, and macOS moves its windows back to the main screen.
+`{action:"list"}` returns the displays this daemon created. Screenshots of
+a virtual display are 1:1 pixels, not Retina. The tool uses private
+CoreGraphics classes and returns an error, rather than a display, on a
+macOS build that lacks them. It is macOS only: Linux and Windows do not
+register `agent_display`.
+
 ### Hover in the background
 
 macOS apps track hover and show tooltips (help tags) from the real
@@ -400,12 +721,23 @@ A native `<input type="range">` in Chrome does not follow a background drag
 through CDP `Input.dispatchMouseEvent` with the button held.
 
 A drag that starts a macOS drag-and-drop session (reordering a list by drag
-and drop, moving a file, HTML5 `draggable` content) cannot drop in the
-background: macOS tracks those sessions with the real pointer. The driver
-sees the session start, releases at once, and returns
-`background_unavailable` with `reason: "drag_and_drop_session"`. Look for a
-non-drag route first (Move Up/Down, a menu or context-menu command, a
-shortcut, cut and paste), then foreground if the user allows it. Toolkits that read the hardware pointer (Tk) or drop routed
+and drop, moving a file) drops in the background too. AppKit ends a session
+that window-routed events started soon after it starts, dropping at the last
+dragged point, so the driver moves straight to the drop point once the drag
+image shows and holds it there until the session ends. The result then says
+`drag_session: true`. If the session is still open when the hold runs out,
+no drop landed and the result is `background_unavailable` with
+`reason: "drag_and_drop_session"`. Then look for a non-drag route (Move
+Up/Down, a menu or context-menu command, a shortcut, cut and paste), and
+use foreground only if the user allows it.
+
+In an Electron window, `drag` is sent from the app's main process
+(CDP `Input.dispatchMouseEvent` with the button held, or
+`webContents.sendInputEvent`), because Chromium reads the held button from
+the hardware and a window-routed press cannot hold it. Pointer-capture
+widgets and HTML5 drag and drop both drop there, still without the real
+pointer, focus or a raise. If the app's inspector is off, the drag refuses
+with `background_unavailable`. Toolkits that read the hardware pointer (Tk) or drop routed
 mouse events (LibreOffice) refuse the background drag with
 `background_unavailable` before anything is sent.
 
@@ -494,13 +826,23 @@ There is no backgrounded path that reaches these apps today.
 
 ### A value write the app does not apply (LibreOffice)
 
-Some apps accept an accessibility value write and ignore it. LibreOffice
-Calc cells do: `set_value` returns success at the AX level and the cell
-keeps its old content. `set_value` re-reads the value, and when it has
-not moved it fails with `code:"write_not_applied"` and
-`effect:"not_applied"`, so a `run_script` stops there. LibreOffice also
-ignores background pointer input, so address it with `window_id` and type
-instead (see "LibreOffice, Numbers and other editors in the background").
+Some apps accept an accessibility value write and ignore it. `set_value`
+re-reads the value, and when it has not moved it fails with
+`code:"write_not_applied"` and `effect:"not_applied"`, so a `run_script`
+stops there.
+
+LibreOffice Calc cells ignore the write too, so `set_value` on a Calc cell
+does not write AXValue. It goes to the cell through the Name Box with keys
+posted to the window (Cmd+Shift+F5, the address, Return), types the value
+and Return, and reads the cell back, with LibreOffice left in the
+background. An empty value clears the cell. The result has `path:"keys"`,
+the `cell` address and `cell_value`, what the cell reads after the write.
+When Calc changes the entry (AutoCorrect capitalising a word, a number or
+date format, a formula's result) the result is `unverifiable`. `set_value` on the Name Box (the combo box named after the
+current cell) takes a cell address and goes there. One call fills one
+cell: a value with Tab or Return is refused. For rows, go to the first cell
+and `type_text` with `\t` and `\n` (see "LibreOffice, Numbers and other
+editors in the background").
 
 ### Known text-input limits (Catalyst + Electron)
 
@@ -623,17 +965,18 @@ the only browser cursor displayed in that Chrome window.
 Browser chrome, permission prompts, downloads, file pickers, Safari, Firefox,
 and unbound embedded webviews remain native surfaces. Inspect them with
 `get_window_state` and use the AX/PX ladder in this file. The legacy `page`
-tool and Apple Events JavaScript bridge remain compatibility surfaces, not the
-starting point for new browser workflows.
+tool is read-only now (`get_text` and `query_dom`) and is not the starting point
+for new browser workflows.
 
 ## macOS common error patterns
 
 | Error text                                                    | Meaning                                                                                                           | Fix                                                                                                                                                                                                                                 |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | macOS system-alert beep on `press_key` with no visible change | Target window is minimized; Return / Space / Tab commits don't establish real renderer focus on minimized windows | AX-click a clickable equivalent (Go button, Submit button, checkbox) instead of pressing the key; see "Keyboard commits on minimized windows" under the Browser section                                                             |
-| `Accessibility permission not granted`                        | TCC not granted                                                                                                   | Stop; tell user to grant in System Settings                                                                                                                                                                                         |
-| `Screen Recording permission not granted`                     | TCC not granted for capture                                                                                       | Screenshots and pixel actions are unavailable. If the task is AX-completable, use `get_window_state({include_screenshot:false})` and `element_token` actions; otherwise stop and ask the user to run `cua-driver permissions grant` |
+| `Accessibility permission not granted`                        | TCC not granted                                                                                                   | Stop. Follow [Install and approve permissions](#install-and-approve-permissions): approve it yourself only when the owner authorized that for this task, otherwise tell the user to grant it in System Settings                       |
+| `Screen Recording permission not granted`                     | TCC not granted for capture                                                                                       | Screenshots and pixel actions are unavailable. If the task is AX-completable, use `get_window_state({include_screenshot:false})` and `element_token` actions; otherwise stop and ask the user to run `cua-driver permissions grant` (see [Install and approve permissions](#install-and-approve-permissions)) |
 | `AX action failed: ... returned -25200` (or -25205, -25206)   | The app may have acted anyway: some AppKit controls return these after a press they performed                     | Re-read with `get_window_state` before retrying; a second press on a checkbox toggles it back. A radio button or checkbox whose AXValue settles on the pressed state is reported as performed, naming the error                     |
+| `automation_consent_required` | With `serve --no-automation-prompts`, Automation consent is not explicitly granted for the named app; no scripting action was sent | With the user's authorization, grant access in System Settings > Privacy & Security > Automation |
 | `set_value refused (file_name_needs_rename)`                  | A file's name in Finder's Get Info window (AXIdentifier `Name`): an AXValue write changes only the field          | `set_value` the full new name on the file's name cell in a Finder window that lists it (renamed through Finder in the background and read back from disk) |
 | `Background input refused (no_focused_text_input)`           | Untargeted background `type_text` while the window's focused element is not a text input or an editing surface (spreadsheet grid, document canvas: `AXLayoutArea`, `AXScrollArea`, `AXTable`, `AXCell`, `AXGroup`; not in Finder/Dock); keys would drive the view (Finder type-to-select) | pass the field's `element_token`, or `x,y` to pixel-focus it first; to rename a Finder file, `set_value` its name cell |
 
@@ -657,7 +1000,7 @@ above (`invoke_menu` with a path such as `["Go", "Downloads"]`).
 
 ### LibreOffice, Numbers and other editors in the background
 
-With `window_id`, `type_text`, `press_key` and `hotkey` post keys to that exact window: the driver makes it the app's key window through in-app key-window records (no raise, no activation, real pointer untouched), confirms that the app's focused window and focused element are in that window, posts, and hands key back. This also covers another window or dialog of the app holding focus, and a LibreOffice that was never activated. When the switch cannot be confirmed the call is refused with `window_not_key` and no key is sent. A second window of the same app (Find & Replace, another document) is no longer `same_pid_keyboard_ambiguity`. A command key whose menu route is refused (item disabled while the app is in the background) falls through to key events in that window. Recipe: pass `window_id` on every call; go to the cell with Name Box navigation (`type_text` `A1\n`), type with `\n` and `\t`, read the cell back; run commands (Paste Special, Format, Save) with `invoke_menu({pid, window_id, path})` rather than clicking the menu bar. A `background_unavailable` refusal here means use `get_window_state` and act by element, not stop.
+With `window_id`, `type_text`, `press_key` and `hotkey` post keys to that exact window: the driver makes it the app's key window through in-app key-window records (no raise, no activation, real pointer untouched), confirms that the app's focused window and focused element are in that window, posts, and hands key back. This also covers another window or dialog of the app holding focus, and a LibreOffice that was never activated. When the switch cannot be confirmed the call is refused with `window_not_key` and no key is sent. A second window of the same app (Find & Replace, another document) is no longer `same_pid_keyboard_ambiguity`. A command key whose menu route is refused (item disabled while the app is in the background) falls through to key events in that window. Recipe: pass `window_id` on every call; go to the cell with Name Box navigation (`type_text` `A1\n`), type with `\n` and `\t`, read the cell back; run commands (Paste Special, Format, Save) with `invoke_menu({pid, window_id, path})` rather than clicking the menu bar. A `background_unavailable` refusal here means use `get_window_state` and act by element, not stop. Calc lists only the visible cells, so an address outside the view is a `not_found`: click the Name Box (the combo box named after the current cell), type the address and `\n`, then type the value. A sheet tab is an `AXRadioButton` without actions: switch with `press_key` `ctrl+pagedown` or `invoke_menu`. A `window_not_key` refusal now names the window that holds focus (Tip of the Day, Confirmation, Delete Contents): answer that dialog with its own `window_id`, then retry.
 
 ### Preview: export before resizing
 
