@@ -11,11 +11,15 @@ EOF
 }
 
 # info_row LABEL COMMAND...: print a label and the command's first output line.
+# A failing command must not end `dot info` under set -e and pipefail, so the
+# output is captured whole (no pipe into head) and a failure is shown, not raised.
 info_row() {
   local label="$1" value
   shift
   if command_exists "$1"; then
-    value="$("$@" 2>/dev/null | head -n 1)"
+    value="$("$@" 2>/dev/null)" || true
+    value="${value%%$'\n'*}"
+    [[ -n "$value" ]] || value="${DIM}no version output${RESET}"
   else
     value="${DIM}missing${RESET}"
   fi

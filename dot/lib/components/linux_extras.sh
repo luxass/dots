@@ -121,10 +121,12 @@ linux_extras_install() {
 }
 
 # starship_latest_version: the newest release on GitHub, without the v.
+# awk reads the whole response: exiting at the first match would close the pipe
+# while curl still writes, and curl's write error fails the pipeline under pipefail.
 starship_latest_version() {
   curl --proto '=https' --tlsv1.2 -fsSL --connect-timeout 5 --max-time 20 \
     https://api.github.com/repos/starship/starship/releases/latest \
-    | awk -F'"' '$2 == "tag_name" { sub(/^v/, "", $4); print $4; exit }'
+    | awk -F'"' '$2 == "tag_name" && !found { sub(/^v/, "", $4); print $4; found = 1 }'
 }
 
 # Upgrade each tool the way its project supports. Missing tools are installed.

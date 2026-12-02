@@ -21,6 +21,15 @@ lint_tool() {
   (cd "$DOTFILES_DIR" && mise exec -- "$@")
 }
 
+# lint_mise_trusts_repo: succeed when mise trusts the repository's .mise.toml.
+# The output is captured before matching: `mise ... | grep -q` fails under
+# pipefail when grep stops reading early and mise is still writing.
+lint_mise_trusts_repo() {
+  local trust
+  trust="$(cd "$DOTFILES_DIR" && mise trust --show 2>/dev/null)" || return 1
+  [[ $'\n'"$trust"$'\n' == *': trusted'$'\n'* ]]
+}
+
 cmd_lint() {
   local files tests
 
@@ -29,7 +38,7 @@ cmd_lint() {
     print_error "mise is missing; install it with 'dot init --only packages' (macOS) or 'dot init --only linux_extras' (Linux)"
     return 1
   }
-  if ! (cd "$DOTFILES_DIR" && mise trust --show 2>/dev/null | grep -q ': trusted'); then
+  if ! lint_mise_trusts_repo; then
     print_error "mise does not trust $(pretty_path "$DOTFILES_DIR/.mise.toml"); run 'mise trust' in $(pretty_path "$DOTFILES_DIR")"
     return 1
   fi
