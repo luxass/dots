@@ -21,6 +21,7 @@ DOT_COMPONENT_ORDER=(
   gh           # GitHub CLI extensions (needs sfw)
   pi           # Pi extension dependencies and updates
   cua          # Cua Driver (macOS)
+  browse       # browse: agent access to Chrome (macOS)
   rex          # Rex (missing installs only) and its configuration
 )
 readonly DOT_COMPONENT_ORDER

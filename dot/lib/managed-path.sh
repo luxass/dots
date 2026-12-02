@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # The PATH order that dot and Fish share. Earlier entries win:
 #   1. $PNPM_HOME/bin  standalone pnpm, Node.js, and pnpm globals such as pi
-#   2. ~/.local/bin    the dot link, linux_extras tools, and Cua Driver
+#   2. ~/.local/bin    the dot link, linux_extras tools, Cua Driver, and browse
 # so a tool that dot manages through pnpm wins over another copy in
 # ~/.local/bin, such as the pi that exe.dev's exeuntu image preinstalls. dot
 # leaves such copies in place. Fish sets the same order in conf.d/paths.fish

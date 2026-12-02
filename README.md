@@ -78,6 +78,7 @@ Instructions live beside each component's implementation:
 - [Shared Agent Skills](dot/lib/components/skills.md)
 - [Pi and Plannotator](dot/lib/components/pi.md)
 - [Cua Driver](dot/lib/components/cua.md)
+- [browse](dot/lib/components/browse.md)
 - [Rex](dot/lib/components/rex.md)
 - [GitHub CLI](dot/lib/components/gh.md)
 

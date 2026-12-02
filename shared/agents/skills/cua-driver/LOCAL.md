@@ -45,6 +45,11 @@ remote debugging for them. Native app and window control remains available.
 Use a driver-owned browser only when the user asks for one. Never substitute
 one silently, and never copy a personal profile.
 
+For page content in the user's signed-in Chrome (reading, clicking, filling a
+web page), use the `browse` skill and its MCP server instead. Cua stays the
+route for Chrome's own interface outside the page: menus, the profile picker,
+extension popups, and permission prompts.
+
 Use background input and keep the agent cursor visible. Ask before you take
 over the foreground or the desktop, unless the user already allowed it for
 this workflow.

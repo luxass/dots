@@ -22,6 +22,7 @@ component scripts in `dot/lib/components/*.md`.
 | Rex configuration | `stow/rex/.config/rex/`, `dot/lib/components/rex.sh` | [Rex](dot/lib/components/rex.md) |
 | Pi customizations and reviews | `stow/pi/.pi/agent/`, `stow/plannotator/` | [Pi](dot/lib/components/pi.md) |
 | Cua Driver | `dot/lib/components/cua.sh` | [Cua](dot/lib/components/cua.md) |
+| browse (agent access to Chrome) | `dot/lib/components/browse.sh`, `shared/agents/skills/browse/` | [browse](dot/lib/components/browse.md) |
 | Shared Agent Skills | `shared/agents/`, `dot/lib/components/skills.sh` | [Skills](dot/lib/components/skills.md) |
 | Tests | `dot/**/*.bats`, `dot/tests/test-helpers.bash`, `dot/tests/headless-ubuntu` | [dot](dot/README.md) |
 
@@ -124,6 +125,9 @@ Read the relevant feature reference before changing its behavior. These constrai
 - Cua Driver: ask before stopping a running daemon and warn about interrupted computer-use
   sessions. Abort if it does not stop. Stow never installs or launches it.
   The human approves macOS permission dialogs.
+- browse: install only when missing, with `--no-setup`; browse updates itself. Never let
+  `browse install` edit agent configs (Pi's entry is tracked in mcp.json). Pairing a browser
+  is a manual human step. Keep ~/.local/share/browse local.
 - Mise: never pin global runtime versions here. Node.js stays with pnpm unless explicitly migrated.
 - Skills: use `sfw pnpx skills add/list/update/remove -g`. There is no `dot skills` command.
   Explicit links, not Stow, manage shared skills and their tracked native lock.
