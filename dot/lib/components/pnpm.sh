@@ -76,7 +76,7 @@ pnpm_install_globals() {
   for entry in "${PNPM_GLOBAL_PACKAGES[@]}"; do
     package="${entry%%:*}"
     command="${entry#*:}"
-    path="$(command -v "$command" 2>/dev/null || true)"
+    path="$(type -P "$command" 2>/dev/null || true)"
 
     if in_pnpm_home "$path"; then
       if [[ "$command" != npm || "$(npm --version)" == "$NPM_RUNTIME_VERSION".* ]]; then
@@ -98,7 +98,7 @@ pnpm_install_globals() {
     fi
     hash -r
 
-    if ! in_pnpm_home "$(command -v "$command" 2>/dev/null || true)"; then
+    if ! in_pnpm_home "$(type -P "$command" 2>/dev/null || true)"; then
       print_error "$package installed, but $command does not resolve from PNPM_HOME"
       return 1
     fi
@@ -205,7 +205,7 @@ pnpm_check_origins() {
   local command path failed=0
 
   for command in pnpm node npm npx sfw pi; do
-    path="$(command -v "$command" 2>/dev/null || true)"
+    path="$(type -P "$command" 2>/dev/null || true)"
     if [[ -z "$path" ]]; then
       print_error "$command is missing; run 'dot init'"
       failed=1
