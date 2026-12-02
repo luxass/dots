@@ -2,11 +2,6 @@
 # Repository hooks, public Git identity, and secret scanning.
 define_component git required "Git configuration and repository hooks"
 
-# Strips Pi's self-updated key on commit. -j keeps Pi's missing final newline.
-# Not marked required: if jq is missing or the JSON is mid-edit, Git keeps the
-# content unchanged instead of failing.
-readonly GIT_PI_SETTINGS_CLEAN="jq -j 'del(.lastChangelogVersion)'"
-
 # Agent picker history is local preference, not skill provenance. Match the
 # native lock's missing final newline; leave the on-disk lock untouched.
 readonly GIT_SKILLS_LOCK_CLEAN="jq -j 'del(.lastSelectedAgents)'"
@@ -70,8 +65,8 @@ git_install_hooks() {
   }
   repo_git config core.hooksPath .githooks || return 1
   print_success "Git hooks path set to .githooks"
-  repo_git config filter.pi-settings.clean "$GIT_PI_SETTINGS_CLEAN" || return 1
-  print_success "Pi settings filter configured"
+  # Pi settings are no longer tracked; drop the filter older versions configured.
+  repo_git config --unset-all filter.pi-settings.clean >/dev/null 2>&1 || true
   repo_git config filter.skills-lock.clean "$GIT_SKILLS_LOCK_CLEAN" || return 1
   print_success "Skills lock filter configured"
 }
@@ -201,11 +196,6 @@ git_check() {
     print_success "Git hooks path"
   else
     print_warning "Git hooks path is not .githooks; run 'dot hooks'"
-  fi
-  if [[ "$(repo_git config --get filter.pi-settings.clean || true)" == "$GIT_PI_SETTINGS_CLEAN" ]]; then
-    print_success "Pi settings filter"
-  else
-    print_warning "Pi settings filter is not configured; run 'dot hooks'"
   fi
   if [[ "$(repo_git config --get filter.skills-lock.clean || true)" == "$GIT_SKILLS_LOCK_CLEAN" ]]; then
     print_success "Skills lock filter"

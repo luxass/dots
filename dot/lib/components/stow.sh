@@ -21,7 +21,9 @@ stow_sources() {
     find "$STOW_DIR/$package" \
       \( -name .stow-local-ignore -o -name node_modules -o -name .DS_Store \
       -o -path "$STOW_DIR/$package/.config/git/local.conf" \
-      -o -path "$STOW_DIR/$package/.config/git/extras" \) -prune -o \
+      -o -path "$STOW_DIR/$package/.config/git/extras" \
+      -o -path "$STOW_DIR/$package/.pi/agent/settings.json" \
+      -o -path "$STOW_DIR/$package/.pi/agent/settings.shared.json" \) -prune -o \
       \( -type f -o -type l \) -print0 || return 1
   done
 }

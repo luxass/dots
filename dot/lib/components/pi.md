@@ -27,11 +27,41 @@ packages at version `1.7.0`. All other workspace dependencies must meet the
 five-day rule.
 Managed global tools are declared in [paths.sh](../paths.sh).
 
-Pi discovers linked extensions at startup. Do not commit local development package paths
-in settings.json. Re-add them on each machine with pi install.
-Dot hooks configures a Git clean filter that removes lastChangelogVersion from staged
-settings content. Pi can keep writing the key locally. Doctor warns if the filter is missing.
+Pi discovers linked extensions at startup.
 For native computer use, see [Cua Driver](cua.md).
+
+## Settings on each machine
+
+Each machine has its own ~/.pi/agent/settings.json. It is a real file, not a link,
+and Git does not track it. So `/model`, `deviceId`, and Pi's own writes stay on
+that machine.
+
+[settings.shared.json](../../../stow/pi/.pi/agent/settings.shared.json) holds what
+every machine shares. Stow never links it. It has two parts:
+
+- `settings`: keys such as `theme` and `defaultTools`. Dot init and dot update copy
+  them into the local file. Shared values win. Objects merge, so a local key inside
+  `notices` stays. Keys that are not listed, such as `defaultModel`, stay local.
+- `packages`: Pi packages for every machine. Dot installs missing ones with
+  `sfw pi install` and the same one-command release-age exception as package updates.
+
+To stop using a package everywhere, remove it from `packages` and run dot update on
+each machine. Dot removes only packages it installed from the shared list. It keeps
+a local record in ~/.local/state/dot/pi-packages.json. Packages you install by hand
+with `pi install` stay. The first run only writes the record and removes nothing.
+
+Dot backs up the local file under the dot state directory's backups/ before it
+changes it. Dot doctor shows the differences and planned installs and removals,
+and changes nothing.
+
+Pi rewrites settings.json while it runs. If Pi is open during dot update, it can
+save an older copy when it exits. Close Pi before dot update, or run dot update
+again when dot doctor reports a difference.
+
+The first run on a machine replaces the old link into the repository with a copy.
+The copy drops the shared `deviceId`; Pi creates a new one on first use. On a machine that pulled before it ran dot update, the old
+link is gone. Dot then starts from the shared settings, so pick a model again with
+`/model`.
 
 ## Check Pi extensions
 
@@ -64,7 +94,7 @@ The index is safe to delete; it rebuilds.
 
 ## Review with Plannotator
 
-Pi declares its review package in [settings.json](../../../stow/pi/.pi/agent/settings.json).
+Pi declares its review package in [settings.shared.json](../../../stow/pi/.pi/agent/settings.shared.json).
 Starting Pi can download declared packages. Restart Pi after installation.
 
 Use these host commands once installed:

@@ -65,7 +65,7 @@ stow/pi/.pi/.pi/todos/
 !stow/pi/.pi/agent/package.json
 !stow/pi/.pi/agent/cloak.json
 !stow/pi/.pi/agent/mcp.json
-!stow/pi/.pi/agent/settings.json
+!stow/pi/.pi/agent/settings.shared.json
 !stow/pi/.pi/agent/AGENTS.md
 !stow/pi/.pi/agent/themes/
 !stow/pi/.pi/agent/themes/*.json
