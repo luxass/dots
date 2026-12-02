@@ -147,7 +147,7 @@ importers:
         specifier: ^5.9.2
         version: 5.9.3
 
-  agent/extensions/session-finder:
+  agent/extensions/session-search:
     devDependencies:
       '@earendil-works/pi-tui':
         specifier: 1.7.0
