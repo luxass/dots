@@ -82,7 +82,7 @@ dot/
 │   └── *.bats                 # tests, next to the code they cover
 ├── commands/<command>.sh      # cmd_<command> and cmd_<command>_usage (dashes become _)
 ├── tests/test-helpers.bash    # shared bats setup: a temporary HOME, use_platform_for_test
-└── tests/headless-ubuntu      # full init, update, and doctor in an Ubuntu container
+└── tests/headless-ubuntu      # full init, update, and doctor --strict in an Ubuntu container
 ```
 
 Sourcing `dot/bin/dot` defines every function and runs nothing. The bats tests use that.
@@ -179,3 +179,8 @@ when a write, a download, or an install fails. A path that code reads at a
 fixed place, such as `/Applications/CuaDriver.app`, takes a `DOT_*` override
 (`DOT_CUA_DRIVER_APP`, `DOT_GH_EXTENSIONS_FILE`, `DOT_PACKAGES_DIR`) so that a
 test can point it at a temporary directory.
+
+`tests/headless-ubuntu` runs a full `dot init`, `dot update`, and
+`dot doctor --strict` in an Ubuntu container. It sends the container a tar
+archive of the tracked and unignored files and mounts nothing, so ignored
+files and `.git` never enter the container. Run it after Linux setup changes.

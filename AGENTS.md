@@ -173,8 +173,10 @@ Read the relevant feature reference before changing its behavior. These constrai
 - `dot hooks` installs the tracked pre-push hook and repo filters. The hook runs
   `dot secret-scan` and `dot lint`. CI runs them on macOS and Ubuntu, plus `dot init --only stow,skills`,
   `dot doctor --only stow,skills`, and `dot unstow` in an empty HOME. Pushes to main also run
-  `dot/tests/headless-ubuntu` (full init, update, doctor in an `ubuntu:24.04` container).
-  Run it locally after Linux setup changes; it needs Docker and never changes the host.
+  `dot/tests/headless-ubuntu` (full init, update, and `doctor --strict` in an `ubuntu:24.04`
+  container). Run it locally after Linux setup changes; it needs Docker and never changes the host.
+  It sends the container an archive of the tracked and unignored files and mounts nothing, so
+  ignored files and `.git` stay on the host.
 - The secret scanner never prints values. It skips ignored files, submodules, and history.
   Execution errors must fail the command. Reviewed exceptions in `.secret-scan-allowlist`
   match an exact source-line SHA-256 plus path. Never use whole-file or directory exclusions.
