@@ -1,0 +1,11 @@
+# ripgrep reads this file only through RIPGREP_CONFIG_PATH (conf.d/env.fish).
+# One flag per line. Agents search with rg too, so these apply to them.
+
+# Search hidden files and folders, such as .github/ and dot files.
+--hidden
+
+# But never inside Git's own data.
+--glob=!.git/
+
+# Skip very large files, such as binaries and generated dumps.
+--max-filesize=5M

@@ -11,3 +11,6 @@ set -gx NODE_REPL_MODE sloppy
 
 # Managed runtime locations
 set -gx GOPATH "$HOME/go"
+
+# ripgrep reads no config file unless this points at one (stow/ripgrep)
+set -gx RIPGREP_CONFIG_PATH "$XDG_CONFIG_HOME/ripgrep/config"
