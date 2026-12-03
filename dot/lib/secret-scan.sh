@@ -74,7 +74,7 @@ secret_scan_findings() {
       sub(/[[:space:],;)}`].*$/, "", text)
       return text
     }
-    function category(line, path, rest, key, value, auth, colon) {
+    function category(line, path, rest, key, value, auth, colon, first) {
       if (toupper(line) ~ /BEGIN [A-Z ]*PRIVATE KEY/) return "private key"
       rest = line
       while (match(rest, url)) {
@@ -94,7 +94,8 @@ secret_scan_findings() {
         # In source code, inspect literals, including typed defaults and backticks.
         if (path ~ /[.](ts|tsx|js|jsx|go)$/) {
           sub(/^[[:alnum:]_]+[[:space:]]*=[[:space:]]*/, "", rest)
-          if (rest !~ /^[\"]/ && substr(rest, 1, 1) != sprintf("%c", 39) && substr(rest, 1, 1) != sprintf("%c", 96)) continue
+          first = substr(rest, 1, 1)
+          if (first != "\"" && first != sprintf("%c", 39) && first != sprintf("%c", 96)) continue
         }
         value = value_of(rest)
         if (placeholder(value)) continue

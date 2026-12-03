@@ -45,6 +45,8 @@ scan() {
 
   scan
   [ "$status" -eq 1 ]
+  # An exact match: `run` also captures stderr, so a warning from awk fails
+  # this. gawk warns about regexp escapes that other awks accept.
   [ "$output" = "settings.toml:2: possible password assignment
 settings.toml:3: possible API or access key assignment
 settings.toml:4: possible token or secret assignment" ]
