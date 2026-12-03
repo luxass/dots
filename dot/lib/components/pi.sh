@@ -7,7 +7,8 @@ define_component pi optional "Pi extensions"
 readonly PI_PACKAGE_DIR="$STOW_DIR/pi/.pi"
 
 # Exempt only the pinned Pi release from the workspace install's age check.
-# Review this list when bumping Pi in package.json and pnpm-lock.yaml.
+# Renovate updates this list in the same PR as package.json and pnpm-lock.yaml
+# (the "pi" group in renovate.json).
 readonly PI_MINIMUM_RELEASE_AGE_EXCLUDE='[
   "@earendil-works/pi-agent-core@1.7.0",
   "@earendil-works/pi-ai@1.7.0",
