@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { after, before, describe, it } from "node:test";
 import { IndexSearcher, IndexUpdater } from "../index-client.ts";
-import type { SyncProgress } from "../session-index.ts";
+import { SessionIndex, type SyncProgress } from "../session-index.ts";
 import { assistantEntry, header, makeTempDir, toJsonl, userEntry } from "./fixtures.ts";
 
 describe("index worker", () => {
@@ -44,6 +45,28 @@ describe("index worker", () => {
     assert.equal(summary.updated, 1);
     assert.deepEqual(progress.at(-1), { done: 1, total: 1, changed: true });
     assert.equal(updater.isRunning, false);
+  });
+
+  it("counts a file that fails to index and still indexes the others", async () => {
+    const sessionsRoot = join(temp.path, "refusing", "sessions");
+    mkdirSync(sessionsRoot, { recursive: true });
+    const refusing = { databasePath: join(temp.path, "refusing", "index.sqlite"), sessionRoots: [sessionsRoot] };
+    writeFileSync(join(sessionsRoot, "refused.jsonl"), toJsonl([header("r", "/work"), userEntry("r1", null, "never indexed")]));
+    writeFileSync(join(sessionsRoot, "accepted.jsonl"), toJsonl([header("a", "/work"), userEntry("a1", null, "indexed")]));
+
+    // Opening the index creates its tables. Then SQLite is told to refuse one of the files.
+    new SessionIndex(refusing.databasePath, { ownerId: "test" }).close();
+    const database = new DatabaseSync(refusing.databasePath);
+    database.exec(
+      `CREATE TRIGGER refuse_one_file BEFORE INSERT ON session_files WHEN NEW.path LIKE '%refused.jsonl'
+       BEGIN SELECT RAISE(ABORT, 'refused by the test'); END`,
+    );
+    database.close();
+
+    const summary = await new IndexUpdater(refusing).update();
+    assert.equal(summary.files, 2);
+    assert.equal(summary.updated, 1);
+    assert.equal(summary.failed, 1);
   });
 
   it("searches in a worker and sees appended messages after the next update", async () => {

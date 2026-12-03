@@ -88,8 +88,15 @@ outside the repository and safe to delete. It rebuilds on the next `/find-all`.
   text. Each item keeps the byte offset and length of its session-file line, and searches
   read that line again to check the hit and build the preview.
 - It is incremental. Pi appends to session files, so the index remembers how far it read
-  each file and continues from there. A file that shrank, was replaced, or was rewritten is
-  indexed again from the start. Deleted files are dropped.
+  each file and continues from there. Deleted files are dropped.
+- It uses a file's size and modification time to see whether the file changed. A file with
+  both unchanged since the last update is skipped without being read. A file that grew
+  counts as an append if the last bytes of the old part are unchanged, and only the new part
+  is read. Any other change indexes the file again from the start: a file that shrank, was
+  replaced, or was modified without growing.
+- It cannot see a rewrite that keeps both the size and the modification time. That needs a
+  tool that restores the time, or two writes in one tick of the file system's clock with an
+  index update between them. To index such a file again, `touch` it or delete the index.
 - It updates once in the background a few seconds after Pi starts, and on each `/find-all`.
 - Indexing and searching run in worker threads, never on Pi's main thread.
 - Several Pi processes can share the index. Each write is a `BEGIN IMMEDIATE` transaction
