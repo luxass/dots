@@ -20,27 +20,16 @@ EOF
 }
 
 cmd_update() {
-  local pull=true original_args=("$@")
+  local pull=true argument
 
-  DOT_OPTION_ONLY=""
-  DOT_OPTION_SKIP=""
-  while [[ "$#" -gt 0 ]]; do
-    parse_component_option "$@" || return 1
-    if [[ "$DOT_OPTION_SHIFT" -gt 0 ]]; then
-      shift "$DOT_OPTION_SHIFT"
-      continue
+  parse_component_options "$@" || return 1
+  for argument in ${DOT_UNPARSED_ARGS[@]+"${DOT_UNPARSED_ARGS[@]}"}; do
+    if [[ "$argument" != --no-pull ]]; then
+      unknown_option update "$argument"
+      return 1
     fi
-    case "$1" in
-      --no-pull) pull=false ;;
-      *)
-        print_error "Unknown update option: $1"
-        print_info "Run 'dot update --help' for usage"
-        return 1
-        ;;
-    esac
-    shift
+    pull=false
   done
-  select_components "$DOT_OPTION_ONLY" "$DOT_OPTION_SKIP" || return 1
 
   if [[ "$DOT_DRY_RUN" == true ]]; then
     print_header "Updating dotfiles (dry run: nothing changes)"
@@ -51,7 +40,7 @@ cmd_update() {
     acquire_run_lock || return 1
     print_header "Updating dotfiles"
     if [[ "$pull" == true ]]; then
-      pull_dotfiles_and_restart ${original_args[@]+"${original_args[@]}"} || return 1
+      pull_dotfiles_and_restart "$@" || return 1
     fi
   fi
 

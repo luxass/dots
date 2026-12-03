@@ -18,19 +18,11 @@ EOF
 }
 
 cmd_init() {
-  DOT_OPTION_ONLY=""
-  DOT_OPTION_SKIP=""
-  while [[ "$#" -gt 0 ]]; do
-    parse_component_option "$@" || return 1
-    if [[ "$DOT_OPTION_SHIFT" -gt 0 ]]; then
-      shift "$DOT_OPTION_SHIFT"
-      continue
-    fi
-    print_error "Unknown init option: $1"
-    print_info "Run 'dot init --help' for usage"
+  parse_component_options "$@" || return 1
+  if [[ "${#DOT_UNPARSED_ARGS[@]}" -gt 0 ]]; then
+    unknown_option init "${DOT_UNPARSED_ARGS[0]}"
     return 1
-  done
-  select_components "$DOT_OPTION_ONLY" "$DOT_OPTION_SKIP" || return 1
+  fi
 
   if [[ "$DOT_DRY_RUN" == true ]]; then
     print_header "Setting up dotfiles (dry run: nothing changes)"

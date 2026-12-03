@@ -51,11 +51,15 @@ component scripts in `dot/lib/components/*.md`.
   `DOT_CALLER_PATH` for checks about the user's own shell. Never delete tools dot did not install.
   Put useful operating instructions beside it as `<name>.md`.
 - init, update, and doctor walk `DOT_COMPONENT_ORDER`. A failed required step stops init and
-  update, and a failed required check fails doctor. Optional components warn and continue.
+  update, and a failed required check fails doctor. Optional components warn and continue
+  (`dot doctor --strict` fails for them too). They share `parse_component_options`, which rejects
+  an unknown component and a `--only` or `--skip` list without names.
   `dot stow` only re-links. Plugins, skills links, and app configuration belong to components.
 - Add commands as `dot/commands/<name>.sh` with `cmd_<name>` and `cmd_<name>_usage`.
   `dot foo-bar` runs `cmd_foo_bar`. Add it to `DOT_COMMAND_SUMMARIES` in `dot/lib/dot-main.sh`
   for help and Fish command completion. Add command-specific options to `dot.fish` as needed.
+  `dot_main` consumes the global `-v` and `-y` flags wherever they appear, so commands never
+  parse them. Report an option a command does not take with `unknown_option`.
 - Return status explicitly with `|| return 1`. Do not rely on `set -e` in functions:
   it is disabled for functions called from `if`, `&&`, or `||`.
 - Use `x=$((x + 1))`, not `((x++))`, which fails under `set -e` at zero.

@@ -29,9 +29,11 @@ readonly DOT_COMPONENT_ORDER
 
 # Names defined so far, in definition order. load_components defines them in run order.
 DOT_COMPONENTS=()
-# Space-padded name lists set by --only and --skip (" a b ").
+# Space-padded name lists set by --only and --skip (" a b "). Empty: no filter.
 DOT_ONLY_COMPONENTS=""
 DOT_SKIP_COMPONENTS=""
+# Arguments that parse_component_options did not recognize, for its caller.
+DOT_UNPARSED_ARGS=()
 
 # define_component NAME required|optional TITLE [all|darwin|linux]: register a
 # component. Call it once at the top of the component file. A required
@@ -91,6 +93,17 @@ component_os() {
   printf '%s\n' "${!os_var:-all}"
 }
 
+# component_name_width: print the length of the longest component name, for
+# the name column of the tables that dot components and the summary print.
+component_name_width() {
+  local name width=9
+
+  for name in ${DOT_COMPONENTS[@]+"${DOT_COMPONENTS[@]}"}; do
+    [[ "${#name}" -le "$width" ]] || width="${#name}"
+  done
+  printf '%s\n' "$width"
+}
+
 # component_runs_here NAME: the component runs on this OS (DOT_OS).
 component_runs_here() {
   local os
@@ -113,81 +126,73 @@ component_phase_function() {
   fi
 }
 
-# select_components ONLY_CSV SKIP_CSV: set which components run.
-# Unknown names fail, so a typo never silently runs everything.
-select_components() {
-  local only_csv="$1" skip_csv="$2" name
+# add_component_filter --only|--skip LIST: add the components in a
+# comma-separated LIST to that filter. An unknown name or a list without names
+# fails, so a typo never silently runs everything.
+add_component_filter() {
+  local option="$1" name names=() added=""
 
-  DOT_ONLY_COMPONENTS=" "
-  DOT_SKIP_COMPONENTS=" "
-  for name in ${only_csv//,/ }; do
+  # Split on commas and spaces. read does not expand globs.
+  IFS=', ' read -r -a names <<<"$2"
+  for name in ${names[@]+"${names[@]}"}; do
+    [[ -n "$name" ]] || continue
     if ! component_is_defined "$name"; then
-      print_error "Unknown component '$name' in --only (list them with: dot components)"
+      print_error "Unknown component '$name' in $option (list them with: dot components)"
       return 1
     fi
-    if ! component_runs_here "$name"; then
+    if [[ "$option" == --only ]] && ! component_runs_here "$name"; then
       print_warning "Component $name runs only on $(component_os "$name"); skipping it on $(platform_label)"
     fi
-    DOT_ONLY_COMPONENTS+="$name "
+    added+="$name "
   done
-  for name in ${skip_csv//,/ }; do
-    if ! component_is_defined "$name"; then
-      print_error "Unknown component '$name' in --skip (list them with: dot components)"
-      return 1
-    fi
-    DOT_SKIP_COMPONENTS+="$name "
-  done
-  [[ "$DOT_ONLY_COMPONENTS" != " " ]] || DOT_ONLY_COMPONENTS=""
-  [[ "$DOT_SKIP_COMPONENTS" != " " ]] || DOT_SKIP_COMPONENTS=""
-}
-
-# Comma-separated --only and --skip values collected by parse_component_option.
-DOT_OPTION_ONLY=""
-DOT_OPTION_SKIP=""
-# Arguments the last parse_component_option call consumed (0: not its option).
-DOT_OPTION_SHIFT=0
-
-# parse_component_option ARGS...: parse one option shared by init, update,
-# and doctor: --only LIST, --skip LIST (also --only=LIST), --dry-run, and the
-# global -v and -y flags. Usage:
-#   parse_component_option "$@" || return 1
-#   if [[ "$DOT_OPTION_SHIFT" -gt 0 ]]; then shift "$DOT_OPTION_SHIFT"; continue; fi
-parse_component_option() {
-  DOT_OPTION_SHIFT=0
-  case "${1:-}" in
-    --dry-run)
-      DOT_DRY_RUN=true
-      DOT_OPTION_SHIFT=1
-      ;;
-    -v | --verbose)
-      DOT_VERBOSE=true
-      DOT_OPTION_SHIFT=1
-      ;;
-    -y | --yes)
-      DOT_YES=true
-      DOT_OPTION_SHIFT=1
-      ;;
-    --only | --skip)
-      if [[ "$#" -lt 2 || -z "$2" ]]; then
-        print_error "Option $1 needs a comma-separated list of components"
-        return 1
-      fi
-      append_component_option "$1" "$2"
-      DOT_OPTION_SHIFT=2
-      ;;
-    --only=* | --skip=*)
-      append_component_option "${1%%=*}" "${1#*=}"
-      DOT_OPTION_SHIFT=1
-      ;;
-  esac
-}
-
-append_component_option() {
-  if [[ "$1" == --only ]]; then
-    DOT_OPTION_ONLY="${DOT_OPTION_ONLY:+$DOT_OPTION_ONLY,}$2"
-  else
-    DOT_OPTION_SKIP="${DOT_OPTION_SKIP:+$DOT_OPTION_SKIP,}$2"
+  if [[ -z "$added" ]]; then
+    print_error "Option $option needs a comma-separated list of components (list them with: dot components)"
+    return 1
   fi
+  if [[ "$option" == --only ]]; then
+    DOT_ONLY_COMPONENTS="${DOT_ONLY_COMPONENTS:- }$added"
+  else
+    DOT_SKIP_COMPONENTS="${DOT_SKIP_COMPONENTS:- }$added"
+  fi
+}
+
+# select_components ONLY_LIST SKIP_LIST: set which components run from two
+# comma-separated lists. An empty list means no filter.
+select_components() {
+  DOT_ONLY_COMPONENTS=""
+  DOT_SKIP_COMPONENTS=""
+  [[ -z "$1" ]] || add_component_filter --only "$1" || return 1
+  [[ -z "$2" ]] || add_component_filter --skip "$2" || return 1
+}
+
+# parse_component_options ARGS...: read the options init, update, and doctor
+# share, and select the components: --only LIST and --skip LIST (also
+# --only=LIST; repeat them to add names) and --dry-run. Every other argument
+# lands in DOT_UNPARSED_ARGS for the command to handle or reject.
+parse_component_options() {
+  local option value
+
+  DOT_ONLY_COMPONENTS=""
+  DOT_SKIP_COMPONENTS=""
+  DOT_UNPARSED_ARGS=()
+  while [[ "$#" -gt 0 ]]; do
+    case "$1" in
+      --dry-run) DOT_DRY_RUN=true ;;
+      --only | --skip | --only=* | --skip=*)
+        option="${1%%=*}"
+        value=""
+        if [[ "$1" == *=* ]]; then
+          value="${1#*=}"
+        elif [[ "$#" -ge 2 ]]; then
+          value="$2"
+          shift
+        fi
+        add_component_filter "$option" "$value" || return 1
+        ;;
+      *) DOT_UNPARSED_ARGS+=("$1") ;;
+    esac
+    shift
+  done
 }
 
 # component_is_selected NAME: the component runs on this OS and with the

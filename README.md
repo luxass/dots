@@ -60,7 +60,8 @@ dot help                    # All commands and global options
 ```
 
 `init`, `update`, and `doctor` take `--only` and `--skip` with component names.
-`init` and `update` also take `--dry-run`.
+`init` and `update` also take `--dry-run`. `doctor --strict` also exits 1 when an
+optional component's check fails.
 `dot update` upgrades every outdated Homebrew or apt package without asking.
 `dot stow` backs up blocking files before replacing them.
 See [managed links](dot/lib/components/stow.md) for backup locations and recovery notes.
@@ -79,7 +80,6 @@ Instructions live beside each component's implementation:
 - [Pi and Plannotator](dot/lib/components/pi.md)
 - [Cua Driver](dot/lib/components/cua.md)
 - [browse](dot/lib/components/browse.md)
-- [macOS settings](dot/lib/components/macos_defaults.md)
 - [macOS settings](dot/lib/components/macos_defaults.md)
 - [Rex](dot/lib/components/rex.md)
 - [GitHub CLI](dot/lib/components/gh.md)

@@ -19,6 +19,16 @@ record_component_result() {
   DOT_RESULT_SECONDS+=("$3")
 }
 
+# component_results_include STATUS: a component of the last phase ended with
+# STATUS (ok, warnings, failed, planned, or none).
+component_results_include() {
+  local status
+  for status in ${DOT_RESULT_STATUSES[@]+"${DOT_RESULT_STATUSES[@]}"}; do
+    [[ "$status" == "$1" ]] && return 0
+  done
+  return 1
+}
+
 # run_component_phase install|update|check: run one phase for every selected
 # component. Returns 1 when a required component failed. install and update
 # stop there; check runs every component first.
@@ -93,10 +103,11 @@ run_component_phase() {
 # print_component_summary PHASE: one line per component that ran: status,
 # name, requirement, and seconds.
 print_component_summary() {
-  local phase="$1" index name status mark requirement
+  local phase="$1" index name status mark requirement width
 
   print_header "Summary ($phase)"
   [[ "${#DOT_RESULT_NAMES[@]}" -gt 0 ]] || return 0
+  width="$(component_name_width)"
 
   for index in "${!DOT_RESULT_NAMES[@]}"; do
     name="${DOT_RESULT_NAMES[$index]}"
@@ -111,6 +122,6 @@ print_component_summary() {
     if component_is_required "$name"; then
       requirement=required
     fi
-    printf '  %s %-13s %-9s %-8s %3ss\n' "$mark" "$name" "$status" "$requirement" "${DOT_RESULT_SECONDS[$index]}"
+    printf "  %s %-${width}s %-9s %-8s %3ss\\n" "$mark" "$name" "$status" "$requirement" "${DOT_RESULT_SECONDS[$index]}"
   done
 }
