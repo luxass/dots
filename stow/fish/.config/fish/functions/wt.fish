@@ -1,10 +1,16 @@
 # Create a worktree and matching branch from the default branch, or an optional base ref.
 function wt -d "Create a Git worktree and matching branch"
+  set -l usage "Usage: wt branch [base]"
   argparse 'h/help' -- $argv
   or return 1
 
-  if set -q _flag_help; or test (count $argv) -lt 1; or test (count $argv) -gt 2
-    echo "Usage: wt branch [base]"
+  if set -q _flag_help
+    echo $usage
+    return 0
+  end
+
+  if test (count $argv) -lt 1; or test (count $argv) -gt 2
+    echo $usage >&2
     return 1
   end
 

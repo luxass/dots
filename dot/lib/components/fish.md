@@ -40,6 +40,27 @@ prints the fastest, median, mean, and slowest startup. Use --runs to change the
 count. If a change makes startup slower, find the slow commands with
 fish --profile-startup /tmp/fish-startup.txt -i -c exit.
 
+## Git worktree helpers
+
+The functions in [functions/](../../../stow/fish/.config/fish/functions/) manage Git worktrees:
+
+| Command | Result |
+| --- | --- |
+| `wt branch [base]` | A new worktree and branch, from the default branch or from `base`. An existing local branch is checked out instead. |
+| `wtd branch [directory]` | A detached worktree at `origin`'s `branch`, for a review. |
+| `wtcd directory` | Change into a worktree. |
+| `wtl` | List the worktrees. |
+| `wtr [-k] directory` | Remove a worktree and delete its branch. `-k` keeps the branch. |
+| `wtp` | Prune the records of worktrees whose folders were deleted by hand. |
+
+Worktrees go in `WT_DIR` when it is set. Otherwise they go in `<repo>.worktrees` beside a
+normal checkout, or beside `.bare` in a bare-root layout. The folder name is the branch name
+with `/` and other unsafe characters replaced by `-`. `wtcd` and `wtr` take that folder name.
+Git refuses to remove a worktree with uncommitted changes, and `wtr` then keeps its branch.
+
+Dot lint parses every tracked Fish file and tests these functions in throwaway repositories
+([fish-worktrees.bats](fish-worktrees.bats)).
+
 ## Manage plugins
 
 Declare Fisher plugins in [fish_plugins](../../../stow/fish/.config/fish/fish_plugins).

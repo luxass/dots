@@ -1,6 +1,7 @@
 # Convert a branch/ref name into a safe single path component.
 function __wt.slug -d "Slugify a worktree directory name" -a name
   if test -z "$name"
+    echo "wt: cannot make a directory name from '$name'" >&2
     return 1
   end
 
@@ -11,6 +12,7 @@ function __wt.slug -d "Slugify a worktree directory name" -a name
   set slug (string trim -c - -- "$slug")
 
   if test -z "$slug"
+    echo "wt: cannot make a directory name from '$name'" >&2
     return 1
   end
 

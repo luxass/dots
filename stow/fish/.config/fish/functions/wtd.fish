@@ -1,10 +1,16 @@
 # Fetch a remote branch and create a detached worktree for reviewing it.
 function wtd -d "Create a detached Git worktree for a remote branch"
+  set -l usage "Usage: wtd branch [directory]"
   argparse 'h/help' -- $argv
   or return 1
 
-  if set -q _flag_help; or test (count $argv) -lt 1; or test (count $argv) -gt 2
-    echo "Usage: wtd branch [directory]"
+  if set -q _flag_help
+    echo $usage
+    return 0
+  end
+
+  if test (count $argv) -lt 1; or test (count $argv) -gt 2
+    echo $usage >&2
     return 1
   end
 
