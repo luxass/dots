@@ -23,6 +23,7 @@ component scripts in `dot/lib/components/*.md`.
 | Pi customizations and reviews | `stow/pi/.pi/agent/`, `stow/plannotator/` | [Pi](dot/lib/components/pi.md) |
 | Cua Driver | `dot/lib/components/cua.sh` | [Cua](dot/lib/components/cua.md) |
 | browse (agent access to Chrome) | `dot/lib/components/browse.sh`, `shared/agents/skills/browse/` | [browse](dot/lib/components/browse.md) |
+| macOS settings (Dock, keyboard, Finder) | `macos/defaults.conf`, `dot/lib/components/macos_defaults.sh` | [macOS settings](dot/lib/components/macos_defaults.md) |
 | Shared Agent Skills | `shared/agents/`, `dot/lib/components/skills.sh` | [Skills](dot/lib/components/skills.md) |
 | Tests | `dot/**/*.bats`, `dot/tests/test-helpers.bash`, `dot/tests/headless-ubuntu` | [dot](dot/README.md) |
 
