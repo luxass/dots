@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
 # Shared Pi settings: dot keeps ~/.pi/agent/settings.json local to each machine,
-# copies the shared settings into it, and installs or removes shared packages.
+# copies the shared settings into it, and installs shared packages. It removes
+# only the packages it installed itself (the record in the state directory).
 # Stub pi and sfw commands edit a temporary settings file like the real ones and
 # log every call, so these tests never touch the real ~/.pi or the network.
 
@@ -98,7 +99,8 @@ sync() {
 
   grep -qx 'sfw pi install npm:b age=0' "$PI_STUB_LOG"
   [ "$(jq -c .packages "$settings")" = '["npm:a","npm:b"]' ]
-  [ "$(jq -c .packages "$record")" = '["npm:a","npm:b"]' ]
+  # Only npm:b is dot's: npm:a was installed before dot ran.
+  [ "$(jq -c .packages "$record")" = '["npm:b"]' ]
 }
 
 @test "the first run removes nothing, even packages outside the shared list" {
@@ -108,17 +110,46 @@ sync() {
 
   [ "$(grep -c 'remove' "$PI_STUB_LOG")" = 0 ]
   [ "$(jq -c .packages "$settings")" = '["npm:a","npm:b","npm:mine"]' ]
+  [ "$(jq -c .packages "$record")" = '[]' ]
 }
 
-@test "a package dropped from the shared list is removed; local extras stay" {
-  printf '{"packages":["npm:a","npm:b","npm:mine"]}\n' >"$settings"
+@test "a package dot installed is removed when the shared list drops it; local extras stay" {
+  printf '{"packages":["npm:mine"]}\n' >"$settings"
   sync
+  [ "$(jq -c .packages "$record")" = '["npm:a","npm:b"]' ]
   write_shared '{"theme":"latte"}' '["npm:a"]'
 
   sync
 
   grep -qx 'pi remove npm:b age=unset' "$PI_STUB_LOG"
-  [ "$(jq -c .packages "$settings")" = '["npm:a","npm:mine"]' ]
+  [ "$(jq -c .packages "$settings")" = '["npm:mine","npm:a"]' ]
+  [ "$(jq -c .packages "$record")" = '["npm:a"]' ]
+}
+
+@test "a package you installed yourself stays when the shared list drops it" {
+  # npm:b was installed by hand before the shared list named it.
+  printf '{"packages":["npm:b"]}\n' >"$settings"
+  sync
+  [ "$(jq -c .packages "$record")" = '["npm:a"]' ]
+  write_shared '{"theme":"latte"}' '[]'
+
+  sync
+
+  grep -qx 'pi remove npm:a age=unset' "$PI_STUB_LOG"
+  [ "$(grep -c 'remove npm:b' "$PI_STUB_LOG")" = 0 ]
+  [ "$(jq -c .packages "$settings")" = '["npm:b"]' ]
+  [ "$(jq -c .packages "$record")" = '[]' ]
+}
+
+@test "a record from an older dot, which lists every shared package, still removes them" {
+  printf '{"packages":["npm:a","npm:b"]}\n' >"$settings"
+  mkdir -p "$(dirname "$record")"
+  printf '{"packages":["npm:a","npm:b"]}\n' >"$record"
+  write_shared '{"theme":"latte"}' '["npm:a"]'
+
+  sync
+
+  grep -qx 'pi remove npm:b age=unset' "$PI_STUB_LOG"
   [ "$(jq -c .packages "$record")" = '["npm:a"]' ]
 }
 
@@ -159,20 +190,26 @@ sync() {
   [ ! -s "$PI_STUB_LOG" ]
 }
 
-@test "a failed install removes nothing and keeps the old record" {
-  printf '{"packages":["npm:a","npm:b"]}\n' >"$settings"
+@test "a failed install removes nothing and keeps what dot installed before it" {
+  printf '{"packages":[]}\n' >"$settings"
   sync
-  write_shared '{"theme":"latte"}' '["npm:a","npm:c"]'
+  write_shared '{"theme":"latte"}' '["npm:a","npm:c","npm:d"]'
   : >"$PI_STUB_LOG"
 
-  PI_STUB_FAIL=npm:c assert_fails sync
+  PI_STUB_FAIL=npm:d assert_fails sync
 
+  # npm:b left the shared list, but nothing is removed after a failed install.
   [ "$(grep -c 'remove' "$PI_STUB_LOG")" = 0 ]
-  [ "$(jq -c .packages "$record")" = '["npm:a","npm:b"]' ]
+  # npm:c installed before the failure, so dot owns it already.
+  [ "$(jq -c .packages "$record")" = '["npm:a","npm:b","npm:c"]' ]
+
+  sync
+  grep -qx 'pi remove npm:b age=unset' "$PI_STUB_LOG"
+  [ "$(jq -c .packages "$record")" = '["npm:a","npm:c","npm:d"]' ]
 }
 
 @test "doctor reports planned installs, removals, and extras without changing anything" {
-  printf '{"packages":["npm:a","npm:b","npm:mine"]}\n' >"$settings"
+  printf '{"packages":["npm:mine"]}\n' >"$settings"
   sync
   write_shared '{"theme":"dark"}' '["npm:a","npm:c"]'
   cp "$settings" "$DOT_TEST_TMP/before"
