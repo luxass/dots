@@ -124,16 +124,27 @@ package_command_remove() {
   list_names="$(selected_package_list_names "$list_argument")" || return 1
   for list_name in $list_names; do
     list_file="$(package_list_file "$list_name")" || return 1
-    if entry_type="$(package_list_remove "$list_file" "$package_name")"; then
-      removed_type="$entry_type"
-      print_success "Removed '$package_name' from $(basename "$list_file")"
+    entry_type="$(package_list_entry_type "$list_file" "$package_name")" || continue
+    if ! package_list_remove "$list_file" "$package_name"; then
+      print_error "Failed to remove '$package_name' from $(basename "$list_file"); the file is unchanged"
+      return 1
     fi
+    removed_type="$entry_type"
+    print_success "Removed '$package_name' from $(basename "$list_file")"
   done
 
   if [[ -z "$removed_type" ]]; then
     print_warning "Package '$package_name' is not in any package list"
     return 0
   fi
+  # Another list may still want the package.
+  for list_name in $(package_list_names); do
+    list_file="$(package_list_file "$list_name")" || return 1
+    if [[ "$(package_list_entry_type "$list_file" "$package_name")" == "$removed_type" ]]; then
+      print_info "'$package_name' is still in $(basename "$list_file"), so it stays installed"
+      return 0
+    fi
+  done
   package_manager_require || return 1
   if confirm "Uninstall '$package_name' from this machine?" n; then
     if package_uninstall "$removed_type" "$package_name"; then
@@ -148,7 +159,7 @@ package_command_remove() {
 
 package_command_update() {
   local package_name="${1:-all}" list_argument="${2:-all}" list_names list_name list_file
-  local entry_type entry_name status updated=() failed=()
+  local entries types entry_type entry_name updated=() failed=()
 
   if [[ "$#" -gt 2 ]]; then
     print_error "Too many arguments for package update"
@@ -175,19 +186,21 @@ package_command_update() {
     if [[ "$list_name" == work ]]; then
       validate_work_brewfile "$list_file" || return 1
     fi
-    while IFS=$'\t' read -r entry_type entry_name; do
-      [[ -n "$entry_name" ]] || continue
-      status=0
-      package_is_installed "$entry_type" "$entry_name" || status=$?
-      [[ "$status" -eq 2 ]] && return 1
-      if [[ "$status" -ne 0 ]]; then
+    entries="$(read_package_list "$list_file")"
+    [[ -n "$entries" ]] || continue
+    types="$(package_entry_types "$entries")"
+    # shellcheck disable=SC2086 # one word per package type
+    load_package_names installed $types || return 1
+    # shellcheck disable=SC2086
+    load_package_names outdated $types || return 1
+
+    # The list is on file descriptor 3, so an upgrade that reads stdin cannot swallow it.
+    while IFS=$'\t' read -r -u 3 entry_type entry_name; do
+      if ! package_is_installed "$entry_type" "$entry_name"; then
         print_warning "$entry_type package $entry_name is not installed; skipping"
         continue
       fi
-      status=0
-      package_is_outdated "$entry_type" "$entry_name" || status=$?
-      [[ "$status" -eq 2 ]] && return 1
-      [[ "$status" -eq 0 ]] || continue
+      package_is_outdated "$entry_type" "$entry_name" || continue
 
       print_info "Upgrading $entry_type package: $entry_name"
       if package_upgrade "$entry_type" "$entry_name"; then
@@ -195,7 +208,7 @@ package_command_update() {
       else
         failed+=("$entry_name ($entry_type)")
       fi
-    done < <(read_package_list "$list_file")
+    done 3<<<"$entries"
   done
 
   if [[ "${#updated[@]}" -gt 0 ]]; then
@@ -215,13 +228,12 @@ package_command_update() {
 # package. With a list other than all, the package must be in that list.
 update_one_package() {
   local package_name="$1" list_argument="$2" list_names="$3"
-  local package_type="" candidate status list_name list_file in_list=false
+  local package_type="" candidate list_name list_file in_list=false
 
+  # shellcheck disable=SC2046 # one word per package type
+  load_package_names installed $(package_types) || return 1
   for candidate in $(package_types); do
-    status=0
-    package_is_installed "$candidate" "$package_name" || status=$?
-    [[ "$status" -eq 2 ]] && return 1
-    if [[ "$status" -eq 0 ]]; then
+    if package_is_installed "$candidate" "$package_name"; then
       package_type="$candidate"
       break
     fi
@@ -244,10 +256,8 @@ update_one_package() {
     fi
   fi
 
-  status=0
-  package_is_outdated "$package_type" "$package_name" || status=$?
-  [[ "$status" -eq 2 ]] && return 1
-  if [[ "$status" -ne 0 ]]; then
+  load_package_names outdated "$package_type" || return 1
+  if ! package_is_outdated "$package_type" "$package_name"; then
     print_success "$package_name is already up to date"
     return 0
   fi
@@ -261,7 +271,7 @@ update_one_package() {
 }
 
 package_command_list() {
-  local list_argument="${1:-all}" list_names list_name list_file entries entry_type entry_name status
+  local list_argument="${1:-all}" list_names list_name list_file entries missing entry
 
   if [[ "$#" -gt 1 ]]; then
     print_error "Too many arguments for package list"
@@ -272,24 +282,20 @@ package_command_list() {
 
   for list_name in $list_names; do
     list_file="$(package_list_file "$list_name")" || return 1
-    if [[ ! -f "$list_file" ]]; then
-      print_error "Package list not found: $(pretty_path "$list_file")"
-      return 1
-    fi
+    require_package_list "$list_file" || return 1
     print_section "$list_name packages ($(basename "$list_file"))"
     entries="$(read_package_list "$list_file")"
     if [[ -z "$entries" ]]; then
       print_info "No packages"
       continue
     fi
-    while IFS=$'\t' read -r entry_type entry_name; do
-      status=0
-      package_is_installed "$entry_type" "$entry_name" || status=$?
-      case "$status" in
-        0) print_success "$entry_name ${CYAN}($entry_type)${RESET}" ;;
-        1) print_error "$entry_name ${CYAN}($entry_type)${RESET} is not installed" ;;
-        *) return 1 ;;
-      esac
+    missing="$(find_missing_packages "$list_file")" || return 1
+    while IFS= read -r entry; do
+      if package_name_in_list "$entry" "$missing"; then
+        print_error "${entry#*$'\t'} ${CYAN}(${entry%%$'\t'*})${RESET} is not installed"
+      else
+        print_success "${entry#*$'\t'} ${CYAN}(${entry%%$'\t'*})${RESET}"
+      fi
     done <<<"$entries"
   done
 }

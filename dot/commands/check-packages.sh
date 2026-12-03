@@ -6,7 +6,9 @@ cmd_check_packages_usage() {
 ${BOLD}USAGE${RESET}
   dot check-packages
 
-Report installed and missing packages from packages/bundle and packages/bundle.work.
+Report how many packages from each package list are installed, and name the
+missing ones: packages/bundle and packages/bundle.work on macOS, packages/apt
+on Debian and Ubuntu.
 EOF
 }
 
@@ -19,6 +21,7 @@ cmd_check_packages() {
 
   for list_name in $(package_list_names); do
     list_file="$(package_list_file "$list_name")" || return 1
+    require_package_list "$list_file" || return 1
     if [[ "$list_name" == work ]]; then
       validate_work_brewfile "$list_file" || return 1
     fi
@@ -33,7 +36,7 @@ cmd_check_packages() {
     print_success "$(basename "$list_file"): $((total - missing_count))/$total installed"
     if [[ "$missing_count" -gt 0 ]]; then
       print_warning "Missing from $(basename "$list_file") ($missing_count):"
-      tr '\t' ' ' <<<"$missing" | sed 's/^/  - /' >&2
+      tr '\t' ' ' <<<"$missing" | indent >&2
     fi
   done
 

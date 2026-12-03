@@ -106,6 +106,28 @@ teardown() {
   [[ "$output" == *"Run 'dot init --only packages' to install missing packages. 'dot update' only upgrades installed packages."* ]] || false
 }
 
+@test "packages doctor fails when the base package list is missing" {
+  homebrew_require() { return 0; }
+  brew() { return 1; }
+
+  run component_packages_check
+  [ "$status" -eq 1 ]
+  output_has "Package list not found: "
+  output_lacks "Every package"
+}
+
+@test "a failed dpkg-query fails the installed list, even without pipefail" {
+  use_platform_for_test ubuntu
+  dpkg-query() {
+    printf 'ii bat\n'
+    return 2
+  }
+
+  run package_installed_names apt
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
+}
+
 @test "apt installs a list in one batch through root, without prompts" {
   local apt_log="$DOT_TEST_TMP/apt"
   use_platform_for_test ubuntu

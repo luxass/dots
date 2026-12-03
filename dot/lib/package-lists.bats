@@ -38,14 +38,53 @@ teardown() {
   grep -qx 'tap "example/tap", trusted: true' "$BREWFILE"
 }
 
-@test "package_list_remove prints the removed type and keeps other lines" {
-  [ "$(package_list_remove "$BREWFILE" ghostty)" = cask ]
+@test "package_list_remove removes one package and keeps other lines" {
+  [ "$(package_list_entry_type "$BREWFILE" ghostty)" = cask ]
+  package_list_remove "$BREWFILE" ghostty
   assert_fails grep -q ghostty "$BREWFILE"
   grep -qx 'brew "fd"' "$BREWFILE"
   grep -qx 'tap "example/tap", trusted: true' "$BREWFILE"
 
+  cp "$BREWFILE" "$DOT_TEST_TMP/before"
   run package_list_remove "$BREWFILE" missing
   [ "$status" -eq 1 ]
+  cmp -s "$BREWFILE" "$DOT_TEST_TMP/before"
+}
+
+@test "package_list_add sorts names by byte order in every locale" {
+  LC_ALL=en_US.UTF-8 package_list_add "$BREWFILE" brew Zed
+  LC_ALL=en_US.UTF-8 package_list_add "$BREWFILE" brew bat-extras
+
+  [ "$(read_package_list "$BREWFILE" | cut -f 2 | paste -sd ' ' -)" = "Zed bat bat-extras fd ghostty" ]
+}
+
+# with_closed_stdout COMMAND...: every write to stdout fails, like a full disk.
+with_closed_stdout() {
+  "$@" >&-
+}
+
+@test "a failed write stops the new package list at once" {
+  run with_closed_stdout print_package_list_with "$BREWFILE" brew cat
+  [ "$status" -eq 1 ]
+  run with_closed_stdout print_package_list_without "$BREWFILE" fd
+  [ "$status" -eq 1 ]
+}
+
+@test "package_list_add and package_list_remove leave the list unchanged when the rewrite fails" {
+  cp "$BREWFILE" "$DOT_TEST_TMP/before"
+  # shellcheck disable=SC2329 # write_file_atomically calls these in place of the real writers
+  print_package_list_with() {
+    printf 'brew "half-written"\n'
+    return 1
+  }
+  # shellcheck disable=SC2329
+  print_package_list_without() { print_package_list_with; }
+
+  assert_fails package_list_add "$BREWFILE" brew cat
+  assert_fails package_list_remove "$BREWFILE" fd
+
+  cmp -s "$BREWFILE" "$DOT_TEST_TMP/before"
+  [ "$(find "$DOT_PACKAGES_DIR" -type f | wc -l | tr -d ' ')" = 1 ]
 }
 
 @test "the work Brewfile takes formulas only" {
@@ -95,6 +134,11 @@ teardown() {
   run package_list_add "$apt_list" cask slack
   [ "$status" -eq 1 ]
 
-  [ "$(package_list_remove "$apt_list" curl)" = apt ]
+  package_list_remove "$apt_list" curl
   [ "$(cat "$apt_list")" = $'# Base.\nbat\nfd-find\nzoxide' ]
+
+  # A new list is created on the first add.
+  rm "$apt_list"
+  package_list_add "$apt_list" apt jq
+  [ "$(cat "$apt_list")" = jq ]
 }

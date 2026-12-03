@@ -37,6 +37,14 @@ package_list_names() {
   fi
 }
 
+# require_package_list FILE: the list file exists. A missing list is an error,
+# never an empty list: every platform has a base list.
+require_package_list() {
+  [[ -f "$1" ]] && return 0
+  print_error "Package list not found: $(pretty_path "$1")"
+  return 1
+}
+
 # package_list_format FILE: print brewfile for packages/bundle*, else apt.
 package_list_format() {
   case "${1##*/}" in
@@ -99,83 +107,104 @@ read_package_list() {
 }
 
 # package_list_entry_type FILE NAME: print the type of a package in a list, or fail.
+# The entries are read whole first: returning early from a pipe would leave
+# read_package_list writing to a closed one.
 package_list_entry_type() {
-  local list_file="$1" package_name="$2" entry_type entry_name
+  local package_name="$2" entries entry_type entry_name
 
+  entries="$(read_package_list "$1")"
   while IFS=$'\t' read -r entry_type entry_name; do
     if [[ "$entry_name" == "$package_name" ]]; then
       printf '%s\n' "$entry_type"
       return 0
     fi
-  done < <(read_package_list "$list_file")
+  done <<<"$entries"
   return 1
 }
 
-# package_list_add FILE TYPE NAME: add a package to a list in sorted order.
-# In a Brewfile, formulas stay before casks. Comments and taps stay where they are.
-package_list_add() {
-  local list_file="$1" package_type="$2" package_name="$3"
-  local format package_line inserted=false temp_file line parsed existing_type existing_name
-
-  format="$(package_list_format "$list_file")"
-  case "$format:$package_type" in
-    brewfile:brew | brewfile:cask) package_line="$package_type \"$package_name\"" ;;
-    apt:apt) package_line="$package_name" ;;
+# package_list_line FILE TYPE NAME: print the line that lists a package in
+# FILE's format, or fail when FILE cannot hold that package type.
+package_list_line() {
+  case "$(package_list_format "$1"):$2" in
+    brewfile:brew | brewfile:cask) printf '%s "%s"\n' "$2" "$3" ;;
+    apt:apt) printf '%s\n' "$3" ;;
     *)
-      print_error "Cannot add a $package_type package to $(basename "$list_file")"
+      print_error "Cannot add a $2 package to $(basename "$1")"
       return 1
       ;;
   esac
+}
 
-  mkdir -p "$(dirname "$list_file")" || return 1
-  [[ -f "$list_file" ]] || touch "$list_file" || return 1
-  temp_file="$(mktemp "$list_file.XXXXXX")" || return 1
+# print_package_list_with FILE TYPE NAME: print FILE with a package added in
+# sorted order. In a Brewfile, formulas stay before casks. Comments and taps
+# stay where they are. Fails on the first failed write.
+print_package_list_with() {
+  local list_file="$1" package_type="$2" package_name="$3"
+  local format package_line inserted=false line parsed existing_type existing_name
+  # Byte order, so every Bash version and locale sorts names the same way.
+  local LC_ALL=C
 
+  format="$(package_list_format "$list_file")"
+  package_line="$(package_list_line "$list_file" "$package_type" "$package_name")" || return 1
   while IFS= read -r line || [[ -n "$line" ]]; do
     if [[ "$inserted" == false ]] && parsed="$(parse_package_list_entry "$format" "$line" 2>/dev/null)"; then
       IFS=$'\t' read -r existing_type existing_name <<<"$parsed"
       if [[ "$existing_type" == "$package_type" && "$package_name" < "$existing_name" ]] \
         || [[ "$package_type" == brew && "$existing_type" == cask ]]; then
-        printf '%s\n' "$package_line" >>"$temp_file"
+        printf '%s\n' "$package_line" || return 1
         inserted=true
       fi
     fi
-    printf '%s\n' "$line" >>"$temp_file"
+    printf '%s\n' "$line" || return 1
   done <"$list_file"
   if [[ "$inserted" == false ]]; then
-    printf '%s\n' "$package_line" >>"$temp_file"
+    printf '%s\n' "$package_line" || return 1
   fi
-  mv "$temp_file" "$list_file"
 }
 
-# package_list_remove FILE NAME: remove a package from a list and print the
-# removed entry's type. Fails when the package is not in the file.
-package_list_remove() {
-  local list_file="$1" package_name="$2" removed_type temp_file line parsed entry_type entry_name format
+# print_package_list_without FILE NAME: print FILE without the lines that list
+# a package. Fails on the first failed write.
+print_package_list_without() {
+  local list_file="$1" package_name="$2" format line parsed
 
-  removed_type="$(package_list_entry_type "$list_file" "$package_name")" || return 1
   format="$(package_list_format "$list_file")"
-  temp_file="$(mktemp "$list_file.XXXXXX")" || return 1
   while IFS= read -r line || [[ -n "$line" ]]; do
-    if parsed="$(parse_package_list_entry "$format" "$line" 2>/dev/null)"; then
-      IFS=$'\t' read -r entry_type entry_name <<<"$parsed"
-      [[ "$entry_name" == "$package_name" ]] && continue
+    if parsed="$(parse_package_list_entry "$format" "$line" 2>/dev/null)" \
+      && [[ "${parsed#*$'\t'}" == "$package_name" ]]; then
+      continue
     fi
-    printf '%s\n' "$line" >>"$temp_file"
+    printf '%s\n' "$line" || return 1
   done <"$list_file"
-  mv "$temp_file" "$list_file" || return 1
-  printf '%s\n' "$removed_type"
+}
+
+# package_list_add FILE TYPE NAME: add a package to a list. On any failure the
+# list is unchanged.
+package_list_add() {
+  local list_file="$1"
+
+  package_list_line "$@" >/dev/null || return 1
+  mkdir -p "$(dirname "$list_file")" || return 1
+  [[ -f "$list_file" ]] || touch "$list_file" || return 1
+  write_file_atomically "$list_file" print_package_list_with "$@"
+}
+
+# package_list_remove FILE NAME: remove a package from a list. Fails when the
+# package is not in the file. On any failure the list is unchanged.
+package_list_remove() {
+  package_list_entry_type "$1" "$2" >/dev/null || return 1
+  write_file_atomically "$1" print_package_list_without "$1" "$2"
 }
 
 # validate_work_brewfile FILE: the work Brewfile takes formulas only. Casks
 # belong in packages/bundle.
 validate_work_brewfile() {
-  local entry_type entry_name
+  local entries entry_type entry_name
 
+  entries="$(read_package_list "$1")"
   while IFS=$'\t' read -r entry_type entry_name; do
     if [[ "$entry_type" == cask ]]; then
       print_error "Work Brewfile contains cask '$entry_name'; casks belong in packages/bundle"
       return 1
     fi
-  done < <(read_package_list "$1")
+  done <<<"$entries"
 }

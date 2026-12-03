@@ -54,6 +54,10 @@ dot package update all base
 
 - add installs the package, then adds it to a list in sorted order. A failed install leaves the list unchanged.
 - remove takes the package out of the lists, then asks before uninstalling it. The default is no.
+  With a list name (`dot package remove kubectl work`) it edits only that list, and it does not
+  offer the uninstall while another list still has the package.
+- add and remove replace a list file only after the new content is complete, so a failed write
+  leaves the list as it was.
 - update upgrades one package, one list, or every outdated package.
 
 The type is detected when you omit it. If a name matches both a formula and a cask,

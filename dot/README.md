@@ -65,7 +65,7 @@ dot/
 │   ├── platform.sh            # DOT_OS, DOT_PACKAGE_MANAGER, run_as_root
 │   ├── managed-path.sh        # PATH order shared with Fish: PNPM_HOME/bin, ~/.local/bin
 │   ├── terminal-output.sh     # print_*, confirm, no_args, unknown_option
-│   ├── file-links.sh          # backup_path, ensure_link, check_link
+│   ├── file-links.sh          # backup_path, ensure_link, check_link, write_file_atomically
 │   ├── dotfiles-repo.sh       # repo_git
 │   ├── run-lock.sh            # acquire_run_lock, release_run_lock
 │   ├── package-lists.sh       # packages/bundle, bundle.work, and apt: read, add, remove
@@ -80,6 +80,16 @@ dot/
 ```
 
 Sourcing `dot/bin/dot` defines every function and runs nothing. The bats tests use that.
+
+Three rules keep failures from damaging files:
+
+- Replace a file with `write_file_atomically TARGET COMMAND...`. The command writes
+  to a temporary file, and a failed command or rename leaves TARGET unchanged.
+- A loop that runs a package manager or another installer reads its list on file
+  descriptor 3 (`read -u 3 ... done 3<<<"$list"`). An installer that reads stdin
+  then cannot swallow the rest of the list.
+- Never pipe into `grep -q` or return early from a loop that reads a pipe. The
+  writer then fails under `pipefail`. Capture the output first.
 
 ## Add a component
 

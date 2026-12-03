@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Path, link, and backup helpers.
+# Path, link, backup, and safe file replacement helpers.
 
 # Backups from one dot run share a timestamped directory.
 DOT_RUN_ID="$(date +%Y%m%d-%H%M%S)"
@@ -42,17 +42,41 @@ lexical_path() {
   printf '%s\n' "${result:-/}"
 }
 
-# link_points_into_repo LINK: LINK's target, resolved lexically, is inside the
-# repository. The target does not need to exist.
-link_points_into_repo() {
-  local value target
+# link_target_path LINK: print the absolute path LINK points at, resolved
+# lexically. The target does not need to exist.
+link_target_path() {
+  local value
 
   value="$(readlink "$1")" || return 1
   case "$value" in
-    /*) target="$value" ;;
-    *) target="$(dirname "$1")/$value" ;;
+    /*) lexical_path "$value" ;;
+    *) lexical_path "$(dirname "$1")/$value" ;;
   esac
-  [[ "$(lexical_path "$target")" == "$DOTFILES_DIR"/* ]]
+}
+
+# link_points_into_repo LINK: LINK's target is inside the repository.
+link_points_into_repo() {
+  local target
+
+  target="$(link_target_path "$1")" || return 1
+  [[ "$target" == "$DOTFILES_DIR"/* ]]
+}
+
+# write_file_atomically TARGET COMMAND...: run COMMAND with its output in a
+# temporary file beside TARGET, then rename that file over TARGET. When the
+# command or the rename fails, TARGET is unchanged. COMMAND may read TARGET.
+# TARGET must be a real file path: the rename would replace a symlink.
+write_file_atomically() {
+  local target="$1" tmp
+  shift
+
+  tmp="$(mktemp "$target.XXXXXX")" || return 1
+  # Start from a copy to keep TARGET's mode; mktemp alone would leave 0600.
+  if { [[ ! -e "$target" ]] || cp -p "$target" "$tmp"; } && "$@" >"$tmp" && mv "$tmp" "$target"; then
+    return 0
+  fi
+  rm -f "$tmp"
+  return 1
 }
 
 # backup_path PATH: move PATH into this run's backup directory.
