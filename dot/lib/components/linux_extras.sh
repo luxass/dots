@@ -16,6 +16,7 @@ readonly LINUX_EXTRAS_TOOLS
 # The git-credential-github-app release to install. It has no installer script, so
 # linux_extras_install_credential_helper downloads the archive and checks it against
 # the release's SHA256SUMS. Devboxes use it as GitHub's credential helper (git.md).
+# renovate: datasource=github-releases depName=luxass/git-credential-github-app
 readonly GIT_CREDENTIAL_GITHUB_APP_VERSION="v0.1.0"
 
 # linux_extras_export_path: ~/.local/bin on PATH, after PNPM_HOME/bin (managed-path.sh).

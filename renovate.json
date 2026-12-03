@@ -1,0 +1,35 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>luxass/renovate-config"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Pins in dot's shell code, marked with a '# renovate:' comment on the line above",
+      "managerFilePatterns": ["/^dot/.+\\.sh$/"],
+      "matchStrings": [
+        "#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)(?:\\s+versioning=(?<versioning>\\S+))?\\s*\\n\\s*readonly [A-Z_]+=\"(?:\\$\\{[A-Z_]+:-)?(?:latest-)?(?<currentValue>[^\"}]+)\\}?\""
+      ]
+    },
+    {
+      "customType": "regex",
+      "description": "The pinned Pi packages exempt from the release-age check in dot init --only pi",
+      "managerFilePatterns": ["/^dot/lib/components/pi\\.sh$/"],
+      "matchStrings": ["\"(?<depName>@earendil-works/[a-z-]+)@(?<currentValue>\\d+\\.\\d+\\.\\d+)\""],
+      "datasourceTemplate": "npm"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Update Pi everywhere at once: the workspace, the extensions, the lockfile, and pi.sh's exception list",
+      "matchPackageNames": ["/^@earendil-works\\//"],
+      "groupName": "pi",
+      "groupSlug": "pi",
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "Runtime majors in paths.sh are deliberate moves: open the PR, never automerge",
+      "matchFileNames": ["dot/lib/paths.sh"],
+      "automerge": false
+    }
+  ]
+}

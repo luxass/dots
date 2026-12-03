@@ -5,6 +5,7 @@ define_component fish optional "Fish shell and plugins"
 
 readonly FISH_PLUGINS_FILE="$HOME/.config/fish/fish_plugins"
 # Fisher on Linux, where apt has no package for it. Homebrew provides it on macOS.
+# renovate: datasource=github-tags depName=jorgebucaran/fisher
 readonly FISHER_RELEASE_VERSION="4.4.8"
 readonly FISHER_RELEASE_URL="https://raw.githubusercontent.com/jorgebucaran/fisher/$FISHER_RELEASE_VERSION/functions/fisher.fish"
 
