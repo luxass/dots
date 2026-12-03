@@ -3,11 +3,9 @@
 # Dot installs the binary only when it is missing. browse updates itself.
 define_component browse optional "browse (agent access to Chrome)" darwin
 
+readonly BROWSE_INSTALL_URL="https://opencode.ai/browse/install"
 # The hint is shown after install and by doctor until a Chrome profile is paired.
 readonly BROWSE_PAIR_HINT="pair Chrome yourself: browse install --agent none --no-modify-path"
-
-# browse_export_path: ~/.local/bin on PATH, after PNPM_HOME/bin (managed-path.sh).
-browse_export_path() { export_managed_paths; }
 
 # browse_run_installer: download the official installer to a file, then run it with
 # --no-setup. Without --no-setup it runs `browse install`, which edits every agent's
@@ -27,51 +25,43 @@ browse_run_installer() {
   return "$failed"
 }
 
-# browse_bin: where the installer puts browse. Only this one counts: another
-# program named browse can be on PATH (Ubuntu ships one).
-browse_bin() { printf '%s/.local/bin/browse\n' "$HOME"; }
+# Where the installer puts browse. Only this one counts: another program named
+# browse can be on PATH (Ubuntu ships one).
+readonly BROWSE_BIN="$HOME/.local/bin/browse"
 
 # browse_has_paired_browser: succeed when at least one browser profile is paired.
 browse_has_paired_browser() {
   local paired
-  paired="$("$(browse_bin)" pair --list 2>/dev/null)" || return 1
+  paired="$("$BROWSE_BIN" pair --list 2>/dev/null)" || return 1
   [[ -n "$paired" && "$paired" != "No paired browsers"* ]]
 }
 
-browse_setup() {
-  browse_export_path
-  if [[ -x "$(browse_bin)" ]]; then
+# There is no update step: browse replaces its own binary, so `dot update`
+# runs this install, which only acts when browse is missing.
+component_browse_install() {
+  if [[ -x "$BROWSE_BIN" ]]; then
     print_success "browse is already installed"
     return 0
   fi
 
   print_info "Installing browse (stable channel, into ~/.local/bin)"
   browse_run_installer || return 1
-  hash -r
-  if [[ ! -x "$(browse_bin)" ]]; then
-    print_error "browse installation is incomplete; expected $(pretty_path "$(browse_bin)")"
+  if [[ ! -x "$BROWSE_BIN" ]]; then
+    print_error "browse installation is incomplete; expected $(pretty_path "$BROWSE_BIN")"
     return 1
   fi
   print_success "browse installed ($BROWSE_PAIR_HINT)"
 }
 
-browse_check() {
-  browse_export_path
-  if [[ ! -x "$(browse_bin)" ]]; then
+component_browse_check() {
+  if [[ ! -x "$BROWSE_BIN" ]]; then
     print_error "browse is missing; run 'dot init --only browse'"
     return 1
   fi
-  "$(browse_bin)" --version || return 1
+  "$BROWSE_BIN" --version || return 1
   if browse_has_paired_browser; then
     print_success "browse is paired with a browser"
   else
     print_warning "browse has no paired browser; $BROWSE_PAIR_HINT"
   fi
 }
-
-component_browse_install() { browse_setup; }
-
-# browse replaces its own binary; update only installs it when it is missing.
-component_browse_update() { browse_setup; }
-
-component_browse_check() { browse_check; }

@@ -2,8 +2,9 @@
 # Cua Driver: signed macOS installation, native updates, and read-only checks.
 define_component cua optional "Cua Driver" darwin
 
-# cua_export_path: ~/.local/bin on PATH, after PNPM_HOME/bin (managed-path.sh).
-cua_export_path() { export_managed_paths; }
+readonly CUA_DRIVER_INSTALL_URL="https://cua.ai/driver/install.sh"
+# DOT_CUA_DRIVER_APP: tests point this at a temporary directory.
+readonly CUA_DRIVER_APP="${DOT_CUA_DRIVER_APP:-/Applications/CuaDriver.app}"
 
 cua_offer_permissions() {
   print_info "macOS permissions require your approval: cua-driver permissions grant"
@@ -14,10 +15,9 @@ cua_offer_permissions() {
   }
 }
 
-cua_setup() {
+component_cua_install() {
   local tmp failed=0
 
-  cua_export_path
   if command_exists cua-driver; then
     print_success "Cua Driver is already installed"
     cua_offer_permissions || return 1
@@ -45,10 +45,9 @@ cua_setup() {
   cua_offer_permissions || return 1
 }
 
-cua_update() {
+component_cua_update() {
   local state available daemon_running=false
 
-  cua_export_path
   if ! command_exists cua-driver; then
     print_warning "Cua Driver is missing; run 'dot init'"
     return 0
@@ -98,10 +97,9 @@ cua_update() {
   cua_offer_permissions || return 1
 }
 
-cua_check() {
+component_cua_check() {
   local permissions permission label failed=0
 
-  cua_export_path
   if ! command_exists cua-driver; then
     print_error "Cua Driver is missing; run 'dot init'"
     return 1
@@ -146,9 +144,3 @@ cua_check() {
   done
   return "$failed"
 }
-
-component_cua_install() { cua_setup; }
-
-component_cua_update() { cua_update; }
-
-component_cua_check() { cua_check; }

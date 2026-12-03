@@ -131,16 +131,12 @@ stow_apply() {
 # so removing a whole package or folder leaves them.
 # Links that dot link and the skills component own are left to those steps.
 stow_remove_dead_links() {
-  local link value target
+  local link target
 
   while IFS= read -r link; do
     [[ -n "$link" ]] || continue
-    value="$(readlink "$link")" || continue
-    case "$value" in
-      /*) target="$value" ;;
-      *) target="$(dirname "$link")/$value" ;;
-    esac
-    [[ "$(lexical_path "$target")" == "$STOW_DIR"/* ]] || continue
+    target="$(link_target_path "$link")" || continue
+    [[ "$target" == "$STOW_DIR"/* ]] || continue
     rm "$link" || return 1
     print_info "Removed dead link $(pretty_path "$link")"
   done < <(stow_broken_links)
@@ -197,14 +193,18 @@ stow_broken_links() {
 
 # broken_link_fix LINK: print the command that replaces or removes a broken link.
 broken_link_fix() {
-  case "$1" in
-    "$HOME/.local/bin/dot") printf 'dot link\n' ;;
-    "$HOME/.agents/skills" | "$HOME/.agents/.skill-lock.json" | "$HOME/.claude/skills" | "$SKILLS_STATE_LOCK")
-      printf 'dot init --only skills\n'
-      ;;
+  local skills_links
+
+  # Captured first: grep -q stops reading at a match, which fails a pipeline under pipefail.
+  skills_links="$(skills_managed_links | cut -f 1)"
+  if [[ "$1" == "$HOME/.local/bin/dot" ]]; then
+    printf 'dot link\n'
+  elif grep -qxF -- "$1" <<<"$skills_links"; then
+    printf 'dot init --only skills\n'
+  else
     # dot stow removes dead links into the Stow packages (stow_remove_dead_links).
-    *) printf 'dot stow\n' ;;
-  esac
+    printf 'dot stow\n'
+  fi
 }
 
 # stow_check_working_tree: warn about uncommitted package changes and broken
@@ -231,6 +231,7 @@ stow_check_working_tree() {
   fi
 }
 
+# `dot stow` runs the same relink without the other components.
 component_stow_install() { stow_apply; }
 
 component_stow_check() {

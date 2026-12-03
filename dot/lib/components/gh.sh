@@ -4,9 +4,16 @@
 # directory and authentication files stay local.
 define_component gh optional "GitHub CLI extensions"
 
-readonly GH_EXTENSIONS_FILE="$STOW_DIR/gh/.config/gh/extensions.txt"
+# DOT_GH_EXTENSIONS_FILE: tests point this at their own list.
+readonly GH_EXTENSIONS_FILE="${DOT_GH_EXTENSIONS_FILE:-$STOW_DIR/gh/.config/gh/extensions.txt}"
+readonly GH_PREFERENCES_FILE="$STOW_DIR/gh/.config/gh/config.yml"
 
-gh_extension_sources() { sources_file_entries "$GH_EXTENSIONS_FILE"; }
+# gh_extension_sources: print the unique entries of extensions.txt, sorted.
+# Comments and whitespace are dropped.
+gh_extension_sources() {
+  [[ -f "$GH_EXTENSIONS_FILE" ]] || return 0
+  awk '{ sub(/#.*/, ""); gsub(/[[:space:]]/, ""); if (length) print }' "$GH_EXTENSIONS_FILE" | sort -u
+}
 
 # gh_logged_in: listing and installing extensions needs a GitHub login. A new
 # server has none until you run gh auth login, so callers warn instead of failing.
@@ -24,10 +31,10 @@ gh_extensions_missing() {
   registry="$(GH_FORCE_TTY='' NO_COLOR=1 gh extension list)" || return 1
   installed="$(awk -F '\t' 'NF >= 2 { print $2 }' <<<"$registry" | sort -u)" || return 1
   sources="$(gh_extension_sources)" || return 1
-  comm -23 <(printf '%s\n' "$sources" | sort -u) <(printf '%s\n' "$installed" | sort -u)
+  comm -23 <(printf '%s\n' "$sources") <(printf '%s\n' "$installed")
 }
 
-gh_install_extensions() {
+component_gh_install() {
   local missing source
 
   [[ -f "$GH_EXTENSIONS_FILE" ]] || return 0
@@ -44,44 +51,60 @@ gh_install_extensions() {
   }
   [[ -n "$missing" ]] || return 0
 
-  while IFS= read -r source; do
+  # The sources are on file descriptor 3, so gh cannot swallow them from stdin.
+  while IFS= read -r -u 3 source; do
     [[ -n "$source" ]] || continue
     print_info "Installing GitHub CLI extension: $source"
     sfw gh extension install "$source" || {
       print_error "Failed to install GitHub CLI extension: $source"
       return 1
     }
-  done <<<"$missing"
+  done 3<<<"$missing"
 }
 
 gh_update_extensions() {
   local sources source
 
   command_exists gh || return 0
-  # gh_install_extensions already warned about a missing login.
+  # component_gh_install already warned about a missing login.
   gh auth status >/dev/null 2>&1 || return 0
   sources="$(gh_extension_sources)" || return 1
   [[ -n "$sources" ]] || return 0
   confirm "Update managed GitHub CLI extensions?" n || return 0
-  while IFS= read -r source; do
+  while IFS= read -r -u 3 source; do
     [[ -n "$source" ]] || continue
     sfw gh extension upgrade "${source##*/}" || {
       print_error "Failed to update GitHub CLI extension: $source"
       return 1
     }
-  done <<<"$sources"
+  done 3<<<"$sources"
   print_success "GitHub CLI extensions updated"
 }
 
-gh_check() {
+component_gh_update() {
+  component_gh_install || return 1
+  gh_update_extensions
+}
+
+component_gh_check() {
   local missing config_dir failed=0
 
   if ! command_exists gh; then
     print_error "GitHub CLI is missing; run 'dot init'"
     return 1
   fi
+  # Stow links the preferences at ~/.config/gh/config.yml. gh reads another
+  # directory when GH_CONFIG_DIR or XDG_CONFIG_HOME says so, and `dot stow`
+  # cannot fix a link there.
   config_dir="${GH_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/gh}"
-  check_link "$config_dir/config.yml" "$STOW_DIR/gh/.config/gh/config.yml" "GitHub CLI preferences" || failed=1
+  if [[ "$config_dir" == "$HOME/.config/gh" ]]; then
+    check_link "$config_dir/config.yml" "$GH_PREFERENCES_FILE" "GitHub CLI preferences" || failed=1
+  elif [[ -L "$config_dir/config.yml" ]] && same_path "$config_dir/config.yml" "$GH_PREFERENCES_FILE"; then
+    print_success "GitHub CLI preferences"
+  else
+    print_error "GitHub CLI reads its preferences from $(pretty_path "$config_dir"), not the managed ~/.config/gh; check GH_CONFIG_DIR and XDG_CONFIG_HOME"
+    failed=1
+  fi
   gh_logged_in || return "$failed"
   missing="$(gh_extensions_missing)" || {
     print_error "Could not read installed GitHub CLI extensions"
@@ -95,12 +118,3 @@ gh_check() {
   fi
   return "$failed"
 }
-
-component_gh_install() { gh_install_extensions; }
-
-component_gh_update() {
-  gh_install_extensions || return 1
-  gh_update_extensions
-}
-
-component_gh_check() { gh_check; }

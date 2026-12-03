@@ -3,22 +3,31 @@
 # These links belong to this component, not to GNU Stow's file inventory.
 define_component skills required "Shared agent skills"
 
-# Keep shared-skills links relative when the repository lives under HOME.
+# skills_link_value TARGET: print the value of a link in ~/.agents to TARGET, a
+# path in the repository. Relative when the repository lives under HOME, so
+# the link survives a HOME that moves. Otherwise absolute: counting ".." hops
+# up from HOME breaks when a directory above HOME is itself a link, as /var is
+# on macOS.
 skills_link_value() {
-  local target="$1" dir="$HOME/.agents" up=''
-
   if [[ "$DOTFILES_DIR" == "$HOME"/* ]]; then
-    printf '../%s\n' "${target#"$HOME"/}"
-    return
+    printf '../%s\n' "${1#"$HOME"/}"
+  else
+    printf '%s\n' "$1"
   fi
-  while [[ "$dir" != / ]]; do
-    up+='../'
-    dir="$(dirname "$dir")"
-  done
-  printf '%s%s\n' "$up" "${target#/}"
 }
 
-skills_link() {
+# skills_managed_links: print "LINK<TAB>SOURCE<TAB>LABEL" for each link this
+# component owns. ~/.claude/skills points through ~/.agents/skills, so it comes
+# first: removing links in this order never leaves one dangling.
+skills_managed_links() {
+  printf '%s\t%s\t%s\n' \
+    "$HOME/.claude/skills" "$SKILLS_DIR" "Claude skills link" \
+    "$HOME/.agents/skills" "$SKILLS_DIR" "Agent skills link" \
+    "$HOME/.agents/.skill-lock.json" "$SKILLS_LOCK" "Skills fallback lock link" \
+    "$SKILLS_STATE_LOCK" "$SKILLS_LOCK" "Skills XDG lock link"
+}
+
+component_skills_install() {
   local agents="$HOME/.agents"
 
   # Keep HOME local while the native skills CLI writes to shared/agents/.
@@ -32,29 +41,24 @@ skills_link() {
   ensure_link "$HOME/.claude/skills" "$agents/skills"
 }
 
-# skills_remove_links: remove only the links that skills_link created. `dot unstow` runs it.
+# skills_remove_links: remove the links that component_skills_install created,
+# and only while they still point into the repository. `dot unstow` runs it.
 skills_remove_links() {
-  if [[ -L "$SKILLS_STATE_LOCK" ]] && same_path "$SKILLS_STATE_LOCK" "$SKILLS_LOCK"; then
-    rm "$SKILLS_STATE_LOCK" || return 1
-  fi
-  if [[ -L "$HOME/.claude/skills" ]] && same_path "$HOME/.claude/skills" "$SKILLS_DIR"; then
-    rm "$HOME/.claude/skills" || return 1
-  fi
-  if [[ -L "$HOME/.agents/skills" ]] && same_path "$HOME/.agents/skills" "$SKILLS_DIR"; then
-    rm "$HOME/.agents/skills" || return 1
-  fi
-  if [[ -L "$HOME/.agents/.skill-lock.json" ]] && same_path "$HOME/.agents/.skill-lock.json" "$SKILLS_LOCK"; then
-    rm "$HOME/.agents/.skill-lock.json" || return 1
-  fi
-  return 0
+  local link source label
+
+  while IFS=$'\t' read -r link source label; do
+    if [[ -L "$link" ]] && same_path "$link" "$source"; then
+      rm "$link" || return 1
+    fi
+  done < <(skills_managed_links)
 }
 
-skills_check() {
-  local failed=0
-  check_link "$HOME/.agents/skills" "$SKILLS_DIR" "Agent skills link" "dot init --only skills" || failed=1
-  check_link "$HOME/.claude/skills" "$SKILLS_DIR" "Claude skills link" "dot init --only skills" || failed=1
-  check_link "$HOME/.agents/.skill-lock.json" "$SKILLS_LOCK" "Skills fallback lock link" "dot init --only skills" || failed=1
-  check_link "$SKILLS_STATE_LOCK" "$SKILLS_LOCK" "Skills XDG lock link" "dot init --only skills" || failed=1
+component_skills_check() {
+  local link source label failed=0
+
+  while IFS=$'\t' read -r link source label; do
+    check_link "$link" "$source" "$label" "dot init --only skills" || failed=1
+  done < <(skills_managed_links)
 
   command_exists jq || {
     print_error "jq is missing; install it with 'dot init --only packages'"
@@ -71,7 +75,3 @@ skills_check() {
   fi
   return "$failed"
 }
-
-component_skills_install() { skills_link; }
-
-component_skills_check() { skills_check; }

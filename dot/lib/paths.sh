@@ -1,6 +1,7 @@
 # shellcheck shell=bash
-# Repository paths and managed versions. Constants only.
-# Component order lives in component-registry.sh.
+# Repository paths and managed runtime versions that more than one file uses.
+# Constants only. A constant that one component uses lives in that component's
+# file. Component order lives in component-registry.sh.
 
 readonly STOW_DIR="$DOTFILES_DIR/stow"
 # Native Stow packages. Keep runtime data outside these deployment trees.
@@ -24,9 +25,6 @@ readonly PNPM_UPDATE_TAG="${PNPM_UPDATE_TAG:-latest-12}"
 readonly NODE_RUNTIME_VERSION="${NODE_RUNTIME_VERSION:-24}"
 # renovate: datasource=npm depName=npm
 readonly NPM_RUNTIME_VERSION="${NPM_RUNTIME_VERSION:-12}"
-readonly CUA_DRIVER_INSTALL_URL="https://cua.ai/driver/install.sh"
-readonly CUA_DRIVER_APP="/Applications/CuaDriver.app"
-readonly BROWSE_INSTALL_URL="https://opencode.ai/browse/install"
 # Managed pnpm globals as package:command.
 PNPM_GLOBAL_PACKAGES=(
   "sfw:sfw"

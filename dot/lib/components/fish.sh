@@ -9,13 +9,6 @@ readonly FISH_PLUGINS_FILE="$HOME/.config/fish/fish_plugins"
 readonly FISHER_RELEASE_VERSION="4.4.8"
 readonly FISHER_RELEASE_URL="https://raw.githubusercontent.com/jorgebucaran/fisher/$FISHER_RELEASE_VERSION/functions/fisher.fish"
 
-# fish_same_path A B: both paths name the same file. On merged-/usr systems
-# /bin/fish and /usr/bin/fish are one file.
-fish_same_path() {
-  [[ "$1" == "$2" ]] && return 0
-  [[ -e "$1" && -e "$2" && "$(realpath "$1")" == "$(realpath "$2")" ]]
-}
-
 fish_setup() {
   local fish login_shell
 
@@ -24,13 +17,14 @@ fish_setup() {
     return 1
   }
 
-  if ! grep -qx "$fish" /etc/shells; then
+  if ! grep -qxF "$fish" /etc/shells; then
     print_info "Adding $fish to /etc/shells"
-    echo "$fish" | sudo tee -a /etc/shells >/dev/null || return 1
+    printf '%s\n' "$fish" | run_as_root tee -a /etc/shells >/dev/null || return 1
   fi
 
+  # same_path: on merged-/usr systems /bin/fish and /usr/bin/fish are one file.
   login_shell="$(login_shell_of_current_user)"
-  if fish_same_path "$login_shell" "$fish"; then
+  if same_path "$login_shell" "$fish"; then
     print_success "Fish is the login shell"
   else
     print_info "Setting Fish as the login shell"
@@ -84,11 +78,17 @@ fish_plugins_wanted() {
   grep -Ev '^[[:space:]]*(#|$)' "$FISH_PLUGINS_FILE"
 }
 
+# fish_plugin_names: read plugin entries on stdin and print their names the
+# way Fisher compares them: without a version such as @v1, in lowercase, sorted.
+fish_plugin_names() {
+  sed 's/@.*$//' | tr '[:upper:]' '[:lower:]' | sort -u
+}
+
 # fish_plugins_missing: plugins listed in fish_plugins that are not installed.
 fish_plugins_missing() {
   comm -23 \
-    <(fish_plugins_wanted | sort -u) \
-    <(fish -c 'fisher list' 2>/dev/null | sed 's/@.*$//' | sort -u)
+    <(fish_plugins_wanted | fish_plugin_names) \
+    <(fish -c 'fisher list' 2>/dev/null | fish_plugin_names)
 }
 
 fish_install_plugins() {
@@ -115,7 +115,11 @@ fish_install_plugins() {
 
 # Install missing plugins, update the rest, and remove unlisted ones.
 fish_update_plugins() {
-  [[ -f "$FISH_PLUGINS_FILE" ]] && fish_has_fisher || return 0
+  [[ -f "$FISH_PLUGINS_FILE" ]] || return 0
+  if ! fish_has_fisher; then
+    print_warning "Fisher is missing; Fish plugins were not updated. Run 'dot init --only packages,fish'"
+    return 0
+  fi
   print_info "Updating Fish plugins"
   fish -c 'fisher update' >/dev/null || {
     print_error "Failed to update Fish plugins"
@@ -123,7 +127,18 @@ fish_update_plugins() {
   }
 }
 
-fish_check() {
+component_fish_install() {
+  fish_setup || return 1
+  fish_install_fisher || return 1
+  fish_install_plugins
+}
+
+component_fish_update() {
+  fish_install_fisher || return 1
+  fish_update_plugins
+}
+
+component_fish_check() {
   local missing
 
   [[ -f "$FISH_PLUGINS_FILE" ]] || return 0
@@ -139,16 +154,3 @@ fish_check() {
   fi
   print_success "Fish plugins"
 }
-
-component_fish_install() {
-  fish_setup || return 1
-  fish_install_fisher || return 1
-  fish_install_plugins
-}
-
-component_fish_update() {
-  fish_install_fisher || return 1
-  fish_update_plugins
-}
-
-component_fish_check() { fish_check; }

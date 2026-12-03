@@ -2,25 +2,21 @@
 # Standalone pnpm, pnpm-managed Node.js, pnpm globals, and package-manager policy.
 define_component pnpm required "pnpm, Node.js, and pnpm globals"
 
-# pnpm_export_path: PNPM_HOME/bin first on PATH (managed-path.sh).
-pnpm_export_path() { export_managed_paths; }
-
 in_pnpm_home() { [[ -n "$1" && "$1" == "$PNPM_HOME/bin/"* ]]; }
 
 # The pnpm installer appends a "# pnpm" block to config.fish, which is a
 # tracked file. Fish already gets PNPM_HOME from conf.d, so drop the block.
 pnpm_remove_installer_block() {
-  local config="$HOME/.config/fish/config.fish" tmp
+  local config="$HOME/.config/fish/config.fish"
   [[ -f "$config" ]] && grep -qx '# pnpm' "$config" || return 0
   # Replace the linked file, not Stow's symlink in HOME.
   config="$(realpath "$config")" || return 1
 
-  tmp="$(mktemp "$config.XXXXXX")" || return 1
-  awk '
+  write_file_atomically "$config" awk '
     /^# pnpm$/ { skip = 1; next }
     skip && /^# pnpm end$/ { skip = 0; next }
     !skip { print }
-  ' "$config" >"$tmp" && mv "$tmp" "$config"
+  ' "$config"
 }
 
 pnpm_install_standalone() {
@@ -104,10 +100,6 @@ pnpm_install_globals() {
     fi
     print_success "$command installed"
   done
-}
-
-pnpm_setup() {
-  pnpm_install_standalone && pnpm_install_node && pnpm_install_globals
 }
 
 # pnpm_install_deps DIR LABEL: install a package.json's dependencies through sfw.
@@ -247,7 +239,18 @@ policy_check() {
   fi
 }
 
-pnpm_check() {
+component_pnpm_install() {
+  pnpm_install_standalone && pnpm_install_node && pnpm_install_globals
+}
+
+component_pnpm_update() {
+  local failed=0
+  pnpm_update || failed=1
+  pnpm_update_node || failed=1
+  return "$failed"
+}
+
+component_pnpm_check() {
   local failed=0
   pnpm_check_origins || failed=1
   effective_policy_check "npm ignore-scripts" true npm config get ignore-scripts || failed=1
@@ -259,14 +262,3 @@ pnpm_check() {
   policy_check .bunfig.toml '^minimumReleaseAge = 432000$' "Bun release age" || failed=1
   return "$failed"
 }
-
-component_pnpm_install() { pnpm_setup; }
-
-component_pnpm_update() {
-  local failed=0
-  pnpm_update || failed=1
-  pnpm_update_node || failed=1
-  return "$failed"
-}
-
-component_pnpm_check() { pnpm_check; }

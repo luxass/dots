@@ -42,16 +42,13 @@ cmd_link() {
 }
 
 cmd_unlink() {
-  local value
-
   no_args "$@" || return 1
   if [[ ! -L "$DOT_LINK_PATH" ]]; then
     print_warning "No dot symlink at $(pretty_path "$DOT_LINK_PATH")"
     return 0
   fi
-  value="$(readlink "$DOT_LINK_PATH")"
-  if [[ "$value" != "$DOTFILES_DIR"/* ]]; then
-    print_error "$(pretty_path "$DOT_LINK_PATH") points outside this repository ($value); not removing it"
+  if ! link_points_into_repo "$DOT_LINK_PATH"; then
+    print_error "$(pretty_path "$DOT_LINK_PATH") points outside this repository ($(readlink "$DOT_LINK_PATH")); not removing it"
     return 1
   fi
   rm "$DOT_LINK_PATH" || return 1

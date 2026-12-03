@@ -21,13 +21,17 @@ use_temporary_home() {
   export NO_COLOR=1
   unset DOT_RUN_LOCK_DIR DOT_LIB_LOADED PNPM_HOME DOT_CALLER_PATH
   unset DOT_VERBOSE DOT_YES GH_CONFIG_DIR PI_CODING_AGENT_DIR CARGO_HOME REX_BIN_DIR
+  # No test may look at the real Cua Driver app.
+  export DOT_CUA_DRIVER_APP="$DOT_TEST_TMP/Applications/CuaDriver.app"
   mkdir -p "$HOME" "$DOT_PACKAGES_DIR"
 }
 
 # load_dot_for_test: a temporary HOME, then every dot function. Tests run as
 # macOS unless they call use_platform_for_test, so they pass on any CI runner.
+# A test that must export a DOT_* override before dot loads (such as
+# DOT_GH_EXTENSIONS_FILE) calls use_temporary_home itself first.
 load_dot_for_test() {
-  use_temporary_home
+  [[ -n "${DOT_TEST_TMP:-}" ]] || use_temporary_home
   # shellcheck source=../bin/dot
   source "$DOT_TEST_BIN"
   use_platform_for_test darwin

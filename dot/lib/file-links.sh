@@ -9,13 +9,6 @@ same_path() {
   [[ -e "$1" && -e "$2" ]] && [[ "$(realpath "$1")" == "$(realpath "$2")" ]]
 }
 
-# sources_file_entries FILE: unique entries from a sources list such as
-# extensions.txt or plugins.txt. Comments and whitespace are dropped.
-sources_file_entries() {
-  [[ -f "$1" ]] || return 0
-  awk '{ sub(/#.*/, ""); gsub(/[[:space:]]/, ""); if (length) print }' "$1" | sort -u
-}
-
 # lexical_path PATH: print absolute PATH with ".", "..", and repeated slashes
 # removed, without reading the disk, so it also works for missing files.
 lexical_path() {
