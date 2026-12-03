@@ -25,7 +25,7 @@ component scripts in `dot/lib/components/*.md`.
 | browse (agent access to Chrome) | `dot/lib/components/browse.sh`, `shared/agents/skills/browse/` | [browse](dot/lib/components/browse.md) |
 | macOS settings (Dock, keyboard, Finder) | `macos/defaults.conf`, `dot/lib/components/macos_defaults.sh` | [macOS settings](dot/lib/components/macos_defaults.md) |
 | Shared Agent Skills | `shared/agents/`, `dot/lib/components/skills.sh` | [Skills](dot/lib/components/skills.md) |
-| Tests | `dot/**/*.bats`, `dot/tests/test-helpers.bash`, `dot/tests/headless-ubuntu` | [dot](dot/README.md) |
+| Tests | `dot/**/*.bats`, `dot/tests/test-helpers.bash`, `dot/tests/headless-ubuntu` | [dot](dot/README.md#tests) |
 
 ## CLI DESIGN
 
@@ -34,7 +34,8 @@ component scripts in `dot/lib/components/*.md`.
 - Target macOS system Bash 3.2; the same code runs on Linux Bash. Do not use associative arrays, `mapfile`, `${x,,}`,
   `[[ -v ]]`, or globstar. Guard empty-array expansion under `set -u`.
   Assign arrays, then mark them `readonly NAME`: on Bash 3.2, `readonly NAME=(...)` inside a
-  function makes a local array. Test with `/bin/bash`, not Homebrew's Bash.
+  function makes a local array. Test with `/bin/bash`, not Homebrew's Bash; `dot lint` runs the
+  bats tests that way.
   Runtime code must not require Node.js, Python, Ruby, or another managed language runtime.
 - Everything dot sets up is a component. `dot/lib/components/<name>.sh` calls
   `define_component NAME required|optional "Title" [all|darwin|linux]` and defines `component_<name>_install`
@@ -62,7 +63,13 @@ component scripts in `dot/lib/components/*.md`.
   Disable colors for non-terminal output and `NO_COLOR`.
 - Use `ensure_link` and `check_link` for managed symlinks. Call `backup_path` before replacing anything.
 - Put bats tests next to the code they cover as `*.bats`. Load `dot/tests/test-helpers.bash`.
-  Tests use a temporary HOME and must never change the real machine.
+  Tests use a temporary HOME and must never change the real machine. A bug fix comes with the
+  test that would have caught it. For code that writes files or installs things, also test what
+  stays unchanged when a step fails.
+- In a test, end every `[[ ... ]]` assertion with `|| false` (or use `output_has` and
+  `output_lacks`): on Bash 3.2 a failing `[[ ]]` fails a test only as its last command. Use
+  `assert_fails` instead of `! command`, and never join assertions with `&&`.
+  `dot/tests/test-helpers.bats` checks the test files for this.
 
 ## SAFETY AND LOCAL STATE
 
@@ -144,7 +151,8 @@ Read the relevant feature reference before changing its behavior. These constrai
 ## VALIDATION
 
 - `dot lint` must pass. It runs shellcheck, shfmt, and the bats tests, pinned in `.mise.toml`
-  and run through `mise exec`, then the Pi extension checks (packaged ones only when
+  and run through `mise exec`; the bats tests run on `/bin/bash`. Then it parses the tracked Fish
+  files (when Fish is installed) and runs the Pi extension checks (packaged ones only when
   `dot init --only pi` installed their dependencies). Run `mise trust` and `mise install` once per machine.
   Style comes from `.editorconfig` and `.shellcheckrc`.
 - Run `dot doctor` after setup behavior changes. Use `dot info` for paths, runtimes, and status.

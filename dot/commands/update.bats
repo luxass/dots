@@ -9,11 +9,7 @@ setup() {
   checkout="$DOT_TEST_TMP/checkout"
   lock="$XDG_STATE_HOME/dot/run.lock"
   export UPDATE_TEST_TRACE="$DOT_TEST_TMP/update-trace"
-  # A pre-push hook exports repository variables for the calling checkout.
-  local git_var
-  while IFS= read -r git_var; do
-    unset "$git_var"
-  done < <(git rev-parse --local-env-vars)
+  unset_git_repository_environment
   export GIT_CONFIG_NOSYSTEM=1
   export GIT_CONFIG_GLOBAL=/dev/null
   git init -q -b main "$upstream"
@@ -66,9 +62,9 @@ teardown() {
 
   run "$checkout/dot/bin/dot" update --dry-run --only stow,skills --skip skills
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Would run: git "*' pull --ff-only'* ]]
-  [[ "$output" == *"Would run component_stow_install"* ]]
-  [[ "$output" != *"Would run component_skills_install"* ]]
+  [[ "$output" == *"Would run: git "*' pull --ff-only'* ]] || false
+  [[ "$output" == *"Would run component_stow_install"* ]] || false
+  [[ "$output" != *"Would run component_skills_install"* ]] || false
   [ "$(git -C "$checkout" rev-parse HEAD)" = "$initial_head" ]
   [ "$(git -C "$checkout" rev-parse origin/main)" = "$initial_head" ]
   [ "$(stat -c %i "$lock" 2>/dev/null || stat -f %i "$lock")" = "$inode" ]
@@ -80,14 +76,14 @@ teardown() {
 @test "dot update re-execs after fast-forward with flags and the same lock" {
   run "$checkout/dot/bin/dot" --verbose --yes update --only stow,skills --skip skills
   [ "$status" -eq 0 ]
-  [[ "$output" == *"restarting with the new version"* ]]
+  [[ "$output" == *"restarting with the new version"* ]] || false
   [ "$(git -C "$checkout" rev-parse HEAD)" = "$upstream_head" ]
   [ ! -e "$lock" ]
 
   local step owner inode restarted
   read -r step owner inode <"$UPDATE_TEST_TRACE"
   [ "$step" = pull ]
-  [[ "$owner" =~ ^[0-9]+$ && "$inode" =~ ^[0-9]+$ ]]
+  [[ "$owner" =~ ^[0-9]+$ && "$inode" =~ ^[0-9]+$ ]] || false
   printf -v restarted 'pull %s %s\nupdate %s %s %s true true' "$owner" "$inode" "$owner" "$inode" "$owner"
   [ "$(<"$UPDATE_TEST_TRACE")" = "$restarted" ]
 }

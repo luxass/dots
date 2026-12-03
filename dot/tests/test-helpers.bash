@@ -1,22 +1,26 @@
 # shellcheck shell=bash
 # Shared setup for dot's bats tests: load "<relative path>/tests/test-helpers".
 # Sources dot/bin/dot (functions only, nothing runs) with a throwaway HOME,
-# state directory, and packages directory, so tests never touch the real Mac.
+# XDG directories, and packages directory, so tests never touch the real machine.
 
 DOT_TEST_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DOT_TEST_BIN="$DOT_TEST_ROOT/bin/dot"
 
-# use_temporary_home: point HOME, XDG_STATE_HOME, XDG_DATA_HOME (and so
+# use_temporary_home: point HOME, every XDG base directory (and so
 # PNPM_HOME), and the packages directory at a new temporary directory,
-# DOT_TEST_TMP. A shell that exports PNPM_HOME must not reach the real one.
+# DOT_TEST_TMP. A shell that exports PNPM_HOME, XDG_CONFIG_HOME, or a tool's
+# own configuration directory must not reach the real one.
 use_temporary_home() {
   DOT_TEST_TMP="$(mktemp -d)"
   export HOME="$DOT_TEST_TMP/home"
   export XDG_STATE_HOME="$HOME/.local/state"
   export XDG_DATA_HOME="$HOME/.local/share"
+  export XDG_CONFIG_HOME="$HOME/.config"
+  export XDG_CACHE_HOME="$HOME/.cache"
   export DOT_PACKAGES_DIR="$DOT_TEST_TMP/packages"
   export NO_COLOR=1
   unset DOT_RUN_LOCK_DIR DOT_LIB_LOADED PNPM_HOME DOT_CALLER_PATH
+  unset DOT_VERBOSE DOT_YES GH_CONFIG_DIR PI_CODING_AGENT_DIR CARGO_HOME REX_BIN_DIR
   mkdir -p "$HOME" "$DOT_PACKAGES_DIR"
 }
 
@@ -47,6 +51,16 @@ use_platform_for_test() {
       return 1
       ;;
   esac
+}
+
+# unset_git_repository_environment: forget GIT_DIR and the other variables Git
+# sets for a hook. The pre-push hook runs these tests, and with them a
+# `git -C fixture` would act on the dotfiles repository instead.
+unset_git_repository_environment() {
+  local git_var
+  while IFS= read -r git_var; do
+    unset "$git_var"
+  done < <(git rev-parse --local-env-vars)
 }
 
 cleanup_dot_test() {
@@ -81,11 +95,39 @@ relative_path_to_root() {
   printf '%s\n' "$up"
 }
 
-# assert_fails COMMAND...: fail the test when the command succeeds. A bare
-# `! command` never fails a bats test, because errexit ignores negated commands.
+# Assertions. bats fails a test when a command fails, through errexit, and
+# errexit has gaps that make three forms useless as assertions:
+#   ! command          never fails a test. Use assert_fails.
+#   [[ ... ]]          fails a test on Bash 3.2 only as the last command. Add
+#                      `|| false`, or use output_has and output_lacks.
+#   [ a ] && [ b ]     never fails when the first half is false. Use two lines.
+# dot/tests/test-helpers.bats checks every test file for the last two.
+
+# assert_fails COMMAND...: fail the test when the command succeeds.
 assert_fails() {
   if "$@"; then
     printf 'expected to fail: %s\n' "$*"
+    return 1
+  fi
+}
+
+# output_has TEXT...: the last `run` printed each TEXT, in this order.
+output_has() {
+  local rest="$output" text
+
+  for text in "$@"; do
+    if [[ "$rest" != *"$text"* ]]; then
+      printf 'expected output to have: %s\nactual output:\n%s\n' "$text" "$output"
+      return 1
+    fi
+    rest="${rest#*"$text"}"
+  done
+}
+
+# output_lacks TEXT: the last `run` did not print TEXT.
+output_lacks() {
+  if [[ "$output" == *"$1"* ]]; then
+    printf 'expected output not to have: %s\nactual output:\n%s\n' "$1" "$output"
     return 1
   fi
 }

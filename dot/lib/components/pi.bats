@@ -69,7 +69,7 @@ sfw() {
 
   run component_pi_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *'Pi extension dependencies are current'* ]]
+  [[ "$output" == *'Pi extension dependencies are current'* ]] || false
   [ "$(grep -c '^install$' "$install_log")" -eq 1 ]
 }
 
@@ -132,7 +132,7 @@ sfw() {
 @test "Pi does not write a stamp when pnpm succeeds without the mpl build" {
   omit_build=1 run component_pi_install
   [ "$status" -ne 0 ]
-  [[ "$output" == *'mpl is not built after install'* ]]
+  [[ "$output" == *'mpl is not built after install'* ]] || false
   [ ! -e "$stamp" ]
 }
 
@@ -143,7 +143,7 @@ sfw() {
 
   run component_pi_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *'until sfw is installed'* ]]
+  [[ "$output" == *'until sfw is installed'* ]] || false
   [ ! -e "$stamp" ]
   [ "$(grep -c '^install$' "$install_log")" -eq 1 ]
 }

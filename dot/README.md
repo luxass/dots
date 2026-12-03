@@ -118,6 +118,32 @@ listed command has no `--help`.
 ## Tests
 
 `dot lint` runs shellcheck, shfmt, and every `*.bats` file at the versions
-pinned in `.mise.toml`, then the Pi extension checks (see
+pinned in `.mise.toml`. The bats tests run on `/bin/bash`, which is Bash 3.2 on
+macOS, even when a newer Bash is first on PATH. Test files run several at a
+time, each in its own bats process, so a test must not depend on another
+file's state. To run one file with bats' full report:
+`PATH="/bin:$PATH" mise exec -- bats dot/lib/run-lock.bats`.
+Then dot lint parses the tracked Fish files and runs the Pi extension checks (see
 [Pi](lib/components/pi.md#check-pi-extensions)). The pre-push hook and CI run it. CI also links the
 stow and skills components into an empty HOME, checks them, and unlinks them.
+
+Each test file loads `tests/test-helpers.bash`, which points HOME and every XDG
+directory at a temporary directory. Tests replace commands such as `brew`,
+`curl`, and `defaults` with shell functions or small scripts that record their
+calls. A test that needs Git builds a throwaway repository and calls
+`unset_git_repository_environment` first, because the pre-push hook runs the
+tests with Git's hook variables set.
+
+bats fails a test when a command fails, and three forms never do that reliably:
+
+| Do not write | Because | Write |
+| --- | --- | --- |
+| `! command` | A negated command never fails a test. | `assert_fails command` |
+| `[[ "$output" == *"text"* ]]` | On Bash 3.2 it fails a test only as the last command. | `[[ ... ]] \|\| false`, or `output_has "text"` and `output_lacks "text"` |
+| `[ -d a ] && [ ! -L a ]` | A false first half never fails a test. | One assertion on each line |
+
+`tests/test-helpers.bats` scans every test file for the last two forms.
+
+When you fix a bug, add the test that would have caught it. For code that
+writes files or installs things, test the failure too: what must stay unchanged
+when a write, a download, or an install fails.

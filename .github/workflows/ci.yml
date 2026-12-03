@@ -23,13 +23,15 @@ jobs:
         with:
           persist-credentials: false
 
+      # Fish: its tests skip without it. Homebrew has Fish 4 and Ubuntu has Fish
+      # 3.7, so the two runners cover both branches of the version-dependent tests.
       - name: Install tools (macOS)
         if: runner.os == 'macOS'
-        run: brew install stow mise
+        run: brew install stow mise fish
 
-      - name: Install Stow (Ubuntu)
+      - name: Install tools (Ubuntu)
         if: runner.os == 'Linux'
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq stow
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq stow fish
 
       # Only mise itself: the next step installs the pinned tools on both OSes.
       # The repository allows GitHub-owned actions only, so use mise's installer.
@@ -49,7 +51,16 @@ jobs:
           mise trust
           mise install
 
-      # shellcheck, shfmt, and the bats tests.
+      # Fail here, by name, when a tool the tests would silently skip is missing.
+      # dot lint runs the bats tests on /bin/bash: Bash 3.2 on the macOS runner.
+      - name: Show test tools
+        run: |
+          /bin/bash --version | head -n 1
+          fish --version
+          git --version
+          stow --version
+
+      # shellcheck, shfmt, the bats tests, and the Fish syntax check.
       - name: Lint and test
         run: ./dot/bin/dot lint
 

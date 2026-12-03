@@ -65,7 +65,7 @@ teardown() {
   use_platform_for_test ubuntu
   run select_components stub_mac ""
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Component stub_mac runs only on darwin"* ]]
+  [[ "$output" == *"Component stub_mac runs only on darwin"* ]] || false
   select_components stub_mac,stub_linux ""
   assert_fails component_is_selected stub_mac
   component_is_selected stub_linux
@@ -74,12 +74,12 @@ teardown() {
 @test "define_component rejects an unknown OS" {
   run define_component stub_bad optional "Bad" windows
   [ "$status" -eq 1 ]
-  [[ "$output" == *"Invalid OS 'windows'"* ]]
+  [[ "$output" == *"Invalid OS 'windows'"* ]] || false
 }
 
 @test "the tracked apt list parses with no invalid names" {
   local entries
   entries="$(read_package_list "$DOTFILES_DIR/packages/apt" 2>&1)"
-  [[ "$entries" != *"Ignoring"* ]]
+  [[ "$entries" != *"Ignoring"* ]] || false
   [ "$(cut -f 1 <<<"$entries" | sort -u)" = apt ]
 }
