@@ -9,20 +9,21 @@
 
 # Run order for every phase. Later components may use what earlier ones installed.
 DOT_COMPONENT_ORDER=(
-  homebrew     # Homebrew itself (macOS)
-  packages     # packages/bundle (+ bundle.work) on macOS, packages/apt on Linux
-  linux_extras # tools apt lacks, installed into ~/.local (Linux)
-  stow         # Stow packages; before pnpm, so its install policy applies
-  skills       # shared agent skills and their lock
-  git          # private starter files, repository hooks and filters
-  fish         # login shell and Fisher plugins
-  pnpm         # standalone pnpm, Node.js, and pnpm globals such as sfw and pi
-  rust         # rustup
-  gh           # GitHub CLI extensions (needs sfw)
-  pi           # Pi extension dependencies and updates
-  cua          # Cua Driver (macOS)
-  browse       # browse: agent access to Chrome (macOS)
-  rex          # Rex (missing installs only) and its configuration
+  homebrew       # Homebrew itself (macOS)
+  packages       # packages/bundle (+ bundle.work) on macOS, packages/apt on Linux
+  linux_extras   # tools apt lacks, installed into ~/.local (Linux)
+  stow           # Stow packages; before pnpm, so its install policy applies
+  skills         # shared agent skills and their lock
+  git            # private starter files, repository hooks and filters
+  fish           # login shell and Fisher plugins
+  pnpm           # standalone pnpm, Node.js, and pnpm globals such as sfw and pi
+  rust           # rustup
+  gh             # GitHub CLI extensions (needs sfw)
+  pi             # Pi extension dependencies and updates
+  cua            # Cua Driver (macOS)
+  browse         # browse: agent access to Chrome (macOS)
+  macos_defaults # macOS settings from macos/defaults.conf (macOS)
+  rex            # Rex (missing installs only) and its configuration
 )
 readonly DOT_COMPONENT_ORDER
 
