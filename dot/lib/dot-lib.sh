@@ -18,6 +18,8 @@ source "$DOT_LIB_DIR/platform.sh"
 source "$DOT_LIB_DIR/file-links.sh"
 # shellcheck source=dotfiles-repo.sh
 source "$DOT_LIB_DIR/dotfiles-repo.sh"
+# shellcheck source=secret-scan.sh
+source "$DOT_LIB_DIR/secret-scan.sh"
 # shellcheck source=run-lock.sh
 source "$DOT_LIB_DIR/run-lock.sh"
 # shellcheck source=package-lists.sh

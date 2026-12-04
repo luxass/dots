@@ -67,6 +67,7 @@ dot/
 │   ├── terminal-output.sh     # print_*, confirm, no_args, unknown_option
 │   ├── file-links.sh          # backup_path, ensure_link, check_link, write_file_atomically
 │   ├── dotfiles-repo.sh       # repo_git
+│   ├── secret-scan.sh         # secret_scan_findings, report_secret_scan
 │   ├── run-lock.sh            # acquire_run_lock, release_run_lock
 │   ├── package-lists.sh       # packages/bundle, bundle.work, and apt: read, add, remove
 │   ├── package-manager.sh     # Homebrew and apt install, upgrade, uninstall, list

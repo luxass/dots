@@ -17,6 +17,7 @@ component scripts in `dot/lib/components/*.md`.
 | Managed links | `dot/lib/components/stow.sh`, `dot/lib/file-links.sh` | [Stow](dot/lib/components/stow.md) |
 | Runtime policy and global tools | `dot/lib/components/pnpm.sh`, `stow/runtime-policy/` | [pnpm](dot/lib/components/pnpm.md) |
 | Public Git configuration | `stow/git/.config/git/config`, `dot/lib/components/git.sh` | [Git](dot/lib/components/git.md) |
+| Secret scan | `dot/lib/secret-scan.sh`, `.secret-scan-allowlist` | |
 | GitHub CLI | `stow/gh/.config/gh/`, `dot/lib/components/gh.sh` | [gh](dot/lib/components/gh.md) |
 | Shell and prompt | `stow/fish/`, `stow/starship/` | [Fish](dot/lib/components/fish.md) |
 | Rex configuration | `stow/rex/.config/rex/`, `dot/lib/components/rex.sh`, `rex-macos.sh`, `rex-linux.sh` | [Rex](dot/lib/components/rex.md) |
