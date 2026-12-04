@@ -26,7 +26,8 @@ Running a failed transfer again resumes it; finished steps are skipped.
 - The target is a Rex host with an `ssh://` endpoint, reachable without a prompt.
 - pi on the target is the same version or newer, and can start: its extensions'
   dependencies are installed (`dot init`/`dot update`) and a provider is logged in.
-- The pi extension `home/.pi/agent/extensions/rex-transfer.ts` is loaded on both sides.
+- The pi extension `stow/pi/.pi/agent/extensions/rex-transfer.ts` (`~/.pi/agent/extensions/rex-transfer.ts`
+  once linked) is loaded on both sides.
 - git repositories: the target directory is absent, or a clean checkout whose
   branch has nothing the source lacks. Other directories: absent or empty.
 

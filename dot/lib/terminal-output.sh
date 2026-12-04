@@ -61,6 +61,9 @@ unknown_option() {
   print_info "Run 'dot $1 --help' for usage"
 }
 
+# comma_list: join stdin lines as "a, b, c".
+comma_list() { paste -sd ',' - | sed 's/,/, /g'; }
+
 # confirm PROMPT [y|n]: ask a yes/no question. --yes answers yes. Without a
 # terminal on stdin, the default answer is used.
 confirm() {

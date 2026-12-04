@@ -83,7 +83,8 @@ dot/
 Sourcing `dot/bin/dot` defines every function and runs nothing. The bats tests use that.
 
 A large component is split into parts, `<name>-<part>.sh` files that `<name>.sh`
-sources. Pi has parts: `pi.sh`, `pi-settings.sh`, and `pi-mcp.sh`.
+sources. Pi (`pi.sh`, `pi-settings.sh`, `pi-mcp.sh`) and Rex (`rex.sh`,
+`rex-macos.sh`, `rex-linux.sh`) have parts.
 
 Three rules keep failures from damaging files:
 

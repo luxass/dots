@@ -19,7 +19,7 @@ component scripts in `dot/lib/components/*.md`.
 | Public Git configuration | `stow/git/.config/git/config`, `dot/lib/components/git.sh` | [Git](dot/lib/components/git.md) |
 | GitHub CLI | `stow/gh/.config/gh/`, `dot/lib/components/gh.sh` | [gh](dot/lib/components/gh.md) |
 | Shell and prompt | `stow/fish/`, `stow/starship/` | [Fish](dot/lib/components/fish.md) |
-| Rex configuration | `stow/rex/.config/rex/`, `dot/lib/components/rex.sh` | [Rex](dot/lib/components/rex.md) |
+| Rex configuration | `stow/rex/.config/rex/`, `dot/lib/components/rex.sh`, `rex-macos.sh`, `rex-linux.sh` | [Rex](dot/lib/components/rex.md) |
 | Pi customizations and reviews | `stow/pi/.pi/agent/`, `stow/plannotator/`, `dot/lib/components/pi.sh`, `pi-settings.sh`, `pi-mcp.sh` | [Pi](dot/lib/components/pi.md) |
 | Cua Driver | `dot/lib/components/cua.sh` | [Cua](dot/lib/components/cua.md) |
 | browse (agent access to Chrome) | `dot/lib/components/browse.sh`, `shared/agents/skills/browse/` | [browse](dot/lib/components/browse.md) |
