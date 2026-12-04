@@ -198,8 +198,15 @@ export class FinderOverlay implements Component, Focusable {
     index.updater.update().then(
       (summary) => {
         this.indexProgress = undefined;
+        const notes: string[] = [];
+        if (summary.failed > 0) {
+          notes.push(`${summary.failed} file(s) could not be indexed`);
+        }
         if (summary.busy > 0) {
-          this.indexNote = `${summary.busy} file(s) being indexed by another pi`;
+          notes.push(`${summary.busy} file(s) being indexed by another pi`);
+        }
+        if (notes.length > 0) {
+          this.indexNote = notes.join(" · ");
         }
         if (summary.updated > 0 || summary.removed > 0) {
           this.scheduleIndexRefresh(true);

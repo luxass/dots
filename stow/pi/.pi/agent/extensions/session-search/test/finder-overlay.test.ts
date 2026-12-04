@@ -4,6 +4,7 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 import { CurrentSessionSearcher } from "../current-session-search.ts";
 import { FinderOverlay } from "../finder-overlay.ts";
 import type { SearchHit } from "../hits.ts";
+import type { SyncSummary } from "../session-index.ts";
 import { assistantEntry, userEntry } from "./fixtures.ts";
 
 const plainTheme = {
@@ -21,7 +22,24 @@ const KEYS = {
   ctrlS: "\u0013",
 };
 
-function makeOverlay(initialQuery: string): { overlay: FinderOverlay; result: () => SearchHit | undefined | "open" } {
+/** Stands in for the index: its update ends at once with `summary`, and its searches find nothing. */
+function finishedIndex(summary: SyncSummary): unknown {
+  return {
+    searcher: { search: () => Promise.resolve({ hits: [], truncated: false }) },
+    updater: {
+      isRunning: false,
+      progress: undefined,
+      onProgress: () => () => {},
+      update: () => Promise.resolve(summary),
+    },
+  };
+}
+
+/** Opens on the current session, or on all sessions when `indexSummary` gives the index update's outcome. */
+function makeOverlay(
+  initialQuery: string,
+  indexSummary?: SyncSummary,
+): { overlay: FinderOverlay; result: () => SearchHit | undefined | "open" } {
   let outcome: SearchHit | undefined | "open" = "open";
   const entries = [
     userEntry("u1", null, "Explain the index worker"),
@@ -35,7 +53,7 @@ function makeOverlay(initialQuery: string): { overlay: FinderOverlay; result: ()
     done: (hit) => {
       outcome = hit;
     },
-    scope: "current",
+    scope: indexSummary === undefined ? "current" : "all",
     initialQuery,
     current: new CurrentSessionSearcher({
       sessionFile: "/tmp/s.jsonl",
@@ -44,7 +62,7 @@ function makeOverlay(initialQuery: string): { overlay: FinderOverlay; result: ()
       entries,
       activeEntryIds: new Set(["u1", "a1", "u2"]),
     }),
-    index: undefined,
+    index: indexSummary === undefined ? undefined : (finishedIndex(indexSummary) as never),
     currentSessionFile: "/tmp/s.jsonl",
     homeDirectory: "/home/me",
   });
@@ -90,6 +108,16 @@ describe("FinderOverlay", () => {
     const text = overlay.render(100).join("\n");
     assert.match(text, /Find in this session/u);
     assert.match(text, /not available/u);
+    overlay.dispose();
+  });
+
+  it("shows how many files the index update could not index or left to another pi", async () => {
+    const { overlay } = makeOverlay("worker", { files: 5, updated: 0, removed: 0, busy: 1, failed: 2, stopped: false });
+    // The summary and the search results arrive through promises.
+    await new Promise((resolve) => setImmediate(resolve));
+    const text = overlay.render(100).join("\n");
+    assert.match(text, /Find in all sessions/u);
+    assert.match(text, /2 file\(s\) could not be indexed · 1 file\(s\) being indexed by another pi/u);
     overlay.dispose();
   });
 
