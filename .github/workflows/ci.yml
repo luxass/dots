@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Run by hand on any branch, for example to try the full Ubuntu run before a merge.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -90,6 +92,10 @@ jobs:
             exit 1
           fi
 
+          # A link dot did not make must survive unstow.
+          mkdir -p "$HOME/.config/other"
+          ln -s /etc/hosts "$HOME/.config/other/hosts"
+
           # Only links into stow/ or shared/agents/ belong to dot; tools such as
           # mise may add their own state links under the same HOME.
           ./dot/bin/dot unstow
@@ -98,6 +104,19 @@ jobs:
           if [ -n "$left" ]; then
             echo "Links left after unstow:"
             echo "$left"
+            exit 1
+          fi
+          # ~/.claude/skills points at ~/.agents/skills, not into the checkout,
+          # so the scan above cannot see it. Check the skills links by name.
+          for link in "$HOME/.agents/skills" "$HOME/.agents/.skill-lock.json" \
+            "$HOME/.claude/skills" "$XDG_STATE_HOME/skills/.skill-lock.json"; do
+            if [ -e "$link" ] || [ -L "$link" ]; then
+              echo "Skills link left after unstow: $link"
+              exit 1
+            fi
+          done
+          if [ ! -L "$HOME/.config/other/hosts" ]; then
+            echo "unstow removed a link that dot did not make"
             exit 1
           fi
 
