@@ -76,23 +76,61 @@ teardown() {
   [[ "$output" == *"Unknown component 'bad-name' in --skip"* ]] || false
 }
 
-@test "parse_component_option reads --only, --skip=, --dry-run, and -y" {
-  DOT_OPTION_ONLY=""
-  DOT_OPTION_SKIP=""
+@test "select_components with empty lists selects every component" {
+  reset_components_for_test
+  define_component stub_a optional "A"
+  define_component stub_b optional "B"
 
-  parse_component_option --only rex,pi extra
-  [ "$DOT_OPTION_SHIFT" -eq 2 ]
-  parse_component_option --skip=fish
-  [ "$DOT_OPTION_SHIFT" -eq 1 ]
-  parse_component_option --dry-run
+  select_components stub_a ""
+  select_components "" ""
+  component_is_selected stub_a
+  component_is_selected stub_b
+}
+
+@test "parse_component_options reads --only, --skip, and --dry-run, and keeps the other arguments" {
+  parse_component_options --only rex,pi --no-pull --skip=fish --dry-run --only=git extra
+
+  [ "$DOT_ONLY_COMPONENTS" = " rex pi git " ]
+  [ "$DOT_SKIP_COMPONENTS" = " fish " ]
   [ "$DOT_DRY_RUN" = true ]
-  parse_component_option -y
-  [ "$DOT_YES" = true ]
-  parse_component_option --not-ours
-  [ "$DOT_OPTION_SHIFT" -eq 0 ]
-  [ "$DOT_OPTION_ONLY" = "rex,pi" ]
-  [ "$DOT_OPTION_SKIP" = fish ]
+  [ "${DOT_UNPARSED_ARGS[*]}" = "--no-pull extra" ]
+  component_is_selected git
+  assert_fails component_is_selected fish
+  assert_fails component_is_selected stow
+}
 
-  run parse_component_option --only
+@test "parse_component_options without filters selects every component and forgets earlier filters" {
+  parse_component_options --only rex
+  parse_component_options
+
+  [ -z "$DOT_ONLY_COMPONENTS" ]
+  [ "${#DOT_UNPARSED_ARGS[@]}" -eq 0 ]
+  component_is_selected stow
+}
+
+@test "an --only or --skip list without names fails instead of selecting everything" {
+  local list
+  for list in "" "," " " ", ,"; do
+    run parse_component_options "--only=$list"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Option --only needs a comma-separated list of components"* ]] || false
+
+    run parse_component_options --skip "$list"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Option --skip needs a comma-separated list of components"* ]] || false
+  done
+
+  run parse_component_options --only
   [ "$status" -eq 1 ]
+  [[ "$output" == *"Option --only needs a comma-separated list of components"* ]] || false
+}
+
+@test "a component list splits on commas and spaces and never expands globs" {
+  cd "$DOT_LIB_DIR"
+  parse_component_options --only "stow, skills"
+  [ "$DOT_ONLY_COMPONENTS" = " stow skills " ]
+
+  run parse_component_options --only '*'
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Unknown component '*' in --only"* ]] || false
 }

@@ -38,7 +38,7 @@ ${BOLD}OPTIONS${RESET}
   --version      Show the version
 
 ${BOLD}EXAMPLES${RESET}
-  dot init                       # set up a new Mac
+  dot init                       # set up a new machine
   dot update                     # pull and update everything
   dot update --only rex,pi       # update two components
   dot init --dry-run             # show the plan

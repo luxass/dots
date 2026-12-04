@@ -7,20 +7,19 @@ ${BOLD}USAGE${RESET}
   dot components [--names]
 
 List every component in run order: whether it is required, the OS it runs on
-(all, darwin, or linux), and whether it
-has its own update step (otherwise update runs install).
---names prints only the names, for completions.
+(all, darwin, or linux), and whether it has its own update step (otherwise
+update runs install). --names prints only the names, for completions.
 EOF
 }
 
 cmd_components() {
-  local names_only=false name requirement update_step os
+  local names_only=false name requirement update_step os width
 
   case "${1:-}" in
     '') ;;
     --names) names_only=true ;;
     *)
-      print_error "Unknown components option: $1"
+      unknown_option components "$1"
       return 1
       ;;
   esac
@@ -30,7 +29,8 @@ cmd_components() {
     return 0
   fi
 
-  printf '%s%-13s %-9s %-7s %-8s %s%s\n' "$BOLD" COMPONENT REQUIRED OS UPDATE TITLE "$RESET"
+  width="$(component_name_width)"
+  printf "%s%-${width}s %-9s %-7s %-8s %s%s\\n" "$BOLD" COMPONENT REQUIRED OS UPDATE TITLE "$RESET"
   for name in "${DOT_COMPONENTS[@]}"; do
     requirement=optional
     if component_is_required "$name"; then
@@ -41,6 +41,6 @@ cmd_components() {
       update_step=own
     fi
     os="$(component_os "$name")"
-    printf '%-13s %-9s %-7s %-8s %s\n' "$name" "$requirement" "$os" "$update_step" "$(component_title "$name")"
+    printf "%-${width}s %-9s %-7s %-8s %s\\n" "$name" "$requirement" "$os" "$update_step" "$(component_title "$name")"
   done
 }

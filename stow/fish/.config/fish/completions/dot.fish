@@ -12,6 +12,7 @@ complete -c dot -n '__fish_seen_subcommand_from init update doctor' -l only -x -
 complete -c dot -n '__fish_seen_subcommand_from init update doctor' -l skip -x -a '(dot components --names 2>/dev/null)' -d 'Skip these components (comma-separated)'
 complete -c dot -n '__fish_seen_subcommand_from init update' -l dry-run -d 'Print the plan and change nothing'
 complete -c dot -n '__fish_seen_subcommand_from update' -l no-pull -d 'Skip the git pull'
+complete -c dot -n '__fish_seen_subcommand_from doctor' -l strict -d 'Fail when any check fails, optional ones too'
 complete -c dot -n '__fish_seen_subcommand_from components' -l names -d 'Print only component names'
 complete -c dot -n '__fish_seen_subcommand_from benchmark-shell' -s r -l runs -x -a '5 10 20 50' -d 'Timed runs per mode'
 complete -c dot -n '__fish_seen_subcommand_from benchmark-shell' -l show-runs -d 'Print every run'

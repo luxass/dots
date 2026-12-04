@@ -1,7 +1,8 @@
 # shellcheck shell=bash
 # dot_main: global options and command dispatch. `dot <command>` runs
 # cmd_<command> from dot/commands/<command>.sh. `dot <command> --help` runs
-# cmd_<command>_usage from the same file.
+# cmd_<command>_usage from the same file. The global -v and -y flags work
+# before or after the command; commands never see them.
 
 # Every command and its one-line description, for help and Fish completions.
 # Arrays are assigned first and marked readonly after: on Bash 3.2,
@@ -41,7 +42,7 @@ command_function() {
 }
 
 dot_main() {
-  local command handler
+  local command handler argument arguments=()
 
   while [[ "$#" -gt 0 ]]; do
     case "$1" in
@@ -82,6 +83,15 @@ dot_main() {
     return
   fi
 
+  for argument in "$@"; do
+    case "$argument" in
+      -v | --verbose) DOT_VERBOSE=true ;;
+      -y | --yes) DOT_YES=true ;;
+      *) arguments+=("$argument") ;;
+    esac
+  done
+
+  # Every command and component runs with the same PATH order (managed-path.sh).
   export_managed_paths
-  "$handler" "$@"
+  "$handler" ${arguments[@]+"${arguments[@]}"}
 }

@@ -46,19 +46,19 @@ indent() { sed 's/^/  /'; }
 
 command_exists() { command -v "$1" >/dev/null 2>&1; }
 
-# no_args "$@": a command takes no arguments beyond the global flags.
+# no_args "$@": a command takes no arguments. dot_main already consumed the
+# global -v and -y flags.
 no_args() {
-  local arg
-  for arg in "$@"; do
-    case "$arg" in
-      -v | --verbose) DOT_VERBOSE=true ;;
-      -y | --yes) DOT_YES=true ;;
-      *)
-        print_error "Unexpected argument: $arg"
-        return 1
-        ;;
-    esac
-  done
+  [[ "$#" -eq 0 ]] && return 0
+  print_error "Unexpected argument: $1"
+  return 1
+}
+
+# unknown_option COMMAND OPTION: report an option a command does not take.
+# The caller returns 1.
+unknown_option() {
+  print_error "Unknown $1 option: $2"
+  print_info "Run 'dot $1 --help' for usage"
 }
 
 # confirm PROMPT [y|n]: ask a yes/no question. --yes answers yes. Without a

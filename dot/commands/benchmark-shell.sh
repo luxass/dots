@@ -69,7 +69,7 @@ startup_time_summary() {
 
 cmd_benchmark_shell() {
   local runs="$BENCHMARK_SHELL_DEFAULT_RUNS" show_runs=false
-  local mode label times summary fastest median mean slowest
+  local mode times summary fastest median mean slowest
 
   while [[ "$#" -gt 0 ]]; do
     case "$1" in
@@ -83,11 +83,8 @@ cmd_benchmark_shell() {
         ;;
       --runs=*) runs="${1#*=}" ;;
       --show-runs) show_runs=true ;;
-      -v | --verbose) DOT_VERBOSE=true ;;
-      -y | --yes) DOT_YES=true ;;
       *)
-        print_error "Unknown benchmark-shell option: $1"
-        print_info "Run 'dot benchmark-shell --help' for usage"
+        unknown_option benchmark-shell "$1"
         return 1
         ;;
     esac
@@ -105,18 +102,17 @@ cmd_benchmark_shell() {
   print_header "Benchmarking Fish startup ($runs runs per mode)"
   printf '  %-16s %9s %9s %9s %9s\n' Mode Fastest Median Mean Slowest
   for mode in interactive non-interactive; do
-    label="$mode"
     if [[ "$mode" == interactive ]]; then
       times="$(fish_startup_times_ms "$runs" -i)" || times=""
     else
       times="$(fish_startup_times_ms "$runs")" || times=""
     fi
     if ! summary="$(startup_time_summary <<<"$times")"; then
-      print_error "Could not time $label Fish startup"
+      print_error "Could not time $mode Fish startup"
       return 1
     fi
     read -r fastest median mean slowest <<<"$summary"
-    printf '  %-16s %6s ms %6s ms %6s ms %6s ms\n' "$label" "$fastest" "$median" "$mean" "$slowest"
+    printf '  %-16s %6s ms %6s ms %6s ms %6s ms\n' "$mode" "$fastest" "$median" "$mean" "$slowest"
     if [[ "$show_runs" == true ]]; then
       printf '    %s\n' "$(paste -sd ' ' - <<<"$times") (ms)"
     fi

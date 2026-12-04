@@ -69,3 +69,44 @@ teardown() {
   [ "$status" -eq 1 ]
   [[ "$output" == *"Unknown component 'nope' in --only"* ]] || false
 }
+
+@test "an --only list without names fails instead of planning every component" {
+  local arguments
+  for arguments in "--only=," "--only=" "--only ,"; do
+    # shellcheck disable=SC2086 # "--only ," is two arguments
+    run "$DOT_TEST_BIN" update --dry-run --no-pull $arguments
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Option --only needs a comma-separated list of components"* ]] || false
+    [[ "$output" != *"Would run"* ]] || false
+  done
+  [ ! -e "$XDG_STATE_HOME/dot/run.lock" ]
+}
+
+@test "unknown options fail with a pointer to the command's help" {
+  run "$DOT_TEST_BIN" init --dry-run --frobnicate
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Unknown init option: --frobnicate"* ]] || false
+  [[ "$output" == *"Run 'dot init --help' for usage"* ]] || false
+  [[ "$output" != *"Would run"* ]] || false
+
+  run "$DOT_TEST_BIN" update --dry-run --only stow --pull
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Unknown update option: --pull"* ]] || false
+}
+
+@test "the global -v and -y flags work before and after any command" {
+  run "$DOT_TEST_BIN" -y components --names -v
+  [ "$status" -eq 0 ]
+  [[ "$output" == stow* || "$output" == *$'\nstow\n'* ]] || false
+
+  run "$DOT_TEST_BIN" completions --yes --verbose
+  [ "$status" -eq 0 ]
+
+  run "$DOT_TEST_BIN" init --dry-run --only stow --yes
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Would run component_stow_install"* ]] || false
+
+  run "$DOT_TEST_BIN" completions extra
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Unexpected argument: extra"* ]] || false
+}

@@ -10,12 +10,14 @@ and each component names the OS it runs on (`define_component NAME required|opti
 dot init                    # install everything (new machine)
 dot update                  # pull the repository, then update everything
 dot doctor                  # check everything; exits 1 on critical problems
+dot doctor --strict         # also exit 1 when an optional component's check fails
 dot components              # what dot manages, in run order
 dot update --only rex,pi    # init, update, or doctor for some components
 dot init --dry-run          # print the plan, change nothing
 ```
 
 `dot help` lists every command. `dot <command> --help` shows its options.
+The global `-v` (verbose) and `-y` (answer yes) flags work before or after any command.
 
 ## How it works
 
@@ -43,8 +45,13 @@ Each component is `required` or `optional`. A failed required step stops
 `init` and `update`, and a failed required check fails `doctor`. Optional
 components warn and continue. `dot components` shows the table.
 
+`--only` and `--skip` take comma-separated component names. An unknown name or
+a list without names is an error, so a typo never runs every component.
+
 `init` and `update` take a run lock in the local dot state directory
 (`~/.local/state/dot/run.lock`), so two runs never change the machine at the same time.
+A lock left by a run that was killed is taken over by the next run. If dot says
+another run holds the lock and none is active, remove that directory.
 
 ## Layout
 
@@ -57,7 +64,7 @@ dot/
 │   ├── paths.sh               # repository paths and managed versions
 │   ├── platform.sh            # DOT_OS, DOT_PACKAGE_MANAGER, run_as_root
 │   ├── managed-path.sh        # PATH order shared with Fish: PNPM_HOME/bin, ~/.local/bin
-│   ├── terminal-output.sh     # print_*, confirm, no_args
+│   ├── terminal-output.sh     # print_*, confirm, no_args, unknown_option
 │   ├── file-links.sh          # backup_path, ensure_link, check_link
 │   ├── dotfiles-repo.sh       # repo_git
 │   ├── run-lock.sh            # acquire_run_lock, release_run_lock
