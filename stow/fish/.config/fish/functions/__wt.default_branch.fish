@@ -1,7 +1,10 @@
 # Resolve the best base ref for a new Git worktree branch.
 function __wt.default_branch -d "Resolve the repository default branch or remote ref"
   command git rev-parse --git-dir >/dev/null 2>&1
-  or return 1
+  or begin
+    echo "wt: not inside a Git repository" >&2
+    return 1
+  end
 
   set -l origin_head (command git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null)
   if test -n "$origin_head"

@@ -28,8 +28,13 @@ function __wt.dir -d "Resolve the worktree directory"
   end
 
   set -l top_level (command git rev-parse --show-toplevel 2>/dev/null)
-  or return 1
+  or begin
+    echo "wt: cannot infer a worktree directory for this repository; set WT_DIR" >&2
+    return 1
+  end
   set -l repo_parent (path dirname "$top_level")
   set -l repo_name (path basename "$top_level")
   path normalize "$repo_parent/$repo_name.worktrees"
+  # path normalize reports failure for a path that was already normal.
+  return 0
 end
