@@ -5,7 +5,9 @@
 setup() {
   load "../../tests/test-helpers"
   use_temporary_home
+  # A fake stow directory: bin/dot would make STOW_DIR read-only, so load only the needed files.
   STOW_DIR="$DOT_TEST_TMP/stow"
+  DOT_LIB_DIR="$DOT_TEST_ROOT/lib"
   # shellcheck source=../terminal-output.sh
   source "$DOT_TEST_ROOT/lib/terminal-output.sh"
   # shellcheck source=../platform.sh

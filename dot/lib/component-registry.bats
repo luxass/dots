@@ -21,12 +21,28 @@ teardown() {
   done
 }
 
-@test "every file in lib/components is listed in DOT_COMPONENT_ORDER" {
+@test "every file in lib/components is a listed component or a part of one" {
   local file name
   for file in "$DOT_LIB_DIR"/components/*.sh; do
     name="$(basename "$file" .sh)"
+    # <component>-<part>.sh is a part: component names never contain a dash.
+    name="${name%%-*}"
     [[ " ${DOT_COMPONENT_ORDER[*]} " == *" $name "* ]] || {
-      echo "components/$name.sh is not in DOT_COMPONENT_ORDER"
+      echo "components/$(basename "$file") does not belong to a component in DOT_COMPONENT_ORDER"
+      return 1
+    }
+  done
+}
+
+@test "every part of a component is sourced by the component's file" {
+  local file part component
+  for file in "$DOT_LIB_DIR"/components/*-*.sh; do
+    # Without any part the pattern stays as it is and names no file.
+    [ -e "$file" ] || continue
+    part="$(basename "$file")"
+    component="${part%%-*}"
+    grep -qF "source \"\$DOT_LIB_DIR/components/$part\"" "$DOT_LIB_DIR/components/$component.sh" || {
+      echo "components/$component.sh does not source $part"
       return 1
     }
   done

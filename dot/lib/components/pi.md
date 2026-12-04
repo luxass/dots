@@ -46,9 +46,11 @@ every machine shares. Stow never links it. It has two parts:
   `sfw pi install` and the same one-command release-age exception as package updates.
 
 To stop using a package everywhere, remove it from `packages` and run dot update on
-each machine. Dot removes only packages it installed from the shared list. It keeps
-a local record in ~/.local/state/dot/pi-packages.json. Packages you install by hand
-with `pi install` stay. The first run only writes the record and removes nothing.
+each machine. Dot removes only the packages it installed itself. It writes each
+install to a local record in ~/.local/state/dot/pi-packages.json. A package you
+installed by hand with `pi install` stays, even if the shared list named it for a
+while. The first run removes nothing. A record written by an older dot lists every
+shared package of that time; dot still treats those as its own.
 
 Dot backs up the local file under the dot state directory's backups/ before it
 changes it. Dot doctor shows the differences and planned installs and removals,

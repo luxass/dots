@@ -20,7 +20,7 @@ component scripts in `dot/lib/components/*.md`.
 | GitHub CLI | `stow/gh/.config/gh/`, `dot/lib/components/gh.sh` | [gh](dot/lib/components/gh.md) |
 | Shell and prompt | `stow/fish/`, `stow/starship/` | [Fish](dot/lib/components/fish.md) |
 | Rex configuration | `stow/rex/.config/rex/`, `dot/lib/components/rex.sh` | [Rex](dot/lib/components/rex.md) |
-| Pi customizations and reviews | `stow/pi/.pi/agent/`, `stow/plannotator/` | [Pi](dot/lib/components/pi.md) |
+| Pi customizations and reviews | `stow/pi/.pi/agent/`, `stow/plannotator/`, `dot/lib/components/pi.sh`, `pi-settings.sh`, `pi-mcp.sh` | [Pi](dot/lib/components/pi.md) |
 | Cua Driver | `dot/lib/components/cua.sh` | [Cua](dot/lib/components/cua.md) |
 | browse (agent access to Chrome) | `dot/lib/components/browse.sh`, `shared/agents/skills/browse/` | [browse](dot/lib/components/browse.md) |
 | macOS settings (Dock, keyboard, Finder) | `macos/defaults.conf`, `dot/lib/components/macos_defaults.sh` | [macOS settings](dot/lib/components/macos_defaults.md) |
@@ -42,6 +42,7 @@ component scripts in `dot/lib/components/*.md`.
   (safe to run again) and `component_<name>_check`. `component_<name>_update` is optional;
   without it, update runs install. List the name in `DOT_COMPONENT_ORDER` in
   `dot/lib/component-registry.sh`. Remove both to remove a component.
+  Split a large component into `<name>-<part>.sh` files that `<name>.sh` sources.
 - Platform differences live in `dot/lib/platform.sh` (`DOT_OS`, `DOT_PACKAGE_MANAGER`, `is_macos`,
   `is_linux`, `run_as_root`, `sha256_digest`). Tag OS-only components instead of skipping inside
   them. Use `is_linux` branches inside a shared component only for small differences.

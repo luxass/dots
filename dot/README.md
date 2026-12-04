@@ -73,6 +73,7 @@ dot/
 │   ├── component-registry.sh  # define_component, DOT_COMPONENT_ORDER, --only/--skip
 │   ├── component-runner.sh    # run_component_phase install|update|check, summary
 │   ├── components/<name>.sh   # one per component, with <name>.md beside it
+│   ├── components/<name>-<part>.sh  # a part of a large component; <name>.sh sources it
 │   └── *.bats                 # tests, next to the code they cover
 ├── commands/<command>.sh      # cmd_<command> and cmd_<command>_usage (dashes become _)
 ├── tests/test-helpers.bash    # shared bats setup: a temporary HOME, use_platform_for_test
@@ -80,6 +81,9 @@ dot/
 ```
 
 Sourcing `dot/bin/dot` defines every function and runs nothing. The bats tests use that.
+
+A large component is split into parts, `<name>-<part>.sh` files that `<name>.sh`
+sources. Pi has parts: `pi.sh`, `pi-settings.sh`, and `pi-mcp.sh`.
 
 Three rules keep failures from damaging files:
 
