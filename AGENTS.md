@@ -63,6 +63,11 @@ component scripts in `dot/lib/components/*.md`.
 - Return status explicitly with `|| return 1`. Do not rely on `set -e` in functions:
   it is disabled for functions called from `if`, `&&`, or `||`.
 - Use `x=$((x + 1))`, not `((x++))`, which fails under `set -e` at zero.
+- Replace a file with `write_file_atomically` (or `pi_write_json_atomically` for JSON), so a
+  failed write leaves the old file. A loop that runs an installer reads its list on file
+  descriptor 3, so the installer cannot read the rest of the list from stdin. Do not pipe into
+  `grep -q` or return early from a loop that reads a pipe: capture the output first, or the
+  writer fails under `pipefail`.
 - Use `print_*` helpers, `confirm`, and `pretty_path`. Warnings and errors go to stderr.
   Disable colors for non-terminal output and `NO_COLOR`.
 - Use `ensure_link` and `check_link` for managed symlinks. Call `backup_path` before replacing anything.

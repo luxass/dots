@@ -45,7 +45,8 @@ cmd_retry_failed() {
 
   print_info "Found ${#failed_files[@]} failed package file(s)"
   DOT_FAILED_PACKAGES=()
-  while IFS= read -r entry; do
+  # The entries are on file descriptor 3, so an install that reads stdin cannot swallow them.
+  while IFS= read -r -u 3 entry; do
     [[ -n "$entry" ]] || continue
     retry_count=$((retry_count + 1))
     package_type="${entry%%:*}"
@@ -63,7 +64,7 @@ cmd_retry_failed() {
       print_warning "Still failing: $package_name"
       DOT_FAILED_PACKAGES+=("$entry")
     fi
-  done <<<"$entries"
+  done 3<<<"$entries"
 
   # Leave the old records in place until every remaining failure is saved.
   save_failed_packages || return 1

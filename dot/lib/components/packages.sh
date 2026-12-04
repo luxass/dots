@@ -57,6 +57,7 @@ component_packages_check() {
   package_manager_require || return 1
   for list_name in $(package_list_names); do
     list_file="$(package_list_file "$list_name")" || return 1
+    require_package_list "$list_file" || return 1
     missing="$(find_missing_packages "$list_file")" || return 1
     if [[ -z "$missing" ]]; then
       print_success "Every package in $(basename "$list_file") is installed"

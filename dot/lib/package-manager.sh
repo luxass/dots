@@ -113,10 +113,16 @@ package_uninstall() {
 
 # package_installed_names TYPE: print installed package names of one type.
 package_installed_names() {
+  local statuses
+
   case "$1" in
     brew) brew list --formula -1 ;;
     cask) brew list --cask -1 ;;
-    apt) dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | awk '$1 == "ii" { print $2 }' ;;
+    apt)
+      # Captured first, so a failed dpkg-query fails this even without pipefail.
+      statuses="$(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n')" || return 1
+      awk '$1 == "ii" { print $2 }' <<<"$statuses"
+      ;;
     *) unknown_package_type "$1" ;;
   esac
 }
@@ -196,10 +202,7 @@ install_package_list() {
   local list_file="$1" list_label entries entry_type entry_name
 
   list_label="$(basename "$list_file")"
-  if [[ ! -f "$list_file" ]]; then
-    print_error "Package list not found: $(pretty_path "$list_file")"
-    return 1
-  fi
+  require_package_list "$list_file" || return 1
   if ! entries="$(read_package_list "$list_file")"; then
     print_error "Failed to read package list: $(pretty_path "$list_file")"
     return 1
@@ -212,35 +215,45 @@ install_package_list() {
   fi
 
   # One bad name fails the whole batch, so retry one package at a time.
+  # The list is on file descriptor 3: a package manager that reads stdin must
+  # not swallow the rest of it.
   print_warning "Some packages in $list_label failed to install; trying them one at a time"
-  while IFS=$'\t' read -r entry_type entry_name; do
+  while IFS=$'\t' read -r -u 3 entry_type entry_name; do
     print_info "Installing $entry_type package: $entry_name"
     if ! package_install "$entry_type" "$entry_name"; then
       print_warning "Failed to install $entry_type package: $entry_name"
       DOT_FAILED_PACKAGES+=("$entry_type:$entry_name")
     fi
-  done <<<"$entries"
+  done 3<<<"$entries"
 }
 
-# load_package_cache installed|outdated TYPE: load package names of one type
-# into DOT_PACKAGE_CACHE__<kind>__<type>, once per run.
-load_package_cache() {
-  local kind="$1" package_type="$2" cache_var names
+# load_package_names installed|outdated TYPE...: list the packages of each
+# type into DOT_PACKAGE_NAMES__<kind>__<type>, once per run. Fails when a
+# listing fails. Call it before a loop over package_is_installed or
+# package_is_outdated, so a failed listing stops the command.
+load_package_names() {
+  local kind="$1" package_type names_var names
+  shift
 
-  cache_var="DOT_PACKAGE_CACHE__${kind}__$package_type"
-  declare -p "$cache_var" >/dev/null 2>&1 && return 0
-  if [[ "$kind" == installed ]]; then
-    names="$(package_installed_names "$package_type")" || {
-      print_error "Failed to list installed $package_type packages"
+  for package_type in "$@"; do
+    names_var="DOT_PACKAGE_NAMES__${kind}__$package_type"
+    declare -p "$names_var" >/dev/null 2>&1 && continue
+    if [[ "$kind" == installed ]]; then
+      names="$(package_installed_names "$package_type")"
+    else
+      names="$(package_outdated_names "$package_type")"
+    fi || {
+      print_error "Failed to list $kind $package_type packages"
       return 1
     }
-  else
-    names="$(package_outdated_names "$package_type")" || {
-      print_error "Failed to list outdated $package_type packages"
-      return 1
-    }
-  fi
-  printf -v "$cache_var" '%s' "$names"
+    printf -v "$names_var" '%s' "$names"
+  done
+}
+
+# package_entry_types ENTRIES: print the package types in read_package_list
+# output, one per line.
+package_entry_types() {
+  cut -f 1 <<<"$1" | sort -u
 }
 
 # package_listed_name TYPE NAME: brew list and brew outdated drop the tap from
@@ -254,35 +267,34 @@ package_name_in_list() {
   grep -Fqx -- "$1" <<<"$2"
 }
 
-# package_is_installed TYPE NAME: 0 installed, 1 missing, 2 listing failed.
+# package_is_installed TYPE NAME: the package is installed. After
+# load_package_names this is a plain yes or no. Without it, the names load
+# here and a failed listing returns 2.
 package_is_installed() {
-  local cache_var="DOT_PACKAGE_CACHE__installed__$1"
-  load_package_cache installed "$1" || return 2
-  package_name_in_list "$(package_listed_name "$1" "$2")" "${!cache_var}"
+  local names_var="DOT_PACKAGE_NAMES__installed__$1"
+  load_package_names installed "$1" || return 2
+  package_name_in_list "$(package_listed_name "$1" "$2")" "${!names_var}"
 }
 
-# package_is_outdated TYPE NAME: 0 outdated, 1 current, 2 listing failed.
+# package_is_outdated TYPE NAME: the installed package has a newer version.
+# The same rule as package_is_installed.
 package_is_outdated() {
-  local cache_var="DOT_PACKAGE_CACHE__outdated__$1"
-  load_package_cache outdated "$1" || return 2
-  package_name_in_list "$(package_listed_name "$1" "$2")" "${!cache_var}"
+  local names_var="DOT_PACKAGE_NAMES__outdated__$1"
+  load_package_names outdated "$1" || return 2
+  package_name_in_list "$(package_listed_name "$1" "$2")" "${!names_var}"
 }
 
 # find_missing_packages FILE: print the entries of a package list that are not
-# installed, as "<type><TAB><name>".
+# installed, as "<type><TAB><name>". Fails when a listing fails.
 find_missing_packages() {
-  local entries entry_type entry_name status
+  local entries entry_type entry_name
 
   entries="$(read_package_list "$1")"
   [[ -n "$entries" ]] || return 0
+  # shellcheck disable=SC2046 # one word per package type
+  load_package_names installed $(package_entry_types "$entries") || return 1
   while IFS=$'\t' read -r entry_type entry_name; do
-    status=0
-    package_is_installed "$entry_type" "$entry_name" || status=$?
-    case "$status" in
-      0) ;;
-      1) printf '%s\t%s\n' "$entry_type" "$entry_name" ;;
-      *) return 1 ;;
-    esac
+    package_is_installed "$entry_type" "$entry_name" || printf '%s\t%s\n' "$entry_type" "$entry_name"
   done <<<"$entries"
 }
 
