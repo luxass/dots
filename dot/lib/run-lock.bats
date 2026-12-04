@@ -30,7 +30,7 @@ teardown() {
 
   run acquire_run_lock
   [ "$status" -eq 1 ]
-  [[ "$output" == *"Another dot run holds the run lock (pid $HOLDER_PID)"* ]]
+  [[ "$output" == *"Another dot run holds the run lock (pid $HOLDER_PID)"* ]] || false
   [ "$(cat "$DOT_RUN_LOCK_DIR/pid")" = "$HOLDER_PID" ]
 }
 

@@ -37,7 +37,7 @@ setup_stow_fixture() {
   run /bin/bash "$STOW_FIXTURE/dot/bin/dot" --yes stow
   [ "$status" -eq 0 ]
   [ -L "$HOME/.gitignore" ]
-  [[ "$(readlink "$HOME/.gitignore")" != /* ]]
+  [[ "$(readlink "$HOME/.gitignore")" != /* ]] || false
   same_path "$HOME/.gitignore" "$source"
 
   local backups=("$BACKUP_ROOT"/*)
@@ -46,7 +46,7 @@ setup_stow_fixture() {
 
   run /bin/bash "$STOW_FIXTURE/dot/bin/dot" stow
   [ "$status" -eq 0 ]
-  [[ "$output" != *"Backed up"* ]]
+  [[ "$output" != *"Backed up"* ]] || false
   same_path "$HOME/.gitignore" "$source"
 }
 
@@ -82,8 +82,8 @@ setup_stow_fixture() {
 
   run /bin/bash "$STOW_FIXTURE/dot/bin/dot" stow </dev/null
   [ "$status" -eq 1 ]
-  [[ "$output" == *'~/.gitignore'* && "$output" == *'~/.config/git/config'* ]]
-  [[ "$output" == *'Move these paths to'* && "$output" == *'no paths moved'* ]]
+  [[ "$output" == *'~/.gitignore'* && "$output" == *'~/.config/git/config'* ]] || false
+  [[ "$output" == *'Move these paths to'* && "$output" == *'no paths moved'* ]] || false
   [ "$(<"$HOME/.gitignore")" = 'local ignore' ]
   [ "$(<"$HOME/.config/git/config")" = 'local config' ]
   [ ! -e "$BACKUP_ROOT" ]
@@ -119,7 +119,7 @@ setup_stow_fixture() {
 
   run /bin/bash "$STOW_FIXTURE/dot/bin/dot" stow
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Removed dead link ~/.config/removed-package/removed.conf"* ]]
+  [[ "$output" == *"Removed dead link ~/.config/removed-package/removed.conf"* ]] || false
   [ ! -L "$conf_dir/removed.conf" ]
   [ ! -e "$conf_dir/removed.conf" ]
   [ "$(readlink "$HOME/.local/bin/dot")" = "$STOW_FIXTURE/old-dot-entry" ]
@@ -172,7 +172,7 @@ $HOME/.local/bin/dot" ]
 
   run stow_remove_dead_links
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Removed dead link ~/.config/removed-package/config"* ]]
+  [[ "$output" == *"Removed dead link ~/.config/removed-package/config"* ]] || false
   [ ! -L "$HOME/.config/removed-package/config" ]
   [ -L "$HOME/.local/bin/dot" ]
   [ -L "$HOME/.local/bin/readme" ]

@@ -27,8 +27,8 @@ make_test_app() {
 
   run rex_installed_apps
   [ "$status" -eq 0 ]
-  [[ "$output" == *"$HOME/Applications/Renamed Rex (test).app"* ]]
-  [[ "$output" != *"Not Rex"* ]]
+  [[ "$output" == *"$HOME/Applications/Renamed Rex (test).app"* ]] || false
+  [[ "$output" != *"Not Rex"* ]] || false
 }
 
 @test "rex_app_running asks Launch Services by bundle ID" {
@@ -73,7 +73,7 @@ stub_rex_disk_image() {
 
   run rex_install_dmg unused "$HOME/Installed Rex.app"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"has no app with bundle ID"* ]]
+  [[ "$output" == *"has no app with bundle ID"* ]] || false
   [ ! -e "$HOME/Installed Rex.app" ]
 }
 
@@ -84,7 +84,7 @@ stub_rex_disk_image() {
 
   run rex_install_dmg unused "$HOME/Installed Rex.app"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"has more than one app with bundle ID"* ]]
+  [[ "$output" == *"has more than one app with bundle ID"* ]] || false
   [ ! -e "$HOME/Installed Rex.app" ]
 }
 
@@ -178,8 +178,8 @@ EOF
 
   run rex_install_linux
   [ "$status" -eq 0 ]
-  [[ "$output" == *"not Superlogical's Rex"* ]]
-  [[ "$output" == *"Installed Rex (rex 0.1.0-alpha.2460)"* ]]
+  [[ "$output" == *"not Superlogical's Rex"* ]] || false
+  [[ "$output" == *"Installed Rex (rex 0.1.0-alpha.2460)"* ]] || false
   grep -qxF "confirm Install Rex (snapshot channel) from Superlogical's apt repository?" "$REX_TEST_LOG"
   grep -qxF "installer --channel snapshot" "$REX_TEST_LOG"
   [ -z "$(ls -A "$TMPDIR")" ]
@@ -191,7 +191,7 @@ EOF
 
   run rex_install_linux
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Rex is installed (rex 0.1.0-alpha.2460)"* ]]
+  [[ "$output" == *"Rex is installed (rex 0.1.0-alpha.2460)"* ]] || false
   assert_fails grep -q '^curl\|^confirm' "$REX_TEST_LOG"
 }
 
@@ -200,13 +200,13 @@ EOF
   confirm() { return 1; }
   run rex_install_linux
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Skipping Rex"* ]]
+  [[ "$output" == *"Skipping Rex"* ]] || false
 
   DOT_PACKAGE_MANAGER=""
   confirm() { printf 'confirm\n' >>"$REX_TEST_LOG"; }
   run rex_install_linux
   [ "$status" -eq 0 ]
-  [[ "$output" == *"only through apt"* ]]
+  [[ "$output" == *"only through apt"* ]] || false
   [ ! -s "$REX_TEST_LOG" ]
 }
 
@@ -219,7 +219,7 @@ EOF
 
   run rex_install_linux
   [ "$status" -eq 1 ]
-  [[ "$output" == *"not a shell script"* ]]
+  [[ "$output" == *"not a shell script"* ]] || false
   assert_fails grep -qx installer "$REX_TEST_LOG"
   [ -z "$(ls -A "$TMPDIR")" ]
 }
@@ -243,7 +243,7 @@ EOF
   make_rex_stub superlogical 1
   run rex_configure_linux
   [ "$status" -eq 1 ]
-  [[ "$output" == *"Rex configuration is invalid"* ]]
+  [[ "$output" == *"Rex configuration is invalid"* ]] || false
 }
 
 @test "rex_setup_linux_server offers rex server install only when it is missing" {
@@ -251,7 +251,7 @@ EOF
   make_rex_stub superlogical
   run rex_setup_linux_server "$REX_TEST_BIN/rex"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"rex server start"* ]]
+  [[ "$output" == *"rex server start"* ]] || false
   assert_fails grep -q '^confirm' "$REX_TEST_LOG"
 
   systemctl() { [[ "$*" == "--user show-environment" ]]; }
@@ -264,7 +264,7 @@ EOF
   systemctl() { [[ "$*" == "--user show-environment" || "$*" == "--user is-enabled --quiet rex.socket" ]]; }
   run rex_setup_linux_server "$REX_TEST_BIN/rex"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"user server is installed"* ]]
+  [[ "$output" == *"user server is installed"* ]] || false
   [ ! -s "$REX_TEST_LOG" ]
 }
 
@@ -274,17 +274,17 @@ EOF
 
   run component_rex_check
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Rex is not installed"* ]]
+  [[ "$output" == *"Rex is not installed"* ]] || false
 
   make_rex_stub perl
   run component_rex_check
   [ "$status" -eq 0 ]
-  [[ "$output" == *"not Superlogical's Rex"* ]]
+  [[ "$output" == *"not Superlogical's Rex"* ]] || false
 
   make_rex_stub superlogical
   run component_rex_check
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Rex CLI and configuration (rex 0.1.0-alpha.2460)"* ]]
+  [[ "$output" == *"Rex CLI and configuration (rex 0.1.0-alpha.2460)"* ]] || false
   grep -qx optional "$REX_TEST_LOG"
 
   make_rex_stub superlogical 1

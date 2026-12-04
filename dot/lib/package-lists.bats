@@ -52,7 +52,7 @@ teardown() {
   printf 'brew "kind"\ncask "slack"\n' >"$DOT_PACKAGES_DIR/bundle.work"
   run validate_work_brewfile "$DOT_PACKAGES_DIR/bundle.work"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"casks belong in packages/bundle"* ]]
+  [[ "$output" == *"casks belong in packages/bundle"* ]] || false
 }
 
 @test "the tracked work Brewfile has no casks" {
@@ -70,7 +70,7 @@ teardown() {
   [ "$(package_list_file base)" = "$DOT_PACKAGES_DIR/apt" ]
   run package_list_file work
   [ "$status" -eq 1 ]
-  [[ "$output" == *"macOS only"* ]]
+  [[ "$output" == *"macOS only"* ]] || false
   touch "$DOT_PACKAGES_DIR/bundle.work"
   [ "$(package_list_names)" = base ]
 }

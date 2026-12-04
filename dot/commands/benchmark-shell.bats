@@ -47,6 +47,6 @@ EOF
   for runs in 0 101 abc; do
     run "$DOT_TEST_BIN" benchmark-shell --runs "$runs"
     [ "$status" -eq 1 ]
-    [[ "$output" == *"Runs must be a number from 1 to 100"* ]]
+    [[ "$output" == *"Runs must be a number from 1 to 100"* ]] || false
   done
 }

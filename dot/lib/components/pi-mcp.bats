@@ -97,7 +97,7 @@ servers() {
   run sync_on darwin
   [ "$status" -eq 0 ]
   cmp -s "$mcp" "$DOT_TEST_TMP/after-first"
-  [[ "$output" != *"Applied shared MCP servers"* ]]
+  [[ "$output" != *"Applied shared MCP servers"* ]] || false
 }
 
 @test "invalid shared or local JSON fails and leaves the local file unchanged" {
@@ -121,16 +121,16 @@ servers() {
 
   run pi_check_mcp "$mcp" "$shared" "$record" darwin
   [ "$status" -eq 0 ]
-  [[ "$output" == *"differ from the shared file"* ]]
-  [[ "$output" == *"will add MCP servers: new"* ]]
-  [[ "$output" == *"will remove MCP servers: web"* ]]
-  [[ "$output" == *"Local extra MCP servers (kept): mine"* ]]
+  [[ "$output" == *"differ from the shared file"* ]] || false
+  [[ "$output" == *"will add MCP servers: new"* ]] || false
+  [[ "$output" == *"will remove MCP servers: web"* ]] || false
+  [[ "$output" == *"Local extra MCP servers (kept): mine"* ]] || false
   cmp -s "$mcp" "$DOT_TEST_TMP/before"
 }
 
 @test "Stow never deploys either MCP file" {
   run stow_sources
   [ "$status" -eq 0 ]
-  [[ "$output" != *".pi/agent/mcp.json"* ]]
-  [[ "$output" != *".pi/agent/mcp.shared.json"* ]]
+  [[ "$output" != *".pi/agent/mcp.json"* ]] || false
+  [[ "$output" != *".pi/agent/mcp.shared.json"* ]] || false
 }

@@ -67,7 +67,7 @@ writes() {
   [ "$(cat "$DEFAULTS_STORE/com.apple.dock.tilesize")" = 35 ]
   [ "$(cat "$DEFAULTS_STORE/com.apple.dock.show-recents")" = 0 ]
   [ "$(cat "$DEFAULTS_STORE/com.apple.screencapture.location")" = "/tmp/My Shots/" ]
-  [[ "$output" == *"Applied 5 macOS setting(s)"* ]]
+  [[ "$output" == *"Applied 5 macOS setting(s)"* ]] || false
 }
 
 @test "values that already match are not written, even in another spelling" {
@@ -81,7 +81,7 @@ writes() {
   [ "$status" -eq 0 ]
   [ -z "$(writes)" ]
   [ ! -s "$RESTART_LOG" ]
-  [[ "$output" == *"already match"* ]]
+  [[ "$output" == *"already match"* ]] || false
 }
 
 @test "only the apps whose settings changed restart, once each; keyboard asks for a logout" {
@@ -90,7 +90,7 @@ writes() {
 
   run macos_defaults_apply "$conf"
   [ "$(sort "$RESTART_LOG" | tr '\n' ' ')" = "Dock " ]
-  [[ "$output" == *"log out and back in"* ]]
+  [[ "$output" == *"log out and back in"* ]] || false
 }
 
 @test "a setting a configuration profile locks is a warning, not a failure" {
@@ -98,7 +98,7 @@ writes() {
 
   run macos_defaults_apply "$conf"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"com.apple.dock tilesize did not change; a configuration profile may manage it"* ]]
+  [[ "$output" == *"com.apple.dock tilesize did not change; a configuration profile may manage it"* ]] || false
 }
 
 @test "a malformed line stops before anything is written" {
@@ -109,7 +109,7 @@ writes() {
   printf 'com.apple.dock  tilesize  float  big\n' >"$conf"
   run macos_defaults_apply "$conf"
   [ "$status" -ne 0 ]
-  [[ "$output" == *":1: 'big' is not a valid float"* ]]
+  [[ "$output" == *":1: 'big' is not a valid float"* ]] || false
 }
 
 @test "doctor lists drift and changes nothing" {
@@ -117,9 +117,9 @@ writes() {
 
   run macos_defaults_check "$conf"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"com.apple.dock tilesize is 48, expected 35"* ]]
-  [[ "$output" == *"com.apple.finder ShowPathbar is not set, expected true"* ]]
-  [[ "$output" == *"5 macOS setting(s) differ"* ]]
+  [[ "$output" == *"com.apple.dock tilesize is 48, expected 35"* ]] || false
+  [[ "$output" == *"com.apple.finder ShowPathbar is not set, expected true"* ]] || false
+  [[ "$output" == *"5 macOS setting(s) differ"* ]] || false
   [ -z "$(writes)" ]
 }
 

@@ -32,8 +32,8 @@ make_stub() {
 
   run info_row Tool tool-a --version
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Tool"*"tool 1.2.3"* ]]
-  [[ "$output" != *"second line"* ]]
+  [[ "$output" == *"Tool"*"tool 1.2.3"* ]] || false
+  [[ "$output" != *"second line"* ]] || false
 }
 
 @test "info_row keeps going when the version command fails, under set -e and pipefail" {
@@ -43,9 +43,9 @@ make_stub() {
   # Run like dot/bin/dot does: errexit and pipefail on, and a row after the failures.
   run_strict 'info_row B tool-b; info_row C tool-c; echo after'
   [ "$status" -eq 0 ]
-  [[ "$output" == *"tool 9.9"* ]]
-  [[ "$output" == *"no version output"* ]]
-  [[ "$output" == *"after"* ]]
+  [[ "$output" == *"tool 9.9"* ]] || false
+  [[ "$output" == *"no version output"* ]] || false
+  [[ "$output" == *"after"* ]] || false
 }
 
 @test "info_row does not fail when the command writes more than a pipe buffer" {
@@ -53,6 +53,6 @@ make_stub() {
 
   run_strict 'info_row D tool-d; echo after'
   [ "$status" -eq 0 ]
-  [[ "$output" == *"tool 2.0"* ]]
-  [[ "$output" == *"after"* ]]
+  [[ "$output" == *"tool 2.0"* ]] || false
+  [[ "$output" == *"after"* ]] || false
 }

@@ -35,15 +35,15 @@ teardown() {
 @test "define_component rejects a bad requirement, name, or title" {
   run define_component good_name sometimes "Title"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"Invalid requirement 'sometimes'"* ]]
+  [[ "$output" == *"Invalid requirement 'sometimes'"* ]] || false
 
   run define_component Bad-Name required "Title"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"Invalid component name"* ]]
+  [[ "$output" == *"Invalid component name"* ]] || false
 
   run define_component good_name required ""
   [ "$status" -eq 1 ]
-  [[ "$output" == *"needs a title"* ]]
+  [[ "$output" == *"needs a title"* ]] || false
 }
 
 @test "update falls back to install when a component has no update step" {
@@ -69,11 +69,11 @@ teardown() {
 
   run select_components "stub_typo" ""
   [ "$status" -eq 1 ]
-  [[ "$output" == *"Unknown component 'stub_typo' in --only"* ]]
+  [[ "$output" == *"Unknown component 'stub_typo' in --only"* ]] || false
 
   run select_components "" "bad-name"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"Unknown component 'bad-name' in --skip"* ]]
+  [[ "$output" == *"Unknown component 'bad-name' in --skip"* ]] || false
 }
 
 @test "parse_component_option reads --only, --skip=, --dry-run, and -y" {

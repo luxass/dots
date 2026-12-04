@@ -83,7 +83,7 @@ INSTALLER
 @test "browse check fails when browse is missing" {
   run component_browse_check
   [ "$status" -ne 0 ]
-  [[ "$output" == *"dot init --only browse"* ]]
+  [[ "$output" == *"dot init --only browse"* ]] || false
 }
 
 @test "browse check warns until a browser is paired, without failing" {
@@ -92,10 +92,10 @@ INSTALLER
 
   run component_browse_check
   [ "$status" -eq 0 ]
-  [[ "$output" == *"no paired browser"* ]]
+  [[ "$output" == *"no paired browser"* ]] || false
 
   pair_list_output="chrome-macbook  Chrome  connected"
   run component_browse_check
   [ "$status" -eq 0 ]
-  [[ "$output" == *"paired with a browser"* ]]
+  [[ "$output" == *"paired with a browser"* ]] || false
 }

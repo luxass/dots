@@ -30,8 +30,8 @@ teardown() {
   run install_package_list "$brewfile"
 
   [ "$status" -eq 0 ]
-  [[ "$output" == *'Error: app already exists'* ]]
-  [[ "$output" == *'Failed to install cask package: slack'* ]]
+  [[ "$output" == *'Error: app already exists'* ]] || false
+  [[ "$output" == *'Failed to install cask package: slack'* ]] || false
   install_package_list "$brewfile"
   [ "${#DOT_FAILED_PACKAGES[@]}" -eq 1 ]
   [ "${DOT_FAILED_PACKAGES[0]}" = 'cask:slack' ]
@@ -63,7 +63,7 @@ teardown() {
   run save_failed_packages
 
   [ "$status" -eq 1 ]
-  [[ "$output" == *'Failed to save failed package record:'* ]]
+  [[ "$output" == *'Failed to save failed package record:'* ]] || false
   [ -z "$(find "$FAILED_PACKAGES_DIR" -type f)" ]
 }
 
@@ -77,7 +77,7 @@ teardown() {
       update) return 0 ;;
       outdated) printf 'unlisted-package\n' ;;
       'upgrade --yes')
-        [ "$HOMEBREW_NO_INSTALL_CLEANUP" = 1 ] && [ "$HOMEBREW_NO_AUTOREMOVE" = 1 ]
+        [[ "$HOMEBREW_NO_INSTALL_CLEANUP" == 1 && "$HOMEBREW_NO_AUTOREMOVE" == 1 ]] || return 1
         ;;
       *) return 1 ;;
     esac
@@ -87,8 +87,8 @@ teardown() {
 
   [ "$status" -eq 0 ]
   [ "$(<"$brew_log")" = $'update\noutdated\nupgrade --yes' ]
-  [[ "$output" == *'Installed Homebrew packages are up to date'* ]]
-  [[ "$output" == *"Run 'dot init --only packages' to install new package list entries."* ]]
+  [[ "$output" == *'Installed Homebrew packages are up to date'* ]] || false
+  [[ "$output" == *"Run 'dot init --only packages' to install new package list entries."* ]] || false
 }
 
 @test "packages doctor tells the user to install missing packages rather than upgrade" {
@@ -102,8 +102,8 @@ teardown() {
   run cmd_doctor --only packages
 
   [ "$status" -eq 0 ]
-  [[ "$output" == *'brew new-package'* ]]
-  [[ "$output" == *"Run 'dot init --only packages' to install missing packages. 'dot update' only upgrades installed packages."* ]]
+  [[ "$output" == *'brew new-package'* ]] || false
+  [[ "$output" == *"Run 'dot init --only packages' to install missing packages. 'dot update' only upgrades installed packages."* ]] || false
 }
 
 @test "apt installs a list in one batch through root, without prompts" {
@@ -122,13 +122,13 @@ teardown() {
   printf 'bat\nmissing-package\n' >"$DOT_PACKAGES_DIR/apt"
   apt_get() {
     [ "$1 $2" = 'install -y' ] || return 1
-    [ "$#" -eq 3 ] && [ "$3" = bat ]
+    [[ "$#" -eq 3 && "$3" == bat ]] || return 1
   }
 
   install_package_list "$DOT_PACKAGES_DIR/apt"
 
   # shellcheck disable=SC2031 # bats runs each test in its own subshell
-  [ "${#DOT_FAILED_PACKAGES[@]}" -eq 1 ] && [ "${DOT_FAILED_PACKAGES[0]}" = 'apt:missing-package' ]
+  [ "${DOT_FAILED_PACKAGES[*]}" = 'apt:missing-package' ]
 }
 
 @test "apt reports installed and upgradable packages" {

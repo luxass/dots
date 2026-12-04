@@ -1,5 +1,6 @@
 # shellcheck shell=bash
-# dot lint: shellcheck, shfmt, and the bats tests, at the versions pinned in .mise.toml.
+# dot lint: shellcheck, shfmt, and the bats tests, at the versions pinned in
+# .mise.toml, then a Fish syntax check and the Pi extension checks.
 
 cmd_lint_usage() {
   cat <<EOF
@@ -7,9 +8,12 @@ ${BOLD}USAGE${RESET}
   dot lint
 
 Run shellcheck and shfmt over dot's shell code, then every *.bats test under
-dot/, then the Pi extension tests (stow/pi/.pi/agent/extensions/*/test/) when
-Node can run TypeScript. Style comes from .shellcheckrc and .editorconfig. The
-pre-push hook and CI run this.
+dot/ on the system Bash (/bin/bash: Bash 3.2 on macOS), several files at a
+time. A passing test file prints one line; a failing one prints its full
+report. Then parse the tracked Fish files when Fish is installed, and run the
+Pi extension tests (stow/pi/.pi/agent/extensions/*/test/) when Node can run
+TypeScript. Style comes from .shellcheckrc and .editorconfig. The pre-push
+hook and CI run this.
 EOF
 }
 
@@ -19,6 +23,42 @@ EOF
 # Git hooks, GUI clients, and running dot from another directory.
 lint_tool() {
   (cd "$DOTFILES_DIR" && mise exec -- "$@")
+}
+
+# lint_bats TEST_FILE...: run the bats test files on the system Bash, several
+# files at a time. bats, the tests, and every dot they start find bash through
+# PATH, so /bin goes first: /bin/bash is Bash 3.2 on macOS, the oldest version
+# dot supports, even when a newer Homebrew Bash comes earlier on PATH.
+# Each file runs in its own bats process (lint_bats_file). Test files share
+# nothing: every test works in its own temporary HOME.
+lint_bats() {
+  local jobs
+
+  jobs="$(getconf _NPROCESSORS_ONLN 2>/dev/null)" || jobs=2
+  (
+    cd "$DOTFILES_DIR" || exit 1
+    export PATH="/bin:$PATH"
+    # Each xargs job is a new bash that loads dot for lint_bats_file. Paths
+    # relative to the repository keep the report lines short.
+    # shellcheck disable=SC2016 # the new bash expands $1 and $2
+    printf '%s\0' "${@#"$DOTFILES_DIR"/}" \
+      | xargs -0 -n 1 -P "$jobs" /bin/bash -c 'source "$1" && lint_bats_file "$2"' _ "$DOT_ROOT/bin/dot"
+  )
+}
+
+# lint_bats_file TEST_FILE: run one test file and print its report in one
+# piece, so reports from files that run at the same time do not mix. A passing
+# file is one line, plus its skipped tests. A failing file prints bats' full report.
+lint_bats_file() {
+  local report status=0 skipped
+
+  report="$(mise exec -- bats "$1" 2>&1)" || status=$?
+  if [[ "$status" -ne 0 ]]; then
+    printf 'not ok %s\n%s\n' "$1" "$report"
+    return 1
+  fi
+  skipped="$(grep -E '^ok [0-9]+ .* # skip' <<<"$report" || true)"
+  printf 'ok %s (%s tests)%s\n' "$1" "$(grep -c '^ok ' <<<"$report")" "${skipped:+$'\n'$skipped}"
 }
 
 # lint_mise_trusts_repo: succeed when mise trusts the repository's .mise.toml.
@@ -52,20 +92,44 @@ cmd_lint() {
     "$DOT_ROOT"/tests/headless-ubuntu
     "$DOTFILES_DIR"/.githooks/*
   )
-  tests=("$DOT_ROOT"/lib/*.bats "$DOT_ROOT"/lib/components/*.bats "$DOT_ROOT"/commands/*.bats)
+  tests=("$DOT_ROOT"/lib/*.bats "$DOT_ROOT"/lib/components/*.bats "$DOT_ROOT"/commands/*.bats "$DOT_ROOT"/tests/*.bats)
 
   lint_tool shellcheck "${files[@]}" "${tests[@]}" || return 1
   lint_tool shfmt --diff "${files[@]}" "${tests[@]}" || {
     print_error "Formatting differs; run: mise exec -- shfmt --write dot .githooks"
     return 1
   }
-  lint_tool bats "${tests[@]}" || {
+  lint_bats "${tests[@]}" || {
     print_error "bats tests failed"
     return 1
   }
-  print_success "Shell code is clean and tests pass"
+  print_success "Shell code is clean and tests pass on Bash $(/bin/bash -c 'printf %s "$BASH_VERSION"')"
+  lint_fish_syntax || return 1
   lint_pi_extensions || return 1
   lint_pi_packages
+}
+
+# lint_fish_syntax [FISH_DIR]: parse every Fish file of a configuration
+# directory (default: the tracked one) without running it. The bats tests cover
+# behavior; this catches a syntax error in a file no test loads. Without Fish
+# this warns and skips.
+lint_fish_syntax() {
+  local fish_dir="${1:-$STOW_DIR/fish/.config/fish}" file count=0 failed=0
+
+  if ! command_exists fish; then
+    print_warning "Skipping the Fish syntax check: Fish is not installed"
+    return 0
+  fi
+  for file in "$fish_dir"/config.fish "$fish_dir"/conf.d/*.fish "$fish_dir"/functions/*.fish "$fish_dir"/completions/*.fish; do
+    [[ -f "$file" ]] || continue
+    count=$((count + 1))
+    if ! fish --no-execute "$file"; then
+      print_error "Fish syntax error in $(pretty_path "$file")"
+      failed=1
+    fi
+  done
+  [[ "$failed" -eq 0 ]] || return 1
+  print_success "Fish files parse ($count files)"
 }
 
 # lint_pi_extensions: run the Pi extension tests with Node's built-in test

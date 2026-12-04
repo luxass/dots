@@ -141,7 +141,7 @@ sync() {
   [ "$status" -eq 0 ]
   [ ! -s "$PI_STUB_LOG" ]
   cmp -s "$settings" "$DOT_TEST_TMP/after-first"
-  [[ "$output" != *"Applied shared Pi settings"* ]]
+  [[ "$output" != *"Applied shared Pi settings"* ]] || false
 }
 
 @test "invalid shared or local JSON fails and leaves the local file unchanged" {
@@ -180,10 +180,10 @@ sync() {
 
   run pi_check_settings "$settings" "$shared" "$record"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"differ from the shared file"* ]]
-  [[ "$output" == *"will install Pi packages: npm:c"* ]]
-  [[ "$output" == *"will remove Pi packages: npm:b"* ]]
-  [[ "$output" == *"Local extra Pi packages (kept): npm:mine"* ]]
+  [[ "$output" == *"differ from the shared file"* ]] || false
+  [[ "$output" == *"will install Pi packages: npm:c"* ]] || false
+  [[ "$output" == *"will remove Pi packages: npm:b"* ]] || false
+  [[ "$output" == *"Local extra Pi packages (kept): npm:mine"* ]] || false
   cmp -s "$settings" "$DOT_TEST_TMP/before"
   [ ! -s "$PI_STUB_LOG" ]
 }
@@ -191,6 +191,6 @@ sync() {
 @test "Stow never deploys either Pi settings file" {
   run stow_sources
   [ "$status" -eq 0 ]
-  [[ "$output" != *".pi/agent/settings.json"* ]]
-  [[ "$output" != *".pi/agent/settings.shared.json"* ]]
+  [[ "$output" != *".pi/agent/settings.json"* ]] || false
+  [[ "$output" != *".pi/agent/settings.shared.json"* ]] || false
 }

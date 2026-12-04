@@ -37,7 +37,7 @@ teardown() {
   run run_component_phase install
   [ "$status" -eq 0 ]
   [ "$(cat "$RUN_LOG")" = $'first install\noptional install\nlast install' ]
-  [[ "$output" == *"stub_optional"*"failed"* ]]
+  [[ "$output" == *"stub_optional"*"failed"* ]] || false
 }
 
 @test "a failed required component stops install" {
@@ -48,7 +48,7 @@ teardown() {
   run run_component_phase install
   [ "$status" -eq 1 ]
   [ "$(cat "$RUN_LOG")" = "first install" ]
-  [[ "$output" == *"Required component stub_first failed; stopping"* ]]
+  [[ "$output" == *"Required component stub_first failed; stopping"* ]] || false
 }
 
 @test "update runs install for components without an update step" {
@@ -76,7 +76,7 @@ teardown() {
   component_stub_last_install() { print_warning "something to look at"; }
   run run_component_phase install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"stub_last"*"warnings"* ]]
+  [[ "$output" == *"stub_last"*"warnings"* ]] || false
 }
 
 @test "dry run prints the plan and runs nothing" {
@@ -84,7 +84,7 @@ teardown() {
   run run_component_phase install
   [ "$status" -eq 0 ]
   [ ! -s "$RUN_LOG" ]
-  [[ "$output" == *"Would run component_stub_first_install"* ]]
+  [[ "$output" == *"Would run component_stub_first_install"* ]] || false
 }
 
 @test "--only limits the phase to the selected components" {

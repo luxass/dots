@@ -39,15 +39,15 @@ fish_dot_candidates() {
 
   run fish_dot_candidates 'dot '
   [ "$status" -eq 0 ]
-  [[ "$output" == *$'completions\tPrint Fish command completions'* ]]
-  [[ "$output" == *$'edit\tOpen the dotfiles repository in $EDITOR'* ]]
+  [[ "$output" == *$'completions\tPrint Fish command completions'* ]] || false
+  [[ "$output" == *$'edit\tOpen the dotfiles repository in $EDITOR'* ]] || false
 
   run fish_dot_candidates 'dot help comp'
   [ "$status" -eq 0 ]
-  [[ "$output" == *$'components\tList components in run order'* ]]
-  [[ "$output" == *$'completions\tPrint Fish command completions'* ]]
+  [[ "$output" == *$'components\tList components in run order'* ]] || false
+  [[ "$output" == *$'completions\tPrint Fish command completions'* ]] || false
 
   run fish_dot_candidates 'dot update --only '
   [ "$status" -eq 0 ]
-  [[ "$output" == *$'rex\tOnly these components (comma-separated)'* ]]
+  [[ "$output" == *$'rex\tOnly these components (comma-separated)'* ]] || false
 }

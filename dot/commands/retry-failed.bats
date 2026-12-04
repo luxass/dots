@@ -30,8 +30,8 @@ teardown() {
   run cmd_retry_failed
 
   [ "$status" -eq 1 ]
-  [[ "$output" == *'Error: app already exists'* ]]
-  [[ "$output" == *'Retry complete: 1/2 packages installed'* ]]
+  [[ "$output" == *'Error: app already exists'* ]] || false
+  [[ "$output" == *'Retry complete: 1/2 packages installed'* ]] || false
   [ "$(<"$INSTALL_LOG")" = $'install --formula bat\ninstall --cask slack' ]
   [ ! -e "$FIRST_RECORD" ]
   [ ! -e "$SECOND_RECORD" ]
@@ -46,7 +46,7 @@ teardown() {
   run cmd_retry_failed
 
   [ "$status" -eq 0 ]
-  [[ "$output" == *'All failed packages are now installed'* ]]
+  [[ "$output" == *'All failed packages are now installed'* ]] || false
   [ -z "$(find "$FAILED_PACKAGES_DIR" -type f)" ]
 }
 
@@ -57,7 +57,7 @@ teardown() {
   run cmd_retry_failed
 
   [ "$status" -eq 1 ]
-  [[ "$output" == *'Failed to save failed package record:'* ]]
+  [[ "$output" == *'Failed to save failed package record:'* ]] || false
   [ "$(<"$FIRST_RECORD")" = $'brew:bat\ncask:slack' ]
   [ "$(<"$SECOND_RECORD")" = 'cask:slack' ]
   [ -z "$(find "$FAILED_PACKAGES_DIR" -type f ! -path "$FIRST_RECORD" ! -path "$SECOND_RECORD")" ]
@@ -70,7 +70,7 @@ teardown() {
   run cmd_retry_failed
 
   [ "$status" -eq 0 ]
-  [[ "$output" == *'No failed packages recorded'* ]]
+  [[ "$output" == *'No failed packages recorded'* ]] || false
   [ ! -e "$STATE_DIR" ]
 }
 
@@ -81,7 +81,7 @@ teardown() {
   run cmd_retry_failed
 
   [ "$status" -eq 1 ]
-  [[ "$output" == *'Failed to list failed package records:'* ]]
+  [[ "$output" == *'Failed to list failed package records:'* ]] || false
 }
 
 @test "retry-failed does not use a partial listing when find fails" {
@@ -94,7 +94,7 @@ teardown() {
   run cmd_retry_failed
 
   [ "$status" -eq 1 ]
-  [[ "$output" == *'Failed to list failed package records:'* ]]
+  [[ "$output" == *'Failed to list failed package records:'* ]] || false
   [ ! -e "$INSTALL_LOG" ]
   [ -f "$FIRST_RECORD" ]
   [ -f "$SECOND_RECORD" ]
@@ -110,7 +110,7 @@ teardown() {
   run cmd_retry_failed
 
   [ "$status" -eq 1 ]
-  [[ "$output" == *'Failed to read failed package records:'* ]]
+  [[ "$output" == *'Failed to read failed package records:'* ]] || false
   [ ! -e "$INSTALL_LOG" ]
   [ -f "$FIRST_RECORD" ]
   [ -f "$SECOND_RECORD" ]
@@ -128,7 +128,7 @@ teardown() {
   run cmd_retry_failed
 
   [ "$status" -eq 1 ]
-  [[ "$output" == *'Failed to remove old failed package records:'* ]]
+  [[ "$output" == *'Failed to remove old failed package records:'* ]] || false
   [ -f "$FIRST_RECORD" ]
   [ -f "$SECOND_RECORD" ]
   local replacements=("$FAILED_PACKAGES_DIR"/failed-*.txt)

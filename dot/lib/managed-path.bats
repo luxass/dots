@@ -81,8 +81,8 @@ EOF
   run pnpm_install_globals
 
   [ "$status" -eq 0 ]
-  [[ "$output" == *"pi at ~/.local/bin/pi was not installed by dot; it stays"* ]]
-  [[ "$output" == *"pi installed"* ]]
+  [[ "$output" == *"pi at ~/.local/bin/pi was not installed by dot; it stays"* ]] || false
+  [[ "$output" == *"pi installed"* ]] || false
   [ "$(pi)" = managed-pi ]
   [ "$(readlink "$LOCAL_BIN/pi")" = "$HOME/.local/pi/pi" ]
   [ "$("$HOME/.local/pi/pi")" = exeuntu-pi ]
@@ -100,8 +100,8 @@ EOF
   run pnpm_check_origins
 
   [ "$status" -eq 0 ]
-  [[ "$output" == *"pi resolves from PNPM_HOME"* ]]
-  [[ "$output" == *"Another pi at ~/.local/bin/pi is not managed by dot"* ]]
+  [[ "$output" == *"pi resolves from PNPM_HOME"* ]] || false
+  [[ "$output" == *"Another pi at ~/.local/bin/pi is not managed by dot"* ]] || false
   [ -L "$LOCAL_BIN/pi" ]
 }
 
