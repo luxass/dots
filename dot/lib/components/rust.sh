@@ -2,15 +2,17 @@
 # rustup, installed with the official installer.
 define_component rust optional "Rust (rustup)"
 
+# rust_export_path: add cargo's bin directory to the end of PATH, so rustup is
+# found and the managed order (PNPM_HOME/bin, then ~/.local/bin) stays first.
 rust_export_path() {
   local bin="${CARGO_HOME:-$HOME/.cargo}/bin"
   case ":$PATH:" in
     *":$bin:"*) ;;
-    *) export PATH="$bin:$PATH" ;;
+    *) export PATH="$PATH:$bin" ;;
   esac
 }
 
-rust_setup() {
+component_rust_install() {
   rust_export_path
   if command_exists rustup; then
     print_success "rustup"
@@ -27,15 +29,11 @@ rust_setup() {
   print_success "rustup installed"
 }
 
-rust_check() {
+component_rust_check() {
   rust_export_path
   if command_exists rustup; then
     print_success "rustup"
   else
-    print_warning "rustup is missing; run 'dot init'"
+    print_warning "rustup is missing; run 'dot init --only rust'"
   fi
 }
-
-component_rust_install() { rust_setup; }
-
-component_rust_check() { rust_check; }

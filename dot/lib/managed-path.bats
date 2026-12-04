@@ -43,13 +43,24 @@ preinstall_exeuntu_pi() {
   [ "$PATH" = "$MANAGED_BIN:$LOCAL_BIN:/usr/bin:/bin" ]
 }
 
-@test "a later component that adds ~/.local/bin keeps PNPM_HOME/bin first" {
-  # dot_main runs first, then linux_extras (before pnpm) on Linux.
+@test "the rust component adds cargo's bin directory after the managed directories" {
+  # dot_main sets the managed order once; no component may put anything before it.
   PATH="/usr/bin:/bin"
   export_managed_paths
-  linux_extras_export_path
-  pnpm_export_path
-  [ "$PATH" = "$MANAGED_BIN:$LOCAL_BIN:/usr/bin:/bin" ]
+  rust_export_path
+  rust_export_path
+  [ "$PATH" = "$MANAGED_BIN:$LOCAL_BIN:/usr/bin:/bin:$HOME/.cargo/bin" ]
+}
+
+@test "no component changes PATH except through the managed order" {
+  # rust.sh appends cargo's bin directory (the test above); nothing else may edit PATH.
+  local assignments
+  assignments="$(grep -nE '(^|[[:space:]])(export )?PATH=' "$DOT_LIB_DIR"/components/*.sh \
+    | grep -v 'components/rust.sh:' || true)"
+  [ -z "$assignments" ] || {
+    echo "$assignments"
+    return 1
+  }
 }
 
 @test "caller_path_has asks about the PATH dot started with" {

@@ -39,8 +39,10 @@ macos_defaults_entries() {
 }
 
 # macos_defaults_normalize TYPE VALUE: print VALUE the way `defaults read` shows
-# it (bool as 1 or 0, numbers without trailing zeros), or fail if it does not fit TYPE.
+# it (bool as 1 or 0, numbers without leading or trailing zeros), or fail if it
+# does not fit TYPE.
 macos_defaults_normalize() {
+  local digits
   case "$1" in
     bool)
       case "$2" in
@@ -51,7 +53,14 @@ macos_defaults_normalize() {
       ;;
     int)
       [[ "$2" =~ ^-?[0-9]+$ ]] || return 1
-      printf '%d\n' "$2"
+      # 10#: decimal. A bare leading zero would make Bash read 010 as octal 8
+      # and reject 08.
+      digits="${2#-}"
+      if [[ "$2" == -* && "$((10#$digits))" -ne 0 ]]; then
+        printf -- '-%d\n' "$((10#$digits))"
+      else
+        printf '%d\n' "$((10#$digits))"
+      fi
       ;;
     float)
       [[ "$2" =~ ^-?[0-9]+(\.[0-9]+)?$ ]] || return 1
@@ -146,6 +155,7 @@ macos_defaults_check() {
   fi
 }
 
+# The file is a parameter so tests can pass their own.
 component_macos_defaults_install() { macos_defaults_apply "$MACOS_DEFAULTS_FILE"; }
 
 component_macos_defaults_check() { macos_defaults_check "$MACOS_DEFAULTS_FILE"; }

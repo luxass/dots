@@ -84,6 +84,23 @@ writes() {
   [[ "$output" == *"already match"* ]] || false
 }
 
+@test "integers are decimal: leading zeros never read as octal" {
+  [ "$(macos_defaults_normalize int 010)" = 10 ]
+  [ "$(macos_defaults_normalize int 08)" = 8 ]
+  [ "$(macos_defaults_normalize int -08)" = -8 ]
+  [ "$(macos_defaults_normalize int -0)" = 0 ]
+  [ "$(macos_defaults_normalize int 42)" = 42 ]
+  assert_fails macos_defaults_normalize int 4.2
+  assert_fails macos_defaults_normalize int 0x10
+
+  # A written 010 matches the 10 that macOS reports, so nothing is rewritten.
+  printf 'com.apple.dock  autohide-delay-ticks  int  010\n' >"$conf"
+  set_current com.apple.dock autohide-delay-ticks 10
+  run macos_defaults_apply "$conf"
+  [ "$status" -eq 0 ]
+  [ -z "$(writes)" ]
+}
+
 @test "only the apps whose settings changed restart, once each; keyboard asks for a logout" {
   set_current com.apple.finder ShowPathbar 1
   set_current com.apple.screencapture location "/tmp/My Shots/"

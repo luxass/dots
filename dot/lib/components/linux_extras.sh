@@ -5,9 +5,10 @@
 define_component linux_extras optional "Linux tools outside apt (starship, mise, uv, git-credential-github-app)" linux
 
 readonly LINUX_EXTRAS_BIN_DIR="$HOME/.local/bin"
+readonly STARSHIP_INSTALLER_URL="https://starship.rs/install.sh"
 # Each entry is command|installer URL.
 LINUX_EXTRAS_TOOLS=(
-  "starship|https://starship.rs/install.sh"
+  "starship|$STARSHIP_INSTALLER_URL"
   "mise|https://mise.run"
   "uv|https://astral.sh/uv/install.sh"
 )
@@ -18,9 +19,6 @@ readonly LINUX_EXTRAS_TOOLS
 # the release's SHA256SUMS. Devboxes use it as GitHub's credential helper (git.md).
 # renovate: datasource=github-releases depName=luxass/git-credential-github-app
 readonly GIT_CREDENTIAL_GITHUB_APP_VERSION="v0.1.0"
-
-# linux_extras_export_path: ~/.local/bin on PATH, after PNPM_HOME/bin (managed-path.sh).
-linux_extras_export_path() { export_managed_paths; }
 
 # linux_extras_run_installer COMMAND URL: download an installer to a temporary
 # file, then run it, so a partial download never runs. Installers write to
@@ -96,10 +94,9 @@ linux_extras_install_credential_helper() {
   return "$status"
 }
 
-linux_extras_install() {
+component_linux_extras_install() {
   local entry command url path failed=0
 
-  linux_extras_export_path
   mkdir -p "$LINUX_EXTRAS_BIN_DIR" || return 1
   for entry in "${LINUX_EXTRAS_TOOLS[@]}"; do
     command="${entry%%|*}"
@@ -131,10 +128,10 @@ starship_latest_version() {
 }
 
 # Upgrade each tool the way its project supports. Missing tools are installed.
-linux_extras_update() {
+component_linux_extras_update() {
   local current latest failed=0
 
-  linux_extras_install || failed=1
+  component_linux_extras_install || failed=1
 
   if [[ "$(linux_extras_tool_path mise)" == "$LINUX_EXTRAS_BIN_DIR/mise" ]]; then
     print_info "Updating mise"
@@ -159,7 +156,7 @@ linux_extras_update() {
       print_success "starship $current is current"
     else
       print_info "Updating starship $current -> $latest"
-      linux_extras_run_installer starship "https://starship.rs/install.sh" || {
+      linux_extras_run_installer starship "$STARSHIP_INSTALLER_URL" || {
         print_error "Failed to update starship"
         failed=1
       }
@@ -168,10 +165,9 @@ linux_extras_update() {
   return "$failed"
 }
 
-linux_extras_check() {
+component_linux_extras_check() {
   local entry command path failed=0
 
-  linux_extras_export_path
   for entry in "${LINUX_EXTRAS_TOOLS[@]}"; do
     command="${entry%%|*}"
     path="$(linux_extras_tool_path "$command")"
@@ -190,9 +186,3 @@ linux_extras_check() {
   fi
   return "$failed"
 }
-
-component_linux_extras_install() { linux_extras_install; }
-
-component_linux_extras_update() { linux_extras_update; }
-
-component_linux_extras_check() { linux_extras_check; }

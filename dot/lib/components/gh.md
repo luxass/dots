@@ -14,8 +14,9 @@ gh auth login
 
 Dots does not copy credentials or log in for you. Authentication stays in local hosts.yml,
 excluded from Git and Stow. The HOME configuration directory stays local with managed file links.
-If GH_CONFIG_DIR or XDG_CONFIG_HOME redirects gh elsewhere, doctor reports the missing link
-at the managed ~/.config/gh/config.yml location.
+If GH_CONFIG_DIR or XDG_CONFIG_HOME redirects gh elsewhere, doctor fails and names the
+directory gh reads. Dot stow links only ~/.config/gh/config.yml, so unset the variable or
+link config.yml in that directory yourself.
 
 ## Manage extensions
 

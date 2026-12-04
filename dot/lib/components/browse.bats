@@ -66,7 +66,9 @@ INSTALLER
   rm "$installer_log"
 
   component_browse_install
-  component_browse_update
+  # dot update runs the install step: browse has no update step of its own.
+  [ "$(component_phase_function browse update)" = component_browse_install ]
+  "$(component_phase_function browse update)"
   [ ! -e "$installer_log" ]
 }
 

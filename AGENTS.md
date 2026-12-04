@@ -43,15 +43,18 @@ component scripts in `dot/lib/components/*.md`.
   (safe to run again) and `component_<name>_check`. `component_<name>_update` is optional;
   without it, update runs install. List the name in `DOT_COMPONENT_ORDER` in
   `dot/lib/component-registry.sh`. Remove both to remove a component.
-  Split a large component into `<name>-<part>.sh` files that `<name>.sh` sources.
+  Write each step in its `component_<name>_<step>` function; do not add a second name that only
+  forwards to it. Split a large component into `<name>-<part>.sh` files that `<name>.sh` sources.
+  A constant that one component uses lives in that component's file, not in `paths.sh`.
 - Platform differences live in `dot/lib/platform.sh` (`DOT_OS`, `DOT_PACKAGE_MANAGER`, `is_macos`,
   `is_linux`, `run_as_root`, `sha256_digest`). Tag OS-only components instead of skipping inside
   them. Use `is_linux` branches inside a shared component only for small differences.
   Tests run as macOS by default; call `use_platform_for_test ubuntu` for Linux paths.
 - PATH order lives in `dot/lib/managed-path.sh` (`export_managed_paths`): PNPM_HOME/bin, then
-  `~/.local/bin`. Keep `conf.d/paths.fish` and `conf.d/pnpm.fish` in the same order. Use
+  `~/.local/bin`. `dot_main` sets it once before every command; components must not put
+  anything in front of it. Keep `conf.d/paths.fish` and `conf.d/pnpm.fish` in the same order. Use
   `DOT_CALLER_PATH` for checks about the user's own shell. Never delete tools dot did not install.
-  Put useful operating instructions beside it as `<name>.md`.
+- Put useful operating instructions beside a component as `<name>.md`.
 - init, update, and doctor walk `DOT_COMPONENT_ORDER`. A failed required step stops init and
   update, and a failed required check fails doctor. Optional components warn and continue
   (`dot doctor --strict` fails for them too). They share `parse_component_options`, which rejects

@@ -48,6 +48,10 @@ components warn and continue. `dot components` shows the table.
 `--only` and `--skip` take comma-separated component names. An unknown name or
 a list without names is an error, so a typo never runs every component.
 
+`dot_main` puts PNPM_HOME/bin, then ~/.local/bin, at the front of PATH before
+any command runs (`lib/managed-path.sh`). Components rely on that order and do
+not edit PATH themselves.
+
 `init` and `update` take a run lock in the local dot state directory
 (`~/.local/state/dot/run.lock`), so two runs never change the machine at the same time.
 A lock left by a run that was killed is taken over by the next run. If dot says
@@ -83,9 +87,11 @@ dot/
 
 Sourcing `dot/bin/dot` defines every function and runs nothing. The bats tests use that.
 
-A large component is split into parts, `<name>-<part>.sh` files that `<name>.sh`
-sources. Pi (`pi.sh`, `pi-settings.sh`, `pi-mcp.sh`) and Rex (`rex.sh`,
-`rex-macos.sh`, `rex-linux.sh`) have parts.
+A component's steps are named `component_<name>_install`, `_update`, and `_check`,
+with no second name for the same step. Its helpers start with the component's name
+(`rex_...`, `pi_...`). Two components are large enough to have parts: Pi
+(`pi.sh`, `pi-settings.sh`, `pi-mcp.sh`) and Rex (`rex.sh`, `rex-macos.sh`,
+`rex-linux.sh`).
 
 Three rules keep failures from damaging files:
 
@@ -169,4 +175,7 @@ bats fails a test when a command fails, and three forms never do that reliably:
 
 When you fix a bug, add the test that would have caught it. For code that
 writes files or installs things, test the failure too: what must stay unchanged
-when a write, a download, or an install fails.
+when a write, a download, or an install fails. A path that code reads at a
+fixed place, such as `/Applications/CuaDriver.app`, takes a `DOT_*` override
+(`DOT_CUA_DRIVER_APP`, `DOT_GH_EXTENSIONS_FILE`, `DOT_PACKAGES_DIR`) so that a
+test can point it at a temporary directory.
