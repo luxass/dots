@@ -30,8 +30,9 @@
     "npm:@luxass/pi-resources",
     "npm:@luxass/pi-cost-explorer",
     "npm:@plannotator/pi-extension",
-    "git:github.com/dmmulroy/pi-claude-cli",
     "npm:@luxass/pi-subagents",
+    "npm:@luxass/pi-schedule",
+    "git:github.com/dmmulroy/pi-claude-cli",
     "git:github.com/dmmulroy/rex-sdk"
   ]
 }
