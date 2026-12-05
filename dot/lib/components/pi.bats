@@ -18,6 +18,9 @@ setup() {
   source "$DOT_TEST_ROOT/lib/components/pnpm.sh"
   # shellcheck source=pi.sh
   source "$DOT_TEST_ROOT/lib/components/pi.sh"
+  # On a devbox with an egress firewall, platform.sh defines its own sfw wrapper,
+  # which replaces the stub below and runs the real sfw. Put the stub back.
+  sfw() { stub_sfw "$@"; }
 
   stamp="$PI_PACKAGE_DIR/node_modules/.dot-install-fingerprint"
   mpl_build="$PI_PACKAGE_DIR/agent/extensions/mpl/node_modules/mpl/dist/browser/index.js"
@@ -42,7 +45,8 @@ teardown() {
 node() { printf '%s\n' "${test_node_version:-v24.18.0}"; }
 pnpm() { printf '%s\n' "${test_pnpm_version:-12.3.4}"; }
 
-sfw() {
+# stub_sfw: the sfw stub; setup makes sfw call it.
+stub_sfw() {
   [[ "$*" == 'pnpm install' && "$PWD" == "$PI_PACKAGE_DIR" && "$NPM_CONFIG_IGNORE_SCRIPTS" == false ]] || return 1
   printf '%s\n' "$PNPM_CONFIG_MINIMUM_RELEASE_AGE_EXCLUDE" | jq -e '
     length == 8 and
