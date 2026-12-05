@@ -32,6 +32,7 @@
     "npm:@plannotator/pi-extension",
     "npm:@luxass/pi-subagents",
     "npm:@luxass/pi-schedule",
+    "npm:@luxass/pi-session-search",
     "git:github.com/dmmulroy/pi-claude-cli",
     "git:github.com/dmmulroy/rex-sdk"
   ]
