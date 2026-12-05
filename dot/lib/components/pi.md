@@ -122,6 +122,13 @@ The package README lists the keys and the query syntax.
 Pi updates it in the background shortly after it starts and when you open /find-all.
 The index is safe to delete. Pi rebuilds it.
 
+## Mention skills anywhere in a prompt
+
+The [@luxass/pi-personal package](https://www.npmjs.com/package/@luxass/pi-personal)
+lets you write `/skill:name` anywhere in a prompt, not only at the start.
+Type `/` in the middle of a prompt to get skill suggestions. Pi loads each mentioned skill once.
+Run `dot init --only stow,pi` to remove the old extension link and `pi update --extensions` to get the new package version. Then restart Pi.
+
 ## Open the repository in the browser
 
 /gitbrowse opens the current repository on its forge, such as GitHub or GitLab.
