@@ -147,18 +147,6 @@ importers:
         specifier: ^5.9.2
         version: 5.9.3
 
-  agent/extensions/session-search:
-    devDependencies:
-      '@earendil-works/pi-tui':
-        specifier: 1.7.0
-        version: 1.7.0
-      '@types/node':
-        specifier: ^24.5.2
-        version: 24.13.3
-      typescript:
-        specifier: ^5.9.2
-        version: 5.9.3
-
 packages:
 
   '@anthropic-ai/sdk@0.129.0':

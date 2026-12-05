@@ -89,7 +89,7 @@ Dot doctor shows differences and planned additions and removals.
 
 Dot lint checks the Pi extensions. Standalone extensions (a single file with
 tests) run with Node's test runner. Packaged extensions (a folder with its own
-package.json, such as mpl, session-search, and git-browse) run their workspace `check`
+package.json, such as mpl and git-browse) run their workspace `check`
 script: type checks and tests.
 
 Packaged checks need their dependencies, so run `dot init --only pi` first.
@@ -109,18 +109,18 @@ Dot doctor checks that the mpl library is built.
 
 ## Search sessions
 
-The [session-search extension](../../../stow/pi/.pi/agent/extensions/session-search/README.md)
+The [@luxass/pi-session-search package](https://www.npmjs.com/package/@luxass/pi-session-search)
 adds two commands. /find searches the current session, including every branch.
 /find-all searches every Pi session on this machine.
+Run `dot init --only stow,pi` to remove the old extension links and install the package. Then restart Pi.
 
 Type to filter the results. Every word must appear. Press Enter to open a match.
 Pi asks before it switches to another branch or session.
-The extension README lists the keys and the query syntax.
+The package README lists the keys and the query syntax.
 
 /find-all uses an index in ~/.pi/agent/cache/session-search/, outside the repository.
-Pi updates the index in the background shortly after it starts, and again on each /find-all.
-The index is safe to delete. It rebuilds.
-An old ~/.pi/agent/cache/session-finder/ folder is no longer used. You can delete it.
+Pi updates it in the background shortly after it starts and when you open /find-all.
+The index is safe to delete. Pi rebuilds it.
 
 ## Open the repository in the browser
 
