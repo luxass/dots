@@ -3,6 +3,19 @@
 # rex, curl, the installer, and systemctl.
 # shellcheck disable=SC2329 # Rex functions call the command stubs
 
+# setup_file: the system commands without rex, once per file. The Linux tests put
+# their stubs first and these after, so an installed rex on the test machine (such
+# as Superlogical's /usr/bin/rex on a devbox) can't answer in place of a stub.
+setup_file() {
+  REX_SYSTEM_BIN="$BATS_FILE_TMPDIR/system-bin"
+  mkdir -p "$REX_SYSTEM_BIN"
+  ln -s /usr/bin/* "$REX_SYSTEM_BIN"
+  # /bin is often a link to /usr/bin, so its names are already there.
+  ln -s /bin/* "$REX_SYSTEM_BIN" 2>/dev/null || true
+  rm -f "$REX_SYSTEM_BIN/rex"
+  export REX_SYSTEM_BIN
+}
+
 setup() {
   load "../../tests/test-helpers"
   load_dot_for_test
@@ -99,7 +112,7 @@ use_linux_rex_stubs() {
   export TMPDIR="$DOT_TEST_TMP/tmp"
   mkdir -p "$REX_TEST_BIN" "$TMPDIR"
   : >"$REX_TEST_LOG"
-  PATH="$REX_TEST_BIN:/usr/bin:/bin"
+  PATH="$REX_TEST_BIN:$REX_SYSTEM_BIN"
   unset REX_BIN_DIR XDG_RUNTIME_DIR
   dpkg-query() { return 1; }
   systemctl() { return 1; }

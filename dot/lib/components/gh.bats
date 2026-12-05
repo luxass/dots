@@ -10,6 +10,9 @@ setup() {
   EXTENSION_LIST="$DOT_TEST_TMP/extensions.txt"
   export DOT_GH_EXTENSIONS_FILE="$EXTENSION_LIST"
   load_dot_for_test
+  # On a devbox with an egress firewall, platform.sh defines its own sfw wrapper when dot
+  # loads, which replaces the stub below and runs the real sfw. Put the stub back.
+  sfw() { stub_sfw "$@"; }
   COMMAND_LOG="$DOT_TEST_TMP/commands"
   : >"$COMMAND_LOG"
   # Sorted and without duplicates: acme/gh-alpha, acme/gh-beta, zed/gh-gamma.
@@ -53,9 +56,10 @@ gh() {
   esac
 }
 
-# sfw: log the call and fail the one named in failing_sfw_call. It never calls the stub gh,
+# stub_sfw: log the call and fail the one named in failing_sfw_call. It never calls the stub gh,
 # so an install or upgrade in the log without the sfw prefix did not go through Socket Firewall.
-sfw() {
+# setup makes sfw call it.
+stub_sfw() {
   printf 'sfw %s\n' "$*" >>"$COMMAND_LOG"
   [[ "$sfw_reads_stdin" != true ]] || cat >/dev/null
   [[ "$*" != "$failing_sfw_call" ]] || return 1
