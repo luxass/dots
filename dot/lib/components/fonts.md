@@ -8,14 +8,19 @@ If the source folder does not exist, dot offers to clone [luxass/fonts](https://
 The repository is private. Your GitHub SSH key needs access to it.
 Dot only installs the four prebuilt Relay Mono faces from `dist/`. It does not build fonts.
 If any of the four faces is missing, restore the prebuilt files in the local checkout and rerun the install.
-Dot does not pull changes into an existing source folder. Pull updates yourself before you run the install again.
 
 ```fish
 dot init --only fonts
+dot update --only fonts
 dot doctor --only fonts
 ```
 
-Dot copies missing files to `~/Library/Fonts/` and leaves existing files alone.
+`dot update` runs `git pull --ff-only` in the checkout first. If the checkout has local changes or the pull fails, dot prints a warning and installs the files that are already there.
+
+Dot copies missing files to `~/Library/Fonts/`.
+If an installed Relay Mono face is different from the face in `dist/`, dot moves the old file to its backup folder and installs the new one. You do not need to remove the old faces in Font Book. Relaunch Rex and other apps that use Relay Mono to load the new faces.
+Dot never replaces other fonts that already exist in `~/Library/Fonts/`.
+`dot doctor` reports a Relay Mono face that is different from `dist/` as outdated.
 If there is no checkout and you have not supplied local fonts, dot skips the install.
 After you install Relay Mono, run `dot update --only rex` to apply the [Rex preferences](../../../stow/rex/.config/rex/macos-defaults.conf).
 Relaunch Rex after changing its font preference.

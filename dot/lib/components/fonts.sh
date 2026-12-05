@@ -21,17 +21,52 @@ fonts_check_relay_mono_dist() {
   done
 }
 
-# Install one font from a complete copy without overwriting an existing file.
+# Install one font from a complete copy. Without REPLACE=true, an existing file stays.
+# With it, a different file is backed up and replaced, so dot can update the fonts it owns.
 fonts_install_file() {
-  local source="$1" destination="$2" temporary status=0
+  local source="$1" destination="$2" replace="${3:-false}" temporary status=0
 
-  [[ ! -e "$destination" && ! -L "$destination" ]] || return 0
-  temporary="$(mktemp "$DOT_FONTS_INSTALL_DIR/.dot-font.XXXXXX")" || return 1
-  if ! install -m 0644 "$source" "$temporary" || ! ln -n "$temporary" "$destination"; then
-    status=1
+  if [[ -e "$destination" || -L "$destination" ]]; then
+    [[ "$replace" == true ]] || return 0
+    [[ -f "$destination" && ! -L "$destination" ]] || return 0
+    ! cmp -s "$source" "$destination" || return 0
   fi
+  temporary="$(mktemp "$DOT_FONTS_INSTALL_DIR/.dot-font.XXXXXX")" || return 1
+  if ! install -m 0644 "$source" "$temporary"; then
+    rm -f "$temporary"
+    return 1
+  fi
+  if [[ -e "$destination" ]]; then
+    if ! backup_path "$destination" || ! mv -f "$temporary" "$destination"; then
+      rm -f "$temporary"
+      return 1
+    fi
+    print_success "Updated font ${destination##*/}"
+    DOT_FONTS_REPLACED=true
+    return 0
+  fi
+  ln -n "$temporary" "$destination" || status=1
   rm -f "$temporary" || return 1
   return "$status"
+}
+
+# Pull the font repository before an update. Local changes or a failed pull leave the
+# checkout as it is, and the install continues with the files already there.
+fonts_pull_source() {
+  local changes
+
+  [[ -e "$DOT_FONTS_SOURCE_DIR/.git" ]] || return 0
+  if ! changes="$(git -C "$DOT_FONTS_SOURCE_DIR" status --porcelain)"; then
+    print_warning "Could not read the font repository in $(pretty_path "$DOT_FONTS_SOURCE_DIR"). Installing its current files."
+    return 0
+  fi
+  if [[ -n "$changes" ]]; then
+    print_warning "The font repository in $(pretty_path "$DOT_FONTS_SOURCE_DIR") has local changes. Skipping git pull."
+    return 0
+  fi
+  if ! git -C "$DOT_FONTS_SOURCE_DIR" pull --ff-only --quiet; then
+    print_warning "Could not pull the font repository. Installing its current files."
+  fi
 }
 
 component_fonts_install() {
@@ -47,19 +82,40 @@ component_fonts_install() {
 
   fonts_check_relay_mono_dist || return 1
 
-  for source in "${DOT_RELAY_MONO_FACES[@]}" "$DOT_FONTS_SOURCE_DIR"/*.otf "$DOT_FONTS_SOURCE_DIR"/*.ttf; do
-    [[ -f "$source" && -s "$source" && ! -L "$source" ]] || continue
-    mkdir -p "$DOT_FONTS_INSTALL_DIR" || return 1
-    if ! fonts_install_file "$source" "$DOT_FONTS_INSTALL_DIR/${source##*/}"; then
-      print_error "Could not install font ${source##*/}"
-      return 1
-    fi
+  DOT_FONTS_REPLACED=false
+  # Dot owns the Relay Mono faces and replaces them when the checkout changes.
+  # It never replaces other installed fonts.
+  for source in "${DOT_RELAY_MONO_FACES[@]}"; do
+    fonts_install_source "$source" true || return 1
   done
+  for source in "$DOT_FONTS_SOURCE_DIR"/*.otf "$DOT_FONTS_SOURCE_DIR"/*.ttf; do
+    fonts_install_source "$source" false || return 1
+  done
+  if [[ "$DOT_FONTS_REPLACED" == true ]]; then
+    print_info "Relaunch Rex and other apps that use Relay Mono to load the updated fonts."
+  fi
   component_fonts_check
 }
 
+# Install one regular, non-empty font file from the source folder.
+fonts_install_source() {
+  local source="$1" replace="$2"
+
+  [[ -f "$source" && -s "$source" && ! -L "$source" ]] || return 0
+  mkdir -p "$DOT_FONTS_INSTALL_DIR" || return 1
+  if ! fonts_install_file "$source" "$DOT_FONTS_INSTALL_DIR/${source##*/}" "$replace"; then
+    print_error "Could not install font ${source##*/}"
+    return 1
+  fi
+}
+
+component_fonts_update() {
+  fonts_pull_source
+  component_fonts_install
+}
+
 component_fonts_check() {
-  local source destination found=false missing=false
+  local source destination found=false incomplete=false
 
   fonts_check_relay_mono_dist || return 1
 
@@ -69,10 +125,13 @@ component_fonts_check() {
     destination="$DOT_FONTS_INSTALL_DIR/${source##*/}"
     if [[ ! -f "$destination" || ! -s "$destination" ]]; then
       print_warning "Missing font ${source##*/}. Run dot init --only fonts."
-      missing=true
+      incomplete=true
+    elif [[ "$source" == "$DOT_FONTS_SOURCE_DIR/dist/"* ]] && ! cmp -s "$source" "$destination"; then
+      print_warning "Outdated font ${source##*/}. Run dot update --only fonts."
+      incomplete=true
     fi
   done
-  [[ "$missing" == false ]] || return 1
+  [[ "$incomplete" == false ]] || return 1
   if [[ "$found" == false ]]; then
     print_info "No local font files in $(pretty_path "$DOT_FONTS_SOURCE_DIR")"
   else
