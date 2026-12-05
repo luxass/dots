@@ -37,7 +37,8 @@ Launch Rex once to install its bundled CLI, then run dot update --only rex.
 [init.lua](../../../stow/rex/.config/rex/init.lua) loads the shortcut and theme modules.
 [macos-defaults.conf](../../../stow/rex/.config/rex/macos-defaults.conf) defines app preferences.
 The theme pair uses Catppuccin Macchiato and Latte and follows macOS appearance.
-Rex uses Monaspace Krypton at size 14 without ligatures.
+Rex uses Relay Mono at size 14 without ligatures.
+On a new Mac, [install the prebuilt Relay Mono faces](fonts.md) before applying the Rex preferences.
 
 Dot stow only links the files. The rex step in dot init and dot update checks init.lua,
 reloads it if Rex is running, and writes app preferences.
