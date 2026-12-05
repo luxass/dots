@@ -83,3 +83,25 @@ teardown() {
   [[ "$entries" != *"Ignoring"* ]] || false
   [ "$(cut -f 1 <<<"$entries" | sort -u)" = apt ]
 }
+
+@test "the devbox sfw wrapper keeps an sfw function that already exists" {
+  # shellcheck disable=SC2329 # sourcing platform.sh calls these stubs.
+  uname() { printf 'Linux\n'; }
+  # shellcheck disable=SC2329
+  id() {
+    case "$1" in
+      -un) printf 'dev\n' ;;
+      -nG) printf 'dev egress-direct\n' ;;
+    esac
+  }
+  unset -f sfw
+  # shellcheck source=platform.sh
+  source "$DOT_TEST_ROOT/lib/platform.sh"
+  declare -F sfw >/dev/null
+  [[ "$(declare -f sfw)" == *"sg egress-direct"* ]] || false
+
+  sfw() { printf 'stub %s\n' "$*"; }
+  # shellcheck source=platform.sh
+  source "$DOT_TEST_ROOT/lib/platform.sh"
+  [ "$(sfw pnpm install)" = "stub pnpm install" ]
+}

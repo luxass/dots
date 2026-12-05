@@ -99,7 +99,14 @@ use_linux_rex_stubs() {
   export TMPDIR="$DOT_TEST_TMP/tmp"
   mkdir -p "$REX_TEST_BIN" "$TMPDIR"
   : >"$REX_TEST_LOG"
-  PATH="$REX_TEST_BIN:/usr/bin:/bin"
+  # The system tools without a rex, so a Rex installed on the test machine stays out of reach.
+  # It lives in the bats file directory: teardown deletes DOT_TEST_TMP while PATH still names it.
+  REX_TEST_SYSTEM_BIN="$BATS_FILE_TMPDIR/system-bin"
+  mkdir -p "$REX_TEST_SYSTEM_BIN"
+  # On merged /usr systems /bin repeats /usr/bin, so ln reports the duplicates; skip them.
+  ln -s /usr/bin/* /bin/* "$REX_TEST_SYSTEM_BIN" 2>/dev/null || true
+  rm -f "$REX_TEST_SYSTEM_BIN/rex"
+  PATH="$REX_TEST_BIN:$REX_TEST_SYSTEM_BIN"
   unset REX_BIN_DIR XDG_RUNTIME_DIR
   dpkg-query() { return 1; }
   systemctl() { return 1; }
