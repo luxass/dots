@@ -23,6 +23,7 @@ DOT_COMPONENT_ORDER=(
   cua            # Cua Driver (macOS)
   browse         # browse: agent access to Chrome (macOS)
   macos_defaults # macOS settings from macos/defaults.conf (macOS)
+  fonts          # local font files (macOS)
   rex            # Rex (missing installs only) and its configuration
 )
 readonly DOT_COMPONENT_ORDER
