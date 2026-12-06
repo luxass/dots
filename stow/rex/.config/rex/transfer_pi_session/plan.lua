@@ -7,7 +7,7 @@ local shell = require("shell")
 
 local M = {}
 
-M.PLAN_VERSION = 1
+M.PLAN_VERSION = 2
 
 local FOREGROUND_CHECK_ATTEMPTS = 6
 local FOREGROUND_CHECK_INTERVAL_SECONDS = 0.5
@@ -130,8 +130,10 @@ function M.build_plan(ports, env, input)
 
 	local problems, warnings = {}, {}
 
-	local source_version = ports.agent.installed_version(ports.transport, source)
-	local target_version = ports.agent.installed_version(ports.transport, target)
+	local source_pi = ports.agent.probe_pi_installation(ports.transport, source)
+	local target_pi = ports.agent.probe_pi_installation(ports.transport, target)
+	local source_version = source_pi and source_pi.version
+	local target_version = target_pi and target_pi.version
 	if not target_version then
 		table.insert(problems, "pi is not installed on " .. target.label)
 	elseif source_version then
@@ -166,6 +168,7 @@ function M.build_plan(ports, env, input)
 		target_common_dir = workspace.common_dir
 			and path_map.map_path_to_target(workspace.common_dir, source.home, target.home),
 		target_transcript = target.home .. "/.local/state/pi-transfer/transcripts/" .. transfer_id .. ".jsonl",
+		target_pi_path = target_pi and target_pi.path,
 		ref = "refs/pi-transfer/" .. transfer_id,
 		session_label = ports.rex.session_label(session.rex_session_id) or basename(workspace.root),
 		keep_source = input.keep_source == true,
