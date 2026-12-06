@@ -99,25 +99,35 @@ function M.is_running(records)
 	return pi_record(records) ~= nil
 end
 
----pi's version on a host, such as "1.6.0", or nil when pi isn't installed there.
+---Finds pi using dot's PATH order, even when SSH skips shell setup.
 ---@param transport table  ssh_transport
 ---@param host TransferHost
----@return string?
-function M.installed_version(transport, host)
-	-- ssh runs a non-login shell, so also look where the installer puts pi.
+---@return { path: string, version: string }? installation
+function M.probe_pi_installation(transport, host)
 	local result = transport.run_script(
 		host,
 		shell.script({}, {}, [[
-PATH="$HOME/.local/bin:$PATH"
-command -v pi >/dev/null 2>&1 || exit 3
-pi --version
+PATH="${PNPM_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/pnpm}/bin:$HOME/.local/bin:${PATH:-/usr/bin:/bin}"
+pi_path=$(command -v pi) || exit 3
+case "$pi_path" in
+  /*) ;;
+  *) pi_path="$PWD/$pi_path" ;;
+esac
+[ -f "$pi_path" ] && [ -x "$pi_path" ] || exit 3
+version=$("$pi_path" --version)
+printf 'path=%s\nversion=%s\n' "$pi_path" "$version"
 ]]),
 		{ timeout = 30 }
 	)
 	if not result.ok then
 		return nil
 	end
-	return shell.trim(result.stdout):match("(%d+%.%d+%.%d+)")
+	local info = shell.parse_key_values(result.stdout)
+	local version = info.version and info.version:match("^(%d+%.%d+%.%d+)")
+	if not info.path or info.path:sub(1, 1) ~= "/" or not version then
+		return nil
+	end
+	return { path = info.path, version = version }
 end
 
 ---Compares two "a.b.c" versions. Returns -1, 0 or 1.
@@ -140,11 +150,12 @@ end
 
 ---The command that resumes a copied transcript in the directory it is started in.
 ---`--fork` re-homes the session there, because the source's cwd doesn't exist on the target.
+---@param pi_path string  the executable checked on the target
 ---@param transcript_path string  the copy on the target
 ---@param note string
 ---@return string[] argv
-function M.resume_command(transcript_path, note)
-	return { "env", M.TRANSFER_NOTE_ENV .. "=" .. note, "pi", "--fork", transcript_path }
+function M.resume_command(pi_path, transcript_path, note)
+	return { "env", M.TRANSFER_NOTE_ENV .. "=" .. note, pi_path, "--fork", transcript_path }
 end
 
 return M

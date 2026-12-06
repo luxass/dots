@@ -1,5 +1,5 @@
--- Unit tests for the pure parts of transfer_pi_session. They use fake ports and an
--- in-memory file system, so nothing is transferred and no host is contacted.
+-- Local tests for transfer_pi_session. They use fake ports, temporary Pi executables,
+-- and an in-memory journal, so nothing is transferred and no host is contacted.
 --
 --   rex do ~/.config/rex/transfer_pi_session/tests/run.lua
 --
@@ -105,6 +105,62 @@ test("pi is at rest when idle, done or error, and not while working or blocked",
 	equal(pi_agent.is_at_rest({ { effective_app = "pi", state = "blocked" } }), false)
 	equal(pi_agent.is_at_rest({ { effective_app = "cargo", state = "idle" } }), false)
 	equal(pi_agent.is_at_rest(nil), false)
+end)
+
+local function probe_test_pi(path_order, pnpm_home, xdg_data_home)
+	return pi_agent.probe_pi_installation({
+		run_script = function(_, probe)
+			local fixture = shell.script({
+				PROBE = probe,
+				PATH_ORDER = path_order,
+				PNPM_SUBDIR = pnpm_home,
+				XDG_SUBDIR = xdg_data_home,
+			}, { "PROBE", "PATH_ORDER", "PNPM_SUBDIR", "XDG_SUBDIR" }, [[
+fixture=$(mktemp -d)
+trap 'rm -rf "$fixture"' EXIT
+HOME="$fixture/test home"
+export HOME
+unset PNPM_HOME XDG_DATA_HOME
+if [ -n "$PNPM_SUBDIR" ]; then export PNPM_HOME="$HOME/$PNPM_SUBDIR"; fi
+if [ -n "$XDG_SUBDIR" ]; then export XDG_DATA_HOME="$HOME/$XDG_SUBDIR"; fi
+make_pi() {
+  mkdir -p "$1"
+  printf '#!/bin/sh\nprintf "%%s\\n" "%s"\n' "$2" > "$1/pi"
+  chmod +x "$1/pi"
+}
+make_pi "$HOME/.local/bin" 1.7.0
+make_pi "$HOME/.local/share/pnpm/bin" 1.8.0
+make_pi "$HOME/custom data/pnpm/bin" 1.9.0
+make_pi "$HOME/custom pnpm/bin" 1.10.0
+case "$PATH_ORDER" in
+  standalone) rm -rf "$HOME/.local/share/pnpm" ;;
+  path) mv "$HOME/.local/bin/pi" "$fixture/pi"; rm -rf "$HOME/.local/share/pnpm" ;;
+esac
+printf '%s' "$PROBE" | PATH="$HOME/.local/bin:$fixture:/usr/bin:/bin" /bin/sh -s
+]])
+			return assert(rex.exec({ "/bin/sh", "-s" }, { stdin = fixture }))
+		end,
+	}, { is_local = true })
+end
+
+test("pi probe prefers pnpm even when the standalone install is first on PATH", function()
+	local installation = assert(probe_test_pi("both", "", ""))
+	equal(installation.version, "1.8.0")
+	equal(installation.path:match("/test home/.*$"), "/test home/.local/share/pnpm/bin/pi")
+end)
+
+test("pi probe uses PNPM_HOME, then XDG_DATA_HOME for the managed bin", function()
+	equal(assert(probe_test_pi("both", "custom pnpm", "custom data")).version, "1.10.0")
+	equal(assert(probe_test_pi("both", "", "custom data")).version, "1.9.0")
+end)
+
+test("pi probe falls back to the standalone install, then PATH", function()
+	local standalone = assert(probe_test_pi("standalone", "", ""))
+	equal(standalone.version, "1.7.0")
+	equal(standalone.path:match("/test home/.*$"), "/test home/.local/bin/pi")
+	local on_path = assert(probe_test_pi("path", "", ""))
+	equal(on_path.version, "1.7.0")
+	equal(on_path.path:match("/test home/.*$"), nil)
 end)
 
 test("pi versions compare numerically", function()
@@ -281,8 +337,8 @@ local function fake_ports()
 		read_session_header = function()
 			return { id = "01a208e2-ab8b", cwd = "/Users/me/src/app/pkg", version = 3 }
 		end,
-		installed_version = function()
-			return "1.6.0"
+		probe_pi_installation = function(_, host)
+			return { path = host.home .. "/.local/share/pnpm/bin/pi", version = "1.6.0" }
 		end,
 		compare_versions = pi_agent.compare_versions,
 		is_at_rest = pi_agent.is_at_rest,
@@ -290,9 +346,7 @@ local function fake_ports()
 		transcript_size = function()
 			return ports.transcript_bytes
 		end,
-		resume_command = function(path)
-			return { "pi", "--fork", path }
-		end,
+		resume_command = pi_agent.resume_command,
 	}
 	ports.transcript_bytes = 100
 	ports.source_status = { { effective_app = "pi", state = "idle" } }
@@ -315,7 +369,8 @@ local function fake_ports()
 		block_exists = function()
 			return true
 		end,
-		run_in_new_window = function()
+		run_in_new_window = function(_, spec)
+			ports.launch_command = spec.command
 			table.insert(ports.calls, "run_in_new_window")
 			return { session_id = "session:t", window_id = "window:t", block_id = "block:t" }
 		end,
@@ -442,8 +497,8 @@ end)
 
 test("plan reports every problem at once: old pi and a dirty target", function()
 	local ports = fake_ports()
-	ports.agent.installed_version = function(_, host)
-		return host.is_local and "1.6.0" or "1.5.0"
+	ports.agent.probe_pi_installation = function(_, host)
+		return { path = "/bin/pi", version = host.is_local and "1.6.0" or "1.5.0" }
 	end
 	ports.target_problems = { "box:/home/dev/src/app has uncommitted changes" }
 	raises(function()
@@ -453,8 +508,8 @@ end)
 
 test("plan warns, without failing, when the target's pi is newer", function()
 	local ports = fake_ports()
-	ports.agent.installed_version = function(_, host)
-		return host.is_local and "1.6.0" or "1.7.0"
+	ports.agent.probe_pi_installation = function(_, host)
+		return { path = "/bin/pi", version = host.is_local and "1.6.0" or "1.7.0" }
 	end
 	local plan = plan_module.build_plan(ports, fake_env(), PLAN_INPUT)
 	equal(#plan.warnings, 1)
@@ -477,6 +532,29 @@ test("a healthy transfer ships, restores, starts pi, closes the source, cleans u
 	equal(ok, true, tostring(err))
 	equal(table.concat(ports.calls, ","), "ship,put_file,restore,run_in_new_window,close_block,cleanup")
 	equal(journal.outputs.handover.closed, true)
+end)
+
+test("transfer launches the same Pi executable that passed preflight", function()
+	local ports = fake_ports()
+	local target_pi = assert(probe_test_pi("both", "", ""))
+	ports.agent.probe_pi_installation = function(_, host)
+		return host.is_local and { path = "/source/pi", version = "1.8.0" } or target_pi
+	end
+	local ok, _, err, journal = run_transfer(ports)
+	equal(ok, true, tostring(err))
+	equal(journal.plan.target_pi_path, target_pi.path)
+	equal(ports.launch_command[3], target_pi.path)
+	equal(ports.launch_command[4], "--fork")
+	equal(ports.launch_command[5], journal.plan.target_transcript)
+end)
+
+test("an older plan cannot launch an unchecked Pi executable", function()
+	local ports = fake_ports()
+	local ok, failed_step, err = run_transfer(ports, { target_pi_path = false })
+	equal(ok, false)
+	equal(failed_step, "start_agent")
+	equal(err:find("fresh=true", 1, true) ~= nil, true)
+	equal(ports.launch_command, nil)
 end)
 
 test("the source stays open when it changed after it was captured", function()

@@ -157,6 +157,9 @@ find "$dir" -name '*.jsonl' -mtime "+$DAYS" -delete 2>/dev/null || true
 			return agent_tab_is_alive(plan, out.start_agent)
 		end,
 		run = function(plan, out)
+			if not plan.target_pi_path then
+				fail("this transfer was planned without a target pi path; run it again with fresh=true")
+			end
 			-- A tab from an earlier attempt whose pi exited: replace it.
 			local earlier = out.start_agent
 			if earlier and rex_port.block_exists(plan.target, earlier.session_id, earlier.block_id) then
@@ -166,7 +169,7 @@ find "$dir" -name '*.jsonl' -mtime "+$DAYS" -delete 2>/dev/null || true
 				session_label = plan.session_label,
 				window_label = agent.AGENT_NAME,
 				cwd = plan.target_cwd,
-				command = agent.resume_command(plan.target_transcript, plan.note),
+				command = agent.resume_command(plan.target_pi_path, plan.target_transcript, plan.note),
 			})
 		end,
 	})

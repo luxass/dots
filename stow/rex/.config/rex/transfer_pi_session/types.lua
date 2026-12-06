@@ -46,6 +46,7 @@
 ---@field target_cwd string
 ---@field target_common_dir string?   git: where the target's shared repository would be
 ---@field target_transcript string    where the transcript copy lands on the target
+---@field target_pi_path string?      executable checked on the target; absent in older plans
 ---@field ref string                  git ref naming this transfer's snapshot on both sides
 ---@field session_label string        label for the Rex session on the target
 ---@field keep_source boolean
