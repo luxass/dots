@@ -66,6 +66,10 @@ Agents then load the Rex skill only when asked, for example with /skill:rex.
 In Pi, agents drive Rex through codemode tools instead: the rex namespace (rex_* tools) from
 Dillon Mulroy's [rex-sdk](https://github.com/dmmulroy/rex-sdk) Pi package, declared in Pi's settings.json.
 It speaks Rex API revision 18. If a Rex update drops that revision, the tools fail until rex-sdk catches up.
+Pi installs it from the [luxass/rex-sdk](https://github.com/luxass/rex-sdk) fork for now. Upstream's
+first rex_* call fails under Pi's module loader with "Cannot read properties of undefined (reading
+'RexToolRuntime')"; the fork's main adds one commit that imports the SDK half once. When upstream main
+has that fix, point settings.shared.json back at git:github.com/dmmulroy/rex-sdk.
 Rex reports the edited stub as outdated, so doctor asks Rex about a copy without
 that line in a temporary HOME. After rex skill setup rewrites the stub, the step adds
 the line again.
