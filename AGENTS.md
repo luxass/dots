@@ -134,8 +134,8 @@ Read the relevant feature reference before changing its behavior. These constrai
   Stow never links; dot merges it in and installs or removes packages (only ones it installed).
   `~/.pi/agent/mcp.json` works the same way with `mcp.shared.json`; `macosMcpServers` are macOS only.
   Pi extension dependencies install in `stow/pi/.pi` (Pi resolves imports from the real path),
-  through `dot init --only pi`. That one install allows npm scripts so Git dependencies such as mpl
-  can build; `pnpm-workspace.yaml`'s `allowBuilds` names every package that may run one.
+  through `dot init --only pi`. Keep npm scripts disabled. The workspace's
+  `pnpm-workspace.yaml` lists the dependencies that pnpm may build in `allowBuilds`.
   Never include credentials or local development package paths. Re-add local packages with `pi install`.
 - Rex: install only when missing, from the Bleeding Edge appcast, after signature, team ID,
   bundle ID, and notarization checks. Never replace, launch, or restart an existing app.

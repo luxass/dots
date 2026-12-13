@@ -112,11 +112,6 @@ pi_dependencies_present() (
   done <<<"$paths"
 )
 
-# A plain pnpm install can leave mpl without dist/ (see pi_install_dependencies).
-pi_mpl_built() {
-  [[ -f "$PI_PACKAGE_DIR/agent/extensions/mpl/node_modules/mpl/dist/browser/index.js" ]]
-}
-
 pi_install_dependencies() {
   local stamp="$PI_PACKAGE_DIR/node_modules/.dot-install-fingerprint" fingerprint
   [[ -f "$PI_PACKAGE_DIR/package.json" ]] || return 0
@@ -128,7 +123,7 @@ pi_install_dependencies() {
   fi
 
   if [[ -f "$stamp" ]] && fingerprint="$(pi_dependency_fingerprint)" \
-    && [[ "$fingerprint" == "$(<"$stamp")" ]] && pi_dependencies_present && pi_mpl_built; then
+    && [[ "$fingerprint" == "$(<"$stamp")" ]] && pi_dependencies_present; then
     print_success "Pi extension dependencies are current"
     return 0
   fi
@@ -136,13 +131,10 @@ pi_install_dependencies() {
   # A failed install can change node_modules. Do not keep its previous stamp.
   rm -f "$stamp" || return 1
 
-  # pnpm uses npm to run mpl's prepare script. Override npm's ignore-scripts
-  # for this install only. The workspace's allowBuilds list still applies.
-  NPM_CONFIG_IGNORE_SCRIPTS=false \
-    PNPM_CONFIG_MINIMUM_RELEASE_AGE_EXCLUDE="$PI_MINIMUM_RELEASE_AGE_EXCLUDE" \
+  PNPM_CONFIG_MINIMUM_RELEASE_AGE_EXCLUDE="$PI_MINIMUM_RELEASE_AGE_EXCLUDE" \
     pnpm_install_deps "$PI_PACKAGE_DIR" "Pi extension" || return 1
-  if ! pi_dependencies_present || ! pi_mpl_built; then
-    print_error "Pi extension dependencies are missing or mpl is not built after install"
+  if ! pi_dependencies_present; then
+    print_error "Pi extension dependencies are missing after install"
     return 1
   fi
 
@@ -176,23 +168,12 @@ pi_update_extensions() {
 }
 
 pi_check() {
-  local failed=0
-
-  if [[ -f "$PI_PACKAGE_DIR/package.json" ]]; then
-    if pi_dependencies_present; then
-      print_success "Pi extension dependencies"
-    else
-      print_error "Pi extension dependencies are missing; run 'dot init --only pi'"
-      failed=1
-    fi
-    if pi_mpl_built; then
-      print_success "mpl chart library is built"
-    else
-      print_error "mpl build output is missing; run 'dot init --only pi', not a plain pnpm install"
-      failed=1
-    fi
+  [[ -f "$PI_PACKAGE_DIR/package.json" ]] || return 0
+  if ! pi_dependencies_present; then
+    print_error "Pi extension dependencies are missing; run 'dot init --only pi'"
+    return 1
   fi
-  return "$failed"
+  print_success "Pi extension dependencies"
 }
 
 component_pi_install() {

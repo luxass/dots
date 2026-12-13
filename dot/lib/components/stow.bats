@@ -128,6 +128,25 @@ setup_stow_fixture() {
   same_path "$HOME/.config/starship.toml" "$STOW_FIXTURE/stow/starship/.config/starship.toml"
 }
 
+@test "dot stow removes nested links left by a deleted Pi extension" {
+  setup_stow_fixture
+  local extension=".pi/agent/extensions/old"
+  local source="$STOW_FIXTURE/stow/pi/$extension" target="$HOME/$extension"
+  mkdir -p "$source/styles"
+  printf 'other\n' >"$source/../other.ts"
+  printf 'theme\n' >"$source/styles/theme"
+  printf 'entry\n' >"$source/index.ts"
+  /bin/bash "$STOW_FIXTURE/dot/bin/dot" stow
+  same_path "$target/styles/theme" "$source/styles/theme"
+
+  rm -r "$source"
+  ln -s "$DOT_TEST_TMP/missing" "$target/styles/local"
+  /bin/bash "$STOW_FIXTURE/dot/bin/dot" stow
+  [ ! -L "$target/index.ts" ]
+  [ ! -L "$target/styles/theme" ]
+  [ -L "$target/styles/local" ]
+}
+
 @test "stow_broken_links reports only broken links into the repository" {
   local conf_dir="$HOME/.config/fish/conf.d"
   mkdir -p "$HOME/.local/bin" "$HOME/.agents" "$conf_dir"

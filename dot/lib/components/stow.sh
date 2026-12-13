@@ -165,6 +165,10 @@ stow_link_directories() {
       target="$(stow_target "$source")"
       printf '%s\n' "${target%/*}"
     done < <(stow_sources)
+    # A removed Pi extension can leave links in subfolders like styles/ and test/.
+    if [[ -d "$HOME/.pi/agent/extensions" ]]; then
+      find "$HOME/.pi/agent/extensions" -maxdepth 1 -type d ! -name node_modules
+    fi
     printf '%s\n' "$HOME/.local/bin" "$HOME/.agents" "$HOME/.claude" "${SKILLS_STATE_LOCK%/*}"
   } | sort -u
 }

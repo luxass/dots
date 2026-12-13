@@ -28,8 +28,10 @@ Doctor also warns about two problems that GNU Stow's simulate mode does not repo
 - Links into the repository that point at missing files, for example after a
   rename. Doctor names the fix for each link: dot stow, dot link, or
   dot init --only skills. It looks in the directories that hold managed links
-  and one level below them. Dot stow removes dead links into the Stow packages,
-  including those of a removed package or folder, which Stow itself leaves.
+  and one level below them. It also checks each Pi extension folder and its
+  immediate subfolders, even after you remove the extension from the repository.
+  Dot stow removes dead links into the Stow packages, including those that GNU
+  Stow leaves behind when you remove a package or folder.
 
 Stow lists blocking paths and asks before moving them. Without a terminal, it
 stops instead of moving files unless you pass --yes. After approval, Stow moves

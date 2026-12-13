@@ -6,19 +6,19 @@ Shared skills use the [shared collection](skills.md), not duplicate Pi copies.
 
 ## Update Pi
 
-Dot init installs extension dependencies in `stow/pi/.pi` because Pi loads extensions
-from their real path in the repository. To run only that step, use `dot init --only pi`.
-Do not run a plain `pnpm install` there. It can skip the mpl build.
+Run `dot init --only pi` to install shared packages and sync Pi settings and MCP servers.
+Dot installs dependencies for local extensions in `stow/pi/.pi` because Pi loads
+these extensions from their real paths in the repository.
 
 Dot compares the lockfile, workspace configuration, package manifests, and Node.js
 and pnpm versions with the last verified install. The comparison also includes the
 repository's pnpm policy file, if present. Dot skips the install only if these inputs
-match and the required direct dependencies and mpl build output are still present.
+match and all required direct dependencies are still present.
 
 Dot records the last verified install in `stow/pi/.pi/node_modules/.dot-install-fingerprint`.
 Git and Stow ignore that folder. To force the install step, remove that file.
-If the mpl build output is missing, Dot runs the normal install. If pnpm does not
-restore the output, Dot reports the failure and does not record the install.
+If a dependency is still missing after installation, Dot reports the failure and
+does not record the install.
 
 Dot update runs Pi's native self-updater, checks those dependencies, then offers
 extension package updates. The two native updates use a one-command release-age
@@ -89,7 +89,7 @@ Dot doctor shows differences and planned additions and removals.
 
 Dot lint checks the Pi extensions. Standalone extensions (a single file with
 tests) run with Node's test runner. Packaged extensions (a folder with its own
-package.json, such as mpl and git-browse) run their workspace `check`
+package.json, such as git-browse) run their workspace `check`
 script: type checks and tests.
 
 Packaged checks need their dependencies, so run `dot init --only pi` first.
@@ -101,11 +101,18 @@ the policy allows. Dot lint applies the same narrow exception as dot init.
 
 ## Draw charts
 
-The codemode tool mpl_render draws matplotlib-style charts. It is
-[Dillon Mulroy's extension](../../../stow/pi/.pi/agent/extensions/mpl/README.md), copied with credit.
-Charts follow Pi's light or dark theme (Catppuccin Latte or Macchiato).
-Files go to ~/.pi/agent/work/charts/<date>/, outside the repository.
-Dot doctor checks that the mpl library is built.
+The [@luxass/pi-charts package](https://www.npmjs.com/package/@luxass/pi-charts)
+adds the `chart_render` tool to codemode. It draws inline charts and dashboards
+in Pi's current theme. The package includes the renderer.
+
+Run `dot init --only stow,pi` to remove the old extension links and install the package. Then restart Pi.
+
+```js
+image(await tools.chart_render({
+  x: ["Mon", "Tue", "Wed"],
+  marks: [{ type: "bar", y: [3, 5, 2] }],
+}));
+```
 
 ## Search sessions
 

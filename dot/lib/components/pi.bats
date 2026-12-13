@@ -20,12 +20,11 @@ setup() {
   source "$DOT_TEST_ROOT/lib/components/pi.sh"
 
   stamp="$PI_PACKAGE_DIR/node_modules/.dot-install-fingerprint"
-  mpl_build="$PI_PACKAGE_DIR/agent/extensions/mpl/node_modules/mpl/dist/browser/index.js"
+  export NPM_CONFIG_IGNORE_SCRIPTS=true
   browse_extension="$PI_PACKAGE_DIR/agent/extensions/git-browse"
   install_log="$DOT_TEST_TMP/installs"
-  mkdir -p "$PI_PACKAGE_DIR/agent/extensions/mpl" "$browse_extension"
+  mkdir -p "$browse_extension"
   printf '%s\n' '{"devDependencies":{"@earendil-works/pi-coding-agent":"1.7.0"}}' >"$PI_PACKAGE_DIR/package.json"
-  printf '%s\n' '{"dependencies":{"mpl":"1.0.0"}}' >"$PI_PACKAGE_DIR/agent/extensions/mpl/package.json"
   printf '%s\n' '{"devDependencies":{"typescript":"5.9.2"}}' >"$browse_extension/package.json"
   printf 'lockfileVersion: 9\n' >"$PI_PACKAGE_DIR/pnpm-lock.yaml"
   printf 'packages: ["agent/extensions/*"]\n' >"$PI_PACKAGE_DIR/pnpm-workspace.yaml"
@@ -43,7 +42,7 @@ node() { printf '%s\n' "${test_node_version:-v24.18.0}"; }
 pnpm() { printf '%s\n' "${test_pnpm_version:-12.3.4}"; }
 
 sfw() {
-  [[ "$*" == 'pnpm install' && "$PWD" == "$PI_PACKAGE_DIR" && "$NPM_CONFIG_IGNORE_SCRIPTS" == false ]] || return 1
+  [[ "$*" == 'pnpm install' && "$PWD" == "$PI_PACKAGE_DIR" && "$NPM_CONFIG_IGNORE_SCRIPTS" == true ]] || return 1
   printf '%s\n' "$PNPM_CONFIG_MINIMUM_RELEASE_AGE_EXCLUDE" | jq -e '
     length == 8 and
     all(.[]; test("^@earendil-works/pi-[a-z-]+@1[.]7[.]0$")) and
@@ -56,12 +55,10 @@ sfw() {
   if [[ "${rewrite_lock:-0}" == 1 ]]; then
     printf '# updated by install\n' >>pnpm-lock.yaml
   fi
-  mkdir -p node_modules/@earendil-works/pi-coding-agent "$browse_extension/node_modules/typescript" "${mpl_build%/*}" || return 1
+  mkdir -p node_modules/@earendil-works/pi-coding-agent "$browse_extension/node_modules/typescript" || return 1
   printf '{}\n' >node_modules/@earendil-works/pi-coding-agent/package.json || return 1
-  printf '{}\n' >"$browse_extension/node_modules/typescript/package.json" || return 1
-  printf '{}\n' >"${mpl_build%/dist/*}/package.json" || return 1
-  if [[ "${omit_build:-0}" != 1 ]]; then
-    touch "$mpl_build" || return 1
+  if [[ "${omit_dependency:-0}" != 1 ]]; then
+    printf '{}\n' >"$browse_extension/node_modules/typescript/package.json" || return 1
   fi
 }
 
@@ -112,14 +109,16 @@ sfw() {
   [ "$(grep -c '^install$' "$install_log")" -eq 3 ]
 }
 
-@test "Pi reinstalls when a direct dependency or the mpl build is missing" {
+@test "Pi detects and restores missing root and extension dependencies" {
   component_pi_install
-  rm "$browse_extension/node_modules/typescript/package.json"
-  component_pi_install
-  [ -f "$browse_extension/node_modules/typescript/package.json" ]
-  rm "$mpl_build"
-  component_pi_install
-  [ -f "$mpl_build" ]
+  pi_check
+  local dependency
+  for dependency in "$PI_PACKAGE_DIR/node_modules/@earendil-works/pi-coding-agent" "$browse_extension/node_modules/typescript"; do
+    rm "$dependency/package.json"
+    assert_fails pi_check
+    component_pi_install
+    [ -f "$dependency/package.json" ]
+  done
   [ "$(grep -c '^install$' "$install_log")" -eq 3 ]
 }
 
@@ -131,10 +130,10 @@ sfw() {
   [ ! -e "$stamp" ]
 }
 
-@test "Pi does not write a stamp when pnpm succeeds without the mpl build" {
-  omit_build=1 run component_pi_install
+@test "Pi does not write a stamp when pnpm succeeds but a dependency is missing" {
+  omit_dependency=1 run component_pi_install
   [ "$status" -ne 0 ]
-  [[ "$output" == *'mpl is not built after install'* ]] || false
+  output_has 'Pi extension dependencies are missing after install'
   [ ! -e "$stamp" ]
 }
 
