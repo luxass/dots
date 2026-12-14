@@ -247,6 +247,18 @@
       "installedAt": "2026-11-09T02:32:37.576Z",
       "updatedAt": "2026-11-09T02:32:37.576Z"
     },
+    "handoff": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/mattpocock/skills.git",
+      "ref": "8497ce434abe59d36dc159ef47d46b4f84912c4f",
+      "commit": "8497ce434abe59d36dc159ef47d46b4f84912c4f",
+      "skillPath": "skills/productivity/handoff/SKILL.md",
+      "skillFolderHash": "44fecd2acde867438e5373f50921487af6313a83",
+      "installMode": "copy",
+      "installedAt": "2026-12-14T16:38:59.652Z",
+      "updatedAt": "2026-12-14T16:38:59.652Z"
+    },
     "security-audit": {
       "source": "cloudflare/security-audit-skill",
       "sourceType": "github",
