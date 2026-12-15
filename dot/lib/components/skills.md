@@ -20,6 +20,13 @@ sfw pnpx skills remove NAME
 If the CLI predates 1.11.0 or the configuration is missing, use `-g` for all four skill commands.
 For imports, use `sfw pnpx skills add SOURCE -g --skill NAME -a universal --copy`.
 
+To use 1.11.0 during the five-day wait, exempt only that version for one command.
+The age rule still applies to dependencies. Replace `config validate` with the command you need.
+
+```fish
+sfw pnpm --config.minimum-release-age-exclude=skills@1.11.0 dlx skills@1.11.0 config validate
+```
+
 Global operations change tracked files in [shared/agents/](../../../shared/agents/).
 Review the diff. Commit or stash local edits before updates because the CLI can overwrite them.
 Keep credentials, private sources, and machine-local paths out of the native lock.
@@ -39,7 +46,9 @@ The default state root is ~/.local/state. Dot stow does not touch these links.
 Dot unstow removes them.
 
 For a project install, run `sfw pnpx skills add SOURCE --skill NAME --project` from the project root.
-Add `--symlink` to override copy mode. Do not run project commands from HOME.
+Add `--symlink` to override copy mode. By default, `add` and `sync` leave `.gitignore` unchanged.
+Use `--gitignore` for one command or set `gitignore: always` in the project's `skills.config.yaml`.
+Do not run project commands from HOME.
 They can reach the shared skill directory with a different lock.
 The CLI can also change agent-specific links. Inspect them after updates.
 

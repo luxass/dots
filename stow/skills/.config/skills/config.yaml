@@ -3,6 +3,7 @@
 scope: global
 mode: copy
 lockfile: true
+gitignore: false
 telemetry: false
 audit: true
 duplicates: error
