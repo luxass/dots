@@ -114,17 +114,33 @@ turns those errors off.
 
 ## Comments and strings
 
-### Write a one-line doc comment on every export
+### Write a doc comment when the signature leaves something out
 
-Say the one thing the signature cannot: units, time zone, who owns the data, what order
-results come in.
+Add a doc comment to an export when a reader needs something the name and types do not
+show: units, time zone, who owns the data, what order results come in, which
+implementations it covers, or a rule that callers must follow. If the name and types
+already say everything, write no comment. A comment that repeats the name is noise.
+
+Write doc comments as blocks, with `/**` and `*/` on their own lines, even for one
+sentence. A one-line `/** ... */` is fine for short members, such as type fields, enum
+members, and constants, where a block would be taller than the code it describes.
 
 Use plain, spaced-out words, because people search in phrases. A search for
 "invoice total" does not match `computeInvoiceTotal`, but it matches this comment:
 
 ```ts
-/** Computes the invoice total in cents, including tax. */
+/**
+ * Computes the invoice total in cents, including tax.
+ */
 export function computeInvoiceTotal(invoice: Invoice): number {}
+
+interface Invoice {
+  /** Due date in UTC. */
+  dueAt: Date;
+}
+
+// No comment: the name and type say it all
+export type InvoiceId = string & { readonly __brand: "InvoiceId" };
 ```
 
 ### Write searchable strings in full
@@ -157,7 +173,8 @@ When you replace something, mark the old one `@deprecated` and name the replacem
 
 - [ ] Does a search for each new export return its definition first?
 - [ ] Would swapping two arguments of a new function cause a type error?
-- [ ] Does each new export's doc comment say what the signature cannot?
+- [ ] Where a new export's signature leaves something out, does a doc comment say it?
+- [ ] Does any new doc comment only repeat the name?
 - [ ] Does every log line, event name, and error message appear in full in the source?
 - [ ] Did you rename everything whose behavior changed?
 - [ ] After moving code, is the old copy gone?

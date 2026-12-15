@@ -243,9 +243,10 @@
       "sourceType": "github",
       "sourceUrl": "https://github.com/luxass/agent-skills.git",
       "skillPath": "skills/write-discoverable-code/SKILL.md",
-      "skillFolderHash": "ab28147ea14d9c559b1b6cb83ae37cb3bf0410cc",
+      "skillFolderHash": "c847271f67e92c67276575b36f3adaec16d43766",
       "installedAt": "2026-11-09T02:32:37.576Z",
-      "updatedAt": "2026-11-09T02:32:37.576Z"
+      "updatedAt": "2026-12-15T01:16:16.702Z",
+      "commit": "2ee5e44789a963fcfda20fd77485c50d3fd9cc5a"
     },
     "handoff": {
       "source": "mattpocock/skills",
