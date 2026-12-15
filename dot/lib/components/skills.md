@@ -1,13 +1,24 @@
 # Shared Agent Skills
 
-Manage skills through the upstream CLI, not a dot wrapper:
+Dot stow links [config.yaml](../../../stow/skills/.config/skills/config.yaml) to
+`~/.config/skills/config.yaml`. Skills 1.11.0 or later uses global scope and copies skills
+for Universal by default. It records imports in the lock, rejects duplicate names in a source,
+and runs audits without telemetry. Git only initializes submodules on the source host.
+
+Run these commands from the dotfiles checkout to avoid overrides from another project's
+`skills.config.yaml`. `skills config` shows each setting and its source.
 
 ```fish
-sfw pnpx skills list -g
-sfw pnpx skills add SOURCE -g --skill NAME -a universal --copy
-sfw pnpx skills update -g
-sfw pnpx skills remove NAME -g
+sfw pnpx skills config
+sfw pnpx skills config validate
+sfw pnpx skills list
+sfw pnpx skills add SOURCE --skill NAME
+sfw pnpx skills update
+sfw pnpx skills remove NAME
 ```
+
+If the CLI predates 1.11.0 or the configuration is missing, use `-g` for all four skill commands.
+For imports, use `sfw pnpx skills add SOURCE -g --skill NAME -a universal --copy`.
 
 Global operations change tracked files in [shared/agents/](../../../shared/agents/).
 Review the diff. Commit or stash local edits before updates because the CLI can overwrite them.
@@ -27,8 +38,9 @@ The skills/.skill-lock.json path under XDG_STATE_HOME points to the same tracked
 The default state root is ~/.local/state. Dot stow does not touch these links.
 Dot unstow removes them.
 
-Always use -g for this shared collection. Without it, commands use project scope.
-Running project operations from HOME can reach the same skill directory with a different lock.
+For a project install, run `sfw pnpx skills add SOURCE --skill NAME --project` from the project root.
+Add `--symlink` to override copy mode. Do not run project commands from HOME.
+They can reach the shared skill directory with a different lock.
 The CLI can also change agent-specific links. Inspect them after updates.
 
 ## Maintain local adaptations

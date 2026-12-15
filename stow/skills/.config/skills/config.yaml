@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://skills.sh/schemas/config.json
+
+scope: global
+mode: copy
+lockfile: true
+telemetry: false
+audit: true
+duplicates: error
+
+agents:
+  default:
+    - universal
+
+git:
+  submodules: same-host

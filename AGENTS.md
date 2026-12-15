@@ -154,8 +154,10 @@ Read the relevant feature reference before changing its behavior. These constrai
   `browse install` edit agent configs (Pi's entry is in mcp.shared.json). Pairing a browser
   is a manual human step. Keep ~/.local/share/browse local.
 - Mise: never pin global runtime versions here. Node.js stays with pnpm unless explicitly migrated.
-- Skills: use `sfw pnpx skills add/list/update/remove -g`. There is no `dot skills` command.
-  Explicit links, not Stow, manage shared skills and their tracked native lock.
+- Skills: use `sfw pnpx skills add/list/update/remove`. There is no `dot skills` command.
+  Stow links `stow/skills/.config/skills/config.yaml`. With Skills 1.11.0 or later, the defaults
+  select global copies for Universal. Without these defaults, use `-g` and add `-a universal --copy`
+  for imports. Explicit links, not Stow, manage shared skills and their tracked native lock.
   Never clear the lock during stow. Edit only locally maintained skills.
   Before adapting imports, remove their lock entry without deleting files.
   Exception: keep Cua Driver's lock entry and limit local edits to `LOCAL.md` and the read-first

@@ -29,6 +29,21 @@ setup_stow_fixture() {
   cd "$STOW_FIXTURE" || return 1
 }
 
+@test "dot stow and unstow manage only the Skills CLI configuration" {
+  setup_stow_fixture
+  cp -R "$DOT_TEST_ROOT/../stow/skills" "$STOW_FIXTURE/stow/"
+  local config="$HOME/.config/skills/config.yaml"
+  mkdir -p "$HOME/.agents/skills"
+  printf 'local skill\n' >"$HOME/.agents/skills/local.md"
+
+  /bin/bash "$STOW_FIXTURE/dot/bin/dot" stow
+  same_path "$config" "$STOW_FIXTURE/stow/skills/.config/skills/config.yaml"
+
+  /bin/bash "$STOW_FIXTURE/dot/bin/dot" unstow
+  [[ ! -L "$config" && ! -e "$config" ]] || false
+  [ "$(<"$HOME/.agents/skills/local.md")" = "local skill" ]
+}
+
 @test "dot stow backs up an absolute link and replaces it with a relative link" {
   setup_stow_fixture
   local source="$STOW_FIXTURE/stow/git/dot-gitignore"
