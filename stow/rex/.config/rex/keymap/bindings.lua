@@ -27,6 +27,7 @@ rex.bind(P .. "r", "client.config.reload")
 rex.bind(P .. "shift+n", "session.new")
 rex.bind(P .. "shift+w", "session.rename")
 rex.bind(P .. "shift+d", "session.close")
+rex.bind(P .. "u", "session.undo_close")
 
 rex.bind(P .. "s", "session.switch")
 rex.bind(P .. "w", "session.switch")

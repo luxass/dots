@@ -97,6 +97,7 @@ See the [Rex keymap](../../../stow/rex/.config/rex/keymap/bindings.lua).
 The prefix is Ctrl+B. It does not need a shifted key on a Danish keyboard.
 After the prefix, / splits right and Enter splits down.
 Prefix+x closes the focused pane. If it is the last pane, it closes the tab.
+Prefix+u reopens the last pane, tab, or session you closed within Rex's undo period.
 Prefix+v opens Find. There is no shortcut to close the app window.
 
 Ctrl+H/J/K/L move focus between panes without the prefix. Rex passes the key to
