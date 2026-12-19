@@ -4,7 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@12.3.4",
   "scripts": {
-    "check": "pnpm --filter './agent/extensions/*' --fail-if-no-match -r --no-bail run check"
+    "check": "pnpm --filter './agent/extensions/*' -r --no-bail run check"
   },
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "1.7.0",

@@ -89,7 +89,7 @@ Dot doctor shows differences and planned additions and removals.
 
 Dot lint checks the Pi extensions. Standalone extensions (a single file with
 tests) run with Node's test runner. Packaged extensions (a folder with its own
-package.json, such as git-browse) run their workspace `check`
+package.json) run their workspace `check`
 script: type checks and tests.
 
 Packaged checks need their dependencies, so run `dot init --only pi` first.
@@ -138,25 +138,26 @@ Run `dot init --only stow,pi` to remove the old extension link and `pi update --
 
 ## Open the repository in the browser
 
-/gitbrowse opens the current repository on its forge, such as GitHub or GitLab.
+The [@luxass/pi-git-browse package](https://www.npmjs.com/package/@luxass/pi-git-browse)
+adds `/gitbrowse`. The command opens the current repository on its forge, such as GitHub or GitLab.
 Give it a path to open a file or directory. Add `:N` or `:N-M` to highlight lines.
 Give it a revision, such as a SHA or a tag, to open a commit. /gitbrowse repo opens the home page.
 Over SSH or mosh, it copies the URL to the clipboard instead.
 It never fetches. If the remote lacks your branch, it opens a fallback page and says why.
-See the [git-browse README](../../../stow/pi/.pi/agent/extensions/git-browse/README.md).
 
 ## Manage Git worktrees
 
-A Git worktree is a separate checkout of the same repository. In Pi's terminal UI,
-run `/worktrees` from a Git repository to see its checkouts and their status.
+The [@luxass/pi-worktrees package](https://www.npmjs.com/package/@luxass/pi-worktrees)
+adds `/worktrees`. Run it in a Git repository to see the checkouts and their status.
+Press `/` to filter by branch, path, or status.
 
-- Select `Create worktree` to choose a branch, a folder name, and an optional base revision.
+- Press `n` to choose a branch, a folder name, and an optional base revision.
   Leave the folder name blank to use the same branch-derived name as Fish's `wt`.
   If the local branch exists, Pi reuses it. Otherwise, Pi uses the base you enter or Fish's default branch rules.
-- Select `Create from GitHub issue` to suggest a branch name from an issue in `origin`.
-  Select `Create from GitHub PR` to start from the pull request's head commit, including fork PRs.
+- Press `i` to suggest a branch name from an issue in `origin`.
+  Press `p` to start from the pull request's head commit, including fork PRs.
   Both use the GitHub CLI. You can edit the suggested branch and folder before creation.
-- Select `Fetch origin` to update and prune remote-tracking branches. Manual and issue creation do not fetch.
+- Press `f` to update and prune remote-tracking branches. Manual and issue creation do not fetch.
 - Select a checkout and choose `Open Pi in a new Rex tab` to start a fresh Pi session there.
   This requires running Pi inside Rex. Your current tab and session stay open.
 - To remove a checkout, select it and choose `Remove worktree`. Keep the local branch,
@@ -171,14 +172,8 @@ Pi will not remove the current or primary checkout, a locked or missing checkout
 or a checkout with changed, untracked, or ignored files. If a detached checkout has
 commits that no branch or tag contains, save them on a branch or tag before removal.
 
-The [standalone extension](../../../stow/pi/.pi/agent/extensions/pi-worktrees/) follows
-[Dillon Mulroy's `/worktrees` design](https://github.com/dmmulroy/.dotfiles/tree/9dccb2d0dc067b666e4d97faa506fabc877529bf/home/.pi/agent/extensions/pi-worktrees).
-It uses Pi's built-in dialogs and calls Git directly instead of using the upstream skill script.
-To run only its tests, use this command from the repository root:
-
-```fish
-node --test stow/pi/.pi/agent/extensions/pi-worktrees/test/*.test.ts
-```
+To switch from the local extensions to both npm packages, run `dot init --only stow,pi`.
+Then restart Pi.
 
 ## Review with Plannotator
 

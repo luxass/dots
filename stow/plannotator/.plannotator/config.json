@@ -22,5 +22,8 @@
   "packageChanges": {
     "lookup": true
   },
-  "urlHost": "plannotator.localhost"
+  "urlHost": "plannotator.localhost",
+  "displayOptions": {
+    "showGrid": false
+  }
 }

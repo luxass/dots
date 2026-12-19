@@ -23,19 +23,21 @@
     }
   },
   "packages": [
-    "npm:@luxass/pi-whimsical",
     "npm:@luxass/pi-btw",
+    "npm:@luxass/pi-charts",
+    "npm:@luxass/pi-cost-explorer",
+    "npm:@luxass/pi-git-browse",
+    "npm:@luxass/pi-github-gist",
+    "npm:@luxass/pi-insights",
     "npm:@luxass/pi-personal",
     "npm:@luxass/pi-questions",
     "npm:@luxass/pi-resources",
-    "npm:@luxass/pi-cost-explorer",
-    "npm:@plannotator/pi-extension",
-    "npm:@luxass/pi-subagents",
     "npm:@luxass/pi-schedule",
     "npm:@luxass/pi-session-search",
-    "npm:@luxass/pi-charts",
-    "npm:@luxass/pi-insights",
-    "npm:@luxass/pi-github-gist",
+    "npm:@luxass/pi-subagents",
+    "npm:@luxass/pi-whimsical",
+    "npm:@luxass/pi-worktrees",
+    "npm:@plannotator/pi-extension",
     "git:github.com/dmmulroy/pi-claude-cli",
     "git:github.com/luxass/rex-sdk"
   ]
