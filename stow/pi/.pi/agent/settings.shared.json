@@ -15,6 +15,16 @@
         "crow"
       ]
     },
+    "whimsical": {
+      "holidays": true,
+      "christmas": true,
+      "timeOfDay": true,
+      "context": true,
+      "milestones": true,
+      "events": true,
+      "stories": true,
+      "starWars": true
+    },
     "notices": {
       "cacheMisses": true,
       "cacheWarming": true,
