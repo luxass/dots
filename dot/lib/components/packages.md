@@ -15,13 +15,15 @@ Package declarations live in [packages/](../../../packages/):
 
 On macOS, install Homebrew by hand first. If it is missing, dot prints the official install command.
 
-## Linux
+## Debian and Ubuntu
 
 Dot init runs apt-get update, then installs packages/apt in one batch through sudo
 (or directly as root). Dot update runs apt-get update, then apt-get upgrade, which
 never removes packages. `dot package remove` runs apt-get remove, never purge or autoremove.
 Some Debian names differ from the commands: bat installs batcat and fd-find installs fdfind.
 [conf.d/linux.fish](../../../stow/fish/.config/fish/conf.d/linux.fish) adds bat and fd aliases.
+
+## Tools the Linux package lists lack
 
 Tools that apt lacks come from the Linux-only linux_extras component
 ([linux_extras.sh](linux_extras.sh)): starship, mise, and uv, from each project's
@@ -36,7 +38,8 @@ which no distribution packages.
 Arch does not support partial upgrades. A partial upgrade is new package lists
 without the upgrade that goes with them: then the next install can bring in a
 package built for newer libraries than the machine has. So dot never runs
-`pacman -Sy` without `-u`. Every pacman call goes through sudo (or runs directly as root).
+`pacman -Sy` without `-u`. Every pacman call that changes the system goes through sudo
+(or runs directly as root).
 
 - Dot init checks packages/pacman against `pacman -Qq`. When every package is
   installed, it changes nothing and needs no root. Otherwise it runs
@@ -62,8 +65,8 @@ answer may be stale.
 
 ### Copies in ~/.local/bin
 
-An earlier version of dot installed starship, mise, and uv into ~/.local/bin on Arch too.
-PATH puts ~/.local/bin first, so such a copy hides pacman's, and nothing updates it.
+A copy of starship, mise, or uv in ~/.local/bin, from a manual install or an older setup,
+hides pacman's copy, because PATH puts ~/.local/bin first, and nothing updates it.
 On pacman systems, init, update, and doctor warn about each starship, mise, uv, or uvx
 in ~/.local/bin. Dot cannot tell who installed a copy, so it never deletes one.
 If dot installed it, remove it, for example with `rm ~/.local/bin/starship`.

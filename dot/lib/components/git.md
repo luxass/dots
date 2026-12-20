@@ -81,6 +81,8 @@ agent, so connect with the 1Password agent forwarded:
 ssh -A my-server
 ```
 
+At the machine's own keyboard, nothing is forwarded. Point `SSH_AUTH_SOCK` at a local agent
+that holds the signing key, such as the 1Password app's agent at `~/.1password/agent.sock`.
 Without an agent that holds the signing key, commits fail instead of going out unsigned.
 
 linux.conf also includes ~/.config/git/credentials.conf when it exists. On exe.dev devboxes,

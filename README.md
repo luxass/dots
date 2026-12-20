@@ -68,7 +68,8 @@ and `dot update` runs one when packages are outdated.
 Rex comes from Superlogical's pacman repository, and its installer upgrades the system too.
 See [packages](dot/lib/components/packages.md#arch-linux) for the details.
 Log in again after setup changes the login shell to Fish.
-Commit signing works as on Ubuntu (see [Git](dot/lib/components/git.md#linux)).
+Commit signing works as on Ubuntu. At the machine's own keyboard, point `SSH_AUTH_SOCK`
+at a local agent, such as 1Password's (see [Git](dot/lib/components/git.md#linux)).
 `dot/tests/headless-arch` runs the whole setup in an Arch Linux container.
 
 `dot --no-root` never runs sudo. A step that needs root fails and names what
