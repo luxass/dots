@@ -314,6 +314,7 @@ teardown() {
   assert_fails grep -qE "$partial" <<<'pacman_as_root -Syu --noconfirm'
 
   matches="$(grep -rnE --include='*.sh' -e "$partial" "$DOT_TEST_ROOT/lib" "$DOT_TEST_ROOT/commands" || true)"
+  matches+="$(grep -HnE -e "$partial" "$DOT_TEST_ROOT/tests/headless-arch" || true)"
   # Comments may name the forbidden command.
   matches="$(grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' <<<"$matches" || true)"
   [ -z "$matches" ]
