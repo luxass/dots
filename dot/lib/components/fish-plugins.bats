@@ -356,6 +356,35 @@ fisher_function_files() {
   [ "$(fisher_updates)" -eq 0 ]
 }
 
+@test "fish_install_fisher on Arch Linux downloads nothing: Fisher comes from pacman" {
+  use_platform_for_test arch
+  fisher_installed=false
+
+  run fish_install_fisher
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  [ ! -s "$CURL_LOG" ]
+  [ ! -e "$(fish_fisher_file)" ]
+}
+
+@test "fish_install_fisher on Arch Linux deletes a Fisher that an earlier dot downloaded" {
+  local file plugin_function
+  use_platform_for_test arch
+  file="$(fish_fisher_file)"
+  plugin_function="$(dirname "$file")/gdv.fish"
+  mkdir -p "$(dirname "$file")"
+  printf 'function fisher --description "the pinned download"\n' >"$file"
+  printf 'function gdv\nend\n' >"$plugin_function"
+
+  run fish_install_fisher
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Removing the downloaded"*"Fisher comes from pacman"* ]] || false
+  [ ! -e "$file" ]
+  # Plugin functions beside it stay.
+  [ "$(fisher_function_files)" = "$plugin_function" ]
+  [ ! -s "$CURL_LOG" ]
+}
+
 @test "fish update on macOS updates the plugins without a download" {
   want_plugins jhillyerd/plugin-git
   installed_plugins="jhillyerd/plugin-git"

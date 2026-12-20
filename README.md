@@ -20,7 +20,8 @@ one component at a time. It asks whether to install the work packages.
 `dot link` creates `~/.local/bin/dot`, and Fish puts `~/.local/bin` on PATH.
 
 Restart the terminal after setup changes the login shell to Fish.
-Rust setup is optional. Setup offers rustup from `https://sh.rustup.rs` if missing.
+Rust setup is optional. Setup offers rustup from `https://sh.rustup.rs` if missing;
+on Arch Linux rustup comes from pacman, and setup sets the stable toolchain as the default.
 Fish loads `~/.cargo/env.fish` when present. `dot doctor` checks for rustup.
 Authenticate apps separately. Credentials are not part of these dotfiles.
 

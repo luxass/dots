@@ -1,8 +1,10 @@
 # Arch Linux base packages: one pacman package per line, # starts a comment.
 # The same tools as packages/apt, plus tools Debian lacks that Arch packages,
 # as Homebrew does on macOS: starship, mise, and uv (linux_extras installs
-# them on Debian and Ubuntu). pacman-contrib provides checkupdates, which dot
-# uses to find upgradable packages without a partial upgrade.
+# them on Debian and Ubuntu), rustup (the rust component runs sh.rustup.rs
+# elsewhere), and fisher (the fish component downloads it elsewhere).
+# pacman-contrib provides checkupdates, which dot uses to find upgradable
+# packages without a partial upgrade.
 # Some names differ from packages/apt:
 #   base-devel  build-essential on Debian
 #   fd          fd-find on Debian; Arch installs the fd command itself
@@ -23,6 +25,7 @@ eza
 fd
 file
 fish
+fisher
 fzf
 git
 github-cli
@@ -37,6 +40,7 @@ pacman-contrib
 procps-ng
 ripgrep
 rsync
+rustup
 starship
 stow
 unzip
