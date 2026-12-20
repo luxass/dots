@@ -126,6 +126,11 @@ Read the relevant feature reference before changing its behavior. These constrai
   package. Run Homebrew changes through `brew_without_cleanup`. Never add `brew cleanup`,
   automatic cleanup, or anything that deletes user data. Failed installs are recorded only in the
   local dot state directory.
+- Linux installs, repository first: install from the system package manager or an official,
+  signed vendor repository. Download an installer only when neither has the tool, and say why
+  next to the code. Allowed exceptions: uv on Ubuntu (Astral has no apt repository), pnpm and
+  node (pinned pnpm, the same as on macOS), Fisher on Ubuntu (apt has no package), and
+  git-credential-github-app (our own release, checksum-verified).
 - apt: `packages/apt` lists one package per line. Run apt through `apt_get` (root via `run_as_root`,
   noninteractive). Never run `apt-get autoremove`, `purge`, or `dist-upgrade`. Tools apt lacks
   go in `linux_extras` (official installers into `~/.local/bin`, downloaded to a file before running)
