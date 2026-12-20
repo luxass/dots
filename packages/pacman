@@ -1,6 +1,8 @@
 # Arch Linux base packages: one pacman package per line, # starts a comment.
 # The same tools as packages/apt. Tools apt lacks still come from the
 # linux_extras component, so every Linux machine runs the same copies.
+# pacman-contrib provides checkupdates, which dot uses to find upgradable
+# packages without a partial upgrade.
 # Some names differ from packages/apt:
 #   base-devel  build-essential on Debian
 #   fd          fd-find on Debian; Arch installs the fd command itself
@@ -30,6 +32,7 @@ just
 less
 neovim
 openssh
+pacman-contrib
 procps-ng
 ripgrep
 rsync

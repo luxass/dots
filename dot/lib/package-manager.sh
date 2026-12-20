@@ -63,12 +63,31 @@ pacman_as_root() {
 }
 
 # pacman_upgradable_names: print the installed pacman packages that have a
-# newer version in the local package lists. It needs no root and downloads
-# nothing, so it knows only the versions of the last refresh, like apt's
-# simulated upgrade. pacman -Qu exits 1 when nothing is upgradable.
+# newer version. checkupdates (pacman-contrib) downloads the package lists into
+# a temporary copy of the database, so the answer is current and the system's
+# own lists stay as they are: no partial upgrade. It needs no root, but it
+# needs fakeroot (base-devel). It prints "NAME OLD -> NEW" lines and exits 0
+# with updates, 2 without, and 1 on an error.
+# Without them, as before the first dot init, pacman -Qu reads the lists of the
+# last refresh and downloads nothing, so its answer may be stale. pacman -Qu
+# exits 1 when nothing is upgradable.
 pacman_upgradable_names() {
   local names status=0
 
+  if command_exists checkupdates && command_exists fakeroot; then
+    names="$(checkupdates --nocolor)" || status=$?
+    case "$status" in
+      0) awk '{ print $1 }' <<<"$names" ;;
+      2) ;;
+      *)
+        print_error "checkupdates failed with exit status $status"
+        return 1
+        ;;
+    esac
+    return 0
+  fi
+
+  print_warning "checkupdates (pacman-contrib) or fakeroot is missing; pacman -Qu reads the package lists of the last refresh, so they may be stale"
   names="$(LC_ALL=C pacman -Quq)" || status=$?
   if [[ "$status" -ne 0 && -n "$names" ]]; then
     return 1

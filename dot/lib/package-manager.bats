@@ -194,33 +194,99 @@ teardown() {
   [ "${DOT_FAILED_PACKAGES[*]}" = 'pacman:missing-package' ]
 }
 
-@test "pacman reports installed and upgradable packages without root" {
+# use_checkupdates_for_test STATUS [LINES]: a checkupdates (pacman-contrib)
+# and a fakeroot that answer without the network. checkupdates prints LINES in
+# its "NAME OLD -> NEW" format and exits with STATUS: 0 with updates, 2
+# without, 1 on an error. The pacman stub of a test records any -Qu fallback.
+use_checkupdates_for_test() {
+  CHECKUPDATES_STATUS="$1"
+  CHECKUPDATES_LINES="${2:-}"
+  checkupdates() {
+    [ "$*" = --nocolor ] || return 1
+    if [[ -n "$CHECKUPDATES_LINES" ]]; then
+      printf '%s\n' "$CHECKUPDATES_LINES"
+    fi
+    return "$CHECKUPDATES_STATUS"
+  }
+  fakeroot() { return 1; }
+}
+
+# hide_checkupdates_for_test: act as a machine without pacman-contrib, even
+# when the test machine has checkupdates.
+hide_checkupdates_for_test() {
+  command_exists() {
+    case "$1" in
+      checkupdates | fakeroot) return 1 ;;
+    esac
+    command -v "$1" >/dev/null 2>&1
+  }
+}
+
+@test "pacman reports installed packages, and upgradable ones from checkupdates, without root" {
   use_platform_for_test arch
+  use_checkupdates_for_test 0 $'fish 4.0.1-1 -> 4.1.0-1\nlinux 6.17.1-1 -> 6.17.2-1'
   run_as_root() { return 1; }
   pacman() {
     case "$*" in
-      -Qq) printf 'bat\nfish\n' ;;
-      -Quq) printf 'fish\n' ;;
+      -Qq) printf 'bat\nfish\nlinux\n' ;;
       *) return 1 ;;
     esac
   }
 
-  [ "$(package_installed_names pacman)" = $'bat\nfish' ]
-  [ "$(package_outdated_names pacman)" = fish ]
+  [ "$(package_installed_names pacman)" = $'bat\nfish\nlinux' ]
+  run package_outdated_names pacman
+  [ "$status" -eq 0 ]
+  [ "$output" = $'fish\nlinux' ]
   package_is_installed pacman fish
   assert_fails package_is_installed pacman removed-package
   package_is_outdated pacman fish
   assert_fails package_is_outdated pacman bat
 }
 
-@test "pacman -Qu with nothing to upgrade is an empty list, not a failure" {
+@test "checkupdates with no updates (exit 2) is an empty list, not a failure" {
+  local pacman_log="$DOT_TEST_TMP/pacman"
   use_platform_for_test arch
-  # pacman -Qu exits 1 when no package is upgradable.
-  pacman() { return 1; }
+  use_checkupdates_for_test 2
+  pacman() { printf 'pacman %s\n' "$*" >>"$pacman_log"; }
 
   run package_outdated_names pacman
   [ "$status" -eq 0 ]
   [ -z "$output" ]
+  [ ! -e "$pacman_log" ]
+}
+
+@test "a failed checkupdates (exit 1) fails the list and never falls back to pacman -Qu" {
+  local pacman_log="$DOT_TEST_TMP/pacman"
+  use_platform_for_test arch
+  use_checkupdates_for_test 1 'error: Cannot fetch updates'
+  pacman() { printf 'pacman %s\n' "$*" >>"$pacman_log"; }
+
+  run package_outdated_names pacman
+  [ "$status" -eq 1 ]
+  output_has "checkupdates failed with exit status 1"
+  [ ! -e "$pacman_log" ]
+
+  run package_is_outdated pacman fish
+  [ "$status" -eq 2 ]
+  output_has "Failed to list outdated pacman packages"
+}
+
+@test "without checkupdates, pacman -Qu answers and dot warns that it may be stale" {
+  use_platform_for_test arch
+  hide_checkupdates_for_test
+  pacman() {
+    [ "$*" = -Quq ] || return 2
+    printf 'fish\n'
+  }
+
+  run package_outdated_names pacman
+  [ "$status" -eq 0 ]
+  output_has "checkupdates (pacman-contrib) or fakeroot is missing" "may be stale" "fish"
+  [ "$(package_outdated_names pacman 2>/dev/null)" = fish ]
+
+  # pacman -Qu exits 1 when no package is upgradable.
+  pacman() { return 1; }
+  [ -z "$(package_outdated_names pacman 2>/dev/null)" ]
 }
 
 @test "a failed pacman -Qq fails the installed list" {
@@ -279,11 +345,9 @@ teardown() {
 @test "packages update on pacman runs one full upgrade" {
   local pacman_log="$DOT_TEST_TMP/pacman"
   use_platform_for_test arch
-  pacman() {
-    # After the full upgrade, nothing is upgradable: pacman -Qu exits 1.
-    [ "$*" = -Quq ] || return 2
-    return 1
-  }
+  # After the full upgrade, nothing is upgradable.
+  use_checkupdates_for_test 2
+  pacman() { return 0; }
   run_as_root() { printf '%s\n' "$*" >>"$pacman_log"; }
 
   run component_packages_update
@@ -293,10 +357,11 @@ teardown() {
   output_has "All installed pacman packages are up to date"
 }
 
-@test "package_upgrade_all on pacman upgrades the whole system when the lists name an update" {
+@test "package_upgrade_all on pacman upgrades the whole system when checkupdates names an update" {
   local pacman_log="$DOT_TEST_TMP/pacman"
   use_platform_for_test arch
-  pacman() { printf 'fish\n'; }
+  use_checkupdates_for_test 0 'fish 4.0.1-1 -> 4.1.0-1'
+  pacman() { return 0; }
   run_as_root() { printf '%s\n' "$*" >>"$pacman_log"; }
 
   run package_upgrade_all

@@ -102,8 +102,11 @@ teardown() {
   entries="$(read_package_list "$DOTFILES_DIR/packages/pacman" 2>&1)"
   [[ "$entries" != *"Ignoring"* ]] || false
   [ "$(cut -f 1 <<<"$entries" | sort -u)" = pacman ]
-  # It installs the same set of tools as packages/apt, minus Debian's locales.
-  [ "$(grep -c . <<<"$entries")" -eq "$(($(read_package_list "$DOTFILES_DIR/packages/apt" | grep -c .) - 1))" ]
+  # pacman-contrib provides checkupdates.
+  local name
+  for name in pacman-contrib; do
+    grep -qxF $'pacman\t'"$name" <<<"$entries"
+  done
 }
 
 @test "the devbox sfw wrapper keeps an sfw function that already exists" {

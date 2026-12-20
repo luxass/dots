@@ -194,7 +194,7 @@ brew_changes() {
 }
 
 # use_arch_pacman_stubs: act as Arch. pacman_as_root logs what would change the
-# machine; pacman answers the read-only listings.
+# machine; pacman and checkupdates answer the read-only listings.
 use_arch_pacman_stubs() {
   use_platform_for_test arch
   PACMAN_LIST="$DOT_PACKAGES_DIR/pacman"
@@ -204,10 +204,12 @@ use_arch_pacman_stubs() {
   pacman() {
     case "$*" in
       -Qq) printf 'bat\nfd\n' ;;
-      -Quq) return 1 ;;
       *) return 2 ;;
     esac
   }
+  # checkupdates (pacman-contrib) exits 2 when nothing is upgradable.
+  checkupdates() { return 2; }
+  fakeroot() { return 1; }
   pacman_as_root() { printf 'pacman %s\n' "$*" >>"$PACMAN_LOG"; }
 }
 
@@ -228,4 +230,22 @@ use_arch_pacman_stubs() {
   [ "$status" -eq 0 ]
   output_has "Every package in the base list is up to date"
   [ "$(<"$PACMAN_LOG")" = 'pacman -Syu --noconfirm' ]
+}
+
+@test "package update NAME on Arch upgrades the whole system only when checkupdates names it" {
+  use_arch_pacman_stubs
+
+  run cmd_package update bat
+  [ "$status" -eq 0 ]
+  output_has "bat is already up to date"
+  [ ! -s "$PACMAN_LOG" ]
+
+  checkupdates() {
+    printf 'bat 0.25.0-1 -> 0.26.0-1\n'
+    return 0
+  }
+  run cmd_package update bat
+  [ "$status" -eq 0 ]
+  output_has "Upgraded bat"
+  [ "$(<"$PACMAN_LOG")" = 'pacman -Syu --needed --noconfirm bat' ]
 }
