@@ -212,3 +212,16 @@ $HOME/.local/bin/dot" ]
   [ -L "$HOME/.local/bin/readme" ]
   [ -L "$HOME/.local/bin/other" ]
 }
+
+@test "stow_require installs a missing Stow with the platform's package manager" {
+  local root_log="$DOT_TEST_TMP/root"
+  run_as_root() { printf '%s\n' "$*" >>"$root_log"; }
+  command_exists() { [[ "$1" != stow ]]; }
+
+  use_platform_for_test ubuntu
+  stow_require
+  use_platform_for_test arch
+  stow_require
+
+  [ "$(<"$root_log")" = $'env DEBIAN_FRONTEND=noninteractive apt-get install -y stow\npacman -S --needed --noconfirm stow' ]
+}

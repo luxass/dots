@@ -8,7 +8,7 @@ ${BOLD}USAGE${RESET}
 
 Report how many packages from each package list are installed, and name the
 missing ones: packages/bundle and packages/bundle.work on macOS, packages/apt
-on Debian and Ubuntu.
+on Debian and Ubuntu, and packages/pacman on Arch Linux.
 EOF
 }
 

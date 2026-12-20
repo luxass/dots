@@ -192,3 +192,40 @@ brew_changes() {
   [ "$status" -eq 1 ]
   [[ "$output" == *"Unknown package list 'everything'"* ]] || false
 }
+
+# use_arch_pacman_stubs: act as Arch. pacman_as_root logs what would change the
+# machine; pacman answers the read-only listings.
+use_arch_pacman_stubs() {
+  use_platform_for_test arch
+  PACMAN_LIST="$DOT_PACKAGES_DIR/pacman"
+  PACMAN_LOG="$DOT_TEST_TMP/pacman"
+  printf 'bat\nfd\n' >"$PACMAN_LIST"
+  : >"$PACMAN_LOG"
+  pacman() {
+    case "$*" in
+      -Qq) printf 'bat\nfd\n' ;;
+      -Quq) return 1 ;;
+      *) return 2 ;;
+    esac
+  }
+  pacman_as_root() { printf 'pacman %s\n' "$*" >>"$PACMAN_LOG"; }
+}
+
+@test "package add on Arch installs with pacman, then adds the package to packages/pacman" {
+  use_arch_pacman_stubs
+
+  run cmd_package add github-cli
+  [ "$status" -eq 0 ]
+  [ "$(<"$PACMAN_LOG")" = 'pacman -S --needed --noconfirm github-cli' ]
+  [ "$(<"$PACMAN_LIST")" = $'bat\nfd\ngithub-cli' ]
+  [ -z "$(brew_changes)" ]
+}
+
+@test "package update on Arch upgrades the whole system once, even for one list" {
+  use_arch_pacman_stubs
+
+  run cmd_package update all base
+  [ "$status" -eq 0 ]
+  output_has "Every package in the base list is up to date"
+  [ "$(<"$PACMAN_LOG")" = 'pacman -Syu --noconfirm' ]
+}

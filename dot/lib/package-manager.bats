@@ -168,3 +168,153 @@ teardown() {
   package_is_outdated apt fish
   assert_fails package_is_outdated apt bat
 }
+
+@test "pacman installs a list in one batch through root, skipping packages that are up to date" {
+  local pacman_log="$DOT_TEST_TMP/pacman"
+  use_platform_for_test arch
+  printf 'base-devel\nfd\n' >"$DOT_PACKAGES_DIR/pacman"
+  run_as_root() { printf '%s\n' "$*" >>"$pacman_log"; }
+
+  install_package_list "$DOT_PACKAGES_DIR/pacman"
+
+  [ "$(<"$pacman_log")" = 'pacman -S --needed --noconfirm base-devel fd' ]
+}
+
+@test "pacman retries one package at a time and records failures" {
+  use_platform_for_test arch
+  printf 'bat\nmissing-package\n' >"$DOT_PACKAGES_DIR/pacman"
+  pacman_as_root() {
+    [ "$1 $2 $3" = '-S --needed --noconfirm' ] || return 1
+    [[ "$#" -eq 4 && "$4" == bat ]] || return 1
+  }
+
+  install_package_list "$DOT_PACKAGES_DIR/pacman"
+
+  # shellcheck disable=SC2031 # bats runs each test in its own subshell
+  [ "${DOT_FAILED_PACKAGES[*]}" = 'pacman:missing-package' ]
+}
+
+@test "pacman reports installed and upgradable packages without root" {
+  use_platform_for_test arch
+  run_as_root() { return 1; }
+  pacman() {
+    case "$*" in
+      -Qq) printf 'bat\nfish\n' ;;
+      -Quq) printf 'fish\n' ;;
+      *) return 1 ;;
+    esac
+  }
+
+  [ "$(package_installed_names pacman)" = $'bat\nfish' ]
+  [ "$(package_outdated_names pacman)" = fish ]
+  package_is_installed pacman fish
+  assert_fails package_is_installed pacman removed-package
+  package_is_outdated pacman fish
+  assert_fails package_is_outdated pacman bat
+}
+
+@test "pacman -Qu with nothing to upgrade is an empty list, not a failure" {
+  use_platform_for_test arch
+  # pacman -Qu exits 1 when no package is upgradable.
+  pacman() { return 1; }
+
+  run package_outdated_names pacman
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "a failed pacman -Qq fails the installed list" {
+  use_platform_for_test arch
+  pacman() {
+    printf 'bat\n'
+    return 1
+  }
+
+  run package_installed_names pacman
+  [ "$status" -eq 1 ]
+}
+
+@test "pacman upgrades and uninstalls through root, and upgrades the whole system" {
+  local pacman_log="$DOT_TEST_TMP/pacman"
+  use_platform_for_test arch
+  run_as_root() { printf '%s\n' "$*" >>"$pacman_log"; }
+
+  package_upgrade pacman fish
+  package_uninstall pacman fish
+
+  [ "$(<"$pacman_log")" = $'pacman -Syu --needed --noconfirm fish\npacman -R --noconfirm fish' ]
+}
+
+@test "packages init on pacman upgrades the whole system before it installs" {
+  local pacman_log="$DOT_TEST_TMP/pacman"
+  use_platform_for_test arch
+  printf 'bat\nfd\n' >"$DOT_PACKAGES_DIR/pacman"
+  pacman() { return 0; }
+  run_as_root() { printf '%s\n' "$*" >>"$pacman_log"; }
+
+  run component_packages_install
+
+  [ "$status" -eq 0 ]
+  [ "$(<"$pacman_log")" = $'pacman -Syu --noconfirm\npacman -S --needed --noconfirm bat fd' ]
+  output_has "Updating the pacman package index" "full system upgrade (pacman -Syu)" "All packages in pacman are installed"
+}
+
+@test "packages init on pacman installs nothing when the full upgrade fails" {
+  local pacman_log="$DOT_TEST_TMP/pacman"
+  use_platform_for_test arch
+  printf 'bat\n' >"$DOT_PACKAGES_DIR/pacman"
+  pacman() { return 0; }
+  run_as_root() {
+    printf '%s\n' "$*" >>"$pacman_log"
+    return 1
+  }
+
+  run component_packages_install
+
+  [ "$status" -eq 1 ]
+  [ "$(<"$pacman_log")" = 'pacman -Syu --noconfirm' ]
+  output_has "Failed to update the pacman package index"
+}
+
+@test "packages update on pacman runs one full upgrade" {
+  local pacman_log="$DOT_TEST_TMP/pacman"
+  use_platform_for_test arch
+  pacman() {
+    # After the full upgrade, nothing is upgradable: pacman -Qu exits 1.
+    [ "$*" = -Quq ] || return 2
+    return 1
+  }
+  run_as_root() { printf '%s\n' "$*" >>"$pacman_log"; }
+
+  run component_packages_update
+
+  [ "$status" -eq 0 ]
+  [ "$(<"$pacman_log")" = 'pacman -Syu --noconfirm' ]
+  output_has "All installed pacman packages are up to date"
+}
+
+@test "package_upgrade_all on pacman upgrades the whole system when the lists name an update" {
+  local pacman_log="$DOT_TEST_TMP/pacman"
+  use_platform_for_test arch
+  pacman() { printf 'fish\n'; }
+  run_as_root() { printf '%s\n' "$*" >>"$pacman_log"; }
+
+  run package_upgrade_all
+
+  [ "$status" -eq 0 ]
+  [ "$(<"$pacman_log")" = 'pacman -Syu --noconfirm' ]
+  output_has "Upgrading:" "fish"
+}
+
+@test "dot never runs pacman -Sy without -u, which is a partial upgrade" {
+  # A pacman call whose -S flag group has y but no u, such as -Sy or -Syy.
+  local partial='pacman(_as_root)? +-S[a-tv-z]*y[a-tv-z]*([^a-z]|$)' matches
+  grep -qE "$partial" <<<'pacman_as_root -Sy --noconfirm'
+  grep -qE "$partial" <<<'pacman -Syy'
+  assert_fails grep -qE "$partial" <<<'pacman_as_root -Syu --noconfirm'
+
+  matches="$(grep -rnE --include='*.sh' -e "$partial" "$DOT_TEST_ROOT/lib" "$DOT_TEST_ROOT/commands" || true)"
+  # Comments may name the forbidden command.
+  matches="$(grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' <<<"$matches" || true)"
+  [ -z "$matches" ]
+}

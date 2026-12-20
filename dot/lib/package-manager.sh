@@ -1,18 +1,21 @@
 # shellcheck shell=bash
 # Package manager verbs for the package lists: install, upgrade, uninstall,
 # and list. Every verb takes a package type (brew or cask on macOS, apt on
-# Debian and Ubuntu), so commands and components never repeat package manager
-# flags. Homebrew's automatic cleanup and autoremove stay off for every change
-# dot makes, and dot never runs apt autoremove or purge.
+# Debian and Ubuntu, pacman on Arch Linux), so commands and components never
+# repeat package manager flags. Homebrew's automatic cleanup and autoremove stay
+# off for every change dot makes, and dot never runs apt autoremove or purge.
+# pacman never refreshes its package lists without a full upgrade (-Syu): Arch
+# does not support partial upgrades, so dot never runs pacman -Sy without -u.
 
 # Packages that failed during this run, as "<type>:<name>". See save_failed_packages.
 DOT_FAILED_PACKAGES=()
 
-# package_manager_label: Homebrew or apt, for messages.
+# package_manager_label: Homebrew, apt, or pacman, for messages.
 package_manager_label() {
   case "$DOT_PACKAGE_MANAGER" in
     brew) printf 'Homebrew\n' ;;
     apt) printf 'apt\n' ;;
+    pacman) printf 'pacman\n' ;;
     *) printf 'package manager\n' ;;
   esac
 }
@@ -28,8 +31,13 @@ package_manager_require() {
       print_error "apt-get and dpkg-query are missing on $(platform_label)"
       return 1
       ;;
+    pacman)
+      command_exists pacman && return 0
+      print_error "pacman is missing on $(platform_label)"
+      return 1
+      ;;
     *)
-      print_error "No supported package manager on $(platform_label): dot supports Homebrew on macOS and apt on Debian and Ubuntu"
+      print_error "No supported package manager on $(platform_label): dot supports Homebrew on macOS, apt on Debian and Ubuntu, and pacman on Arch Linux"
       return 1
       ;;
   esac
@@ -49,6 +57,27 @@ apt_upgradable_names() {
   awk '$1 == "Inst" { print $2 }' <<<"$simulation"
 }
 
+# pacman_as_root ARGS...: run pacman as root.
+pacman_as_root() {
+  run_as_root pacman "$@"
+}
+
+# pacman_upgradable_names: print the installed pacman packages that have a
+# newer version in the local package lists. It needs no root and downloads
+# nothing, so it knows only the versions of the last refresh, like apt's
+# simulated upgrade. pacman -Qu exits 1 when nothing is upgradable.
+pacman_upgradable_names() {
+  local names status=0
+
+  names="$(LC_ALL=C pacman -Quq)" || status=$?
+  if [[ "$status" -ne 0 && -n "$names" ]]; then
+    return 1
+  fi
+  if [[ -n "$names" ]]; then
+    printf '%s\n' "$names"
+  fi
+}
+
 # brew_without_cleanup ARGS...: run brew without its automatic cleanup or autoremove.
 brew_without_cleanup() {
   HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_AUTOREMOVE=1 brew "$@"
@@ -59,12 +88,13 @@ package_types() {
   case "$DOT_PACKAGE_MANAGER" in
     brew) printf '%s\n' brew cask ;;
     apt) printf '%s\n' apt ;;
+    pacman) printf '%s\n' pacman ;;
   esac
 }
 
 package_type_is_supported() {
   case "$DOT_PACKAGE_MANAGER:$1" in
-    brew:brew | brew:cask | apt:apt) return 0 ;;
+    brew:brew | brew:cask | apt:apt | pacman:pacman) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -74,7 +104,9 @@ unknown_package_type() {
   return 1
 }
 
-# package_install TYPE NAME...: install packages of one type.
+# package_install TYPE NAME...: install packages of one type. pacman installs
+# from the package lists of the last full upgrade (see package_refresh_index)
+# and skips packages that are already up to date.
 package_install() {
   local package_type="$1"
   shift
@@ -82,11 +114,14 @@ package_install() {
     brew) brew_without_cleanup install --formula "$@" ;;
     cask) brew_without_cleanup install --cask "$@" ;;
     apt) apt_get install -y "$@" ;;
+    pacman) pacman_as_root -S --needed --noconfirm "$@" ;;
     *) unknown_package_type "$package_type" ;;
   esac
 }
 
-# package_upgrade TYPE NAME...: upgrade installed packages of one type.
+# package_upgrade TYPE NAME...: upgrade installed packages of one type. pacman
+# cannot upgrade one package alone without a partial upgrade, so it upgrades
+# the whole system, these packages included.
 package_upgrade() {
   local package_type="$1"
   shift
@@ -94,12 +129,15 @@ package_upgrade() {
     brew) brew_without_cleanup upgrade --formula "$@" ;;
     cask) brew_without_cleanup upgrade --cask "$@" ;;
     apt) apt_get install -y --only-upgrade "$@" ;;
+    pacman) pacman_as_root -Syu --needed --noconfirm "$@" ;;
     *) unknown_package_type "$package_type" ;;
   esac
 }
 
 # package_uninstall TYPE NAME...: uninstall packages of one type. Dependencies
 # that become unused stay installed, and apt keeps configuration files (remove, not purge).
+# pacman -R without -s or -n does the same: it keeps dependencies and saves
+# changed configuration files as .pacsave.
 package_uninstall() {
   local package_type="$1"
   shift
@@ -107,6 +145,7 @@ package_uninstall() {
     brew) brew_without_cleanup uninstall --formula "$@" ;;
     cask) brew_without_cleanup uninstall --cask "$@" ;;
     apt) apt_get remove -y "$@" ;;
+    pacman) pacman_as_root -R --noconfirm "$@" ;;
     *) unknown_package_type "$package_type" ;;
   esac
 }
@@ -123,6 +162,7 @@ package_installed_names() {
       statuses="$(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n')" || return 1
       awk '$1 == "ii" { print $2 }' <<<"$statuses"
       ;;
+    pacman) pacman -Qq ;;
     *) unknown_package_type "$1" ;;
   esac
 }
@@ -133,15 +173,16 @@ package_outdated_names() {
     brew) brew outdated --formula --quiet ;;
     cask) brew outdated --cask --quiet ;;
     apt) apt_upgradable_names ;;
+    pacman) pacman_upgradable_names ;;
     *) unknown_package_type "$1" ;;
   esac
 }
 
 # package_detect_type NAME: print brew for a formula or cask for a cask.
-# apt has one type.
+# apt and pacman have one type each.
 package_detect_type() {
-  if [[ "$DOT_PACKAGE_MANAGER" == apt ]]; then
-    printf 'apt\n'
+  if [[ "$DOT_PACKAGE_MANAGER" == apt || "$DOT_PACKAGE_MANAGER" == pacman ]]; then
+    printf '%s\n' "$DOT_PACKAGE_MANAGER"
   elif brew info --json=v2 --formula "$1" >/dev/null 2>&1; then
     printf 'brew\n'
   elif brew info --json=v2 --cask "$1" >/dev/null 2>&1; then
@@ -152,21 +193,30 @@ package_detect_type() {
   fi
 }
 
-# package_refresh_index: download the newest package index.
+# package_refresh_index: download the newest package index. pacman downloads
+# its package lists only as part of a full upgrade (pacman -Syu): new lists
+# without the upgrade would make the next install a partial upgrade.
 package_refresh_index() {
   case "$DOT_PACKAGE_MANAGER" in
     apt) apt_get update ;;
+    pacman)
+      print_info "pacman refreshes its package lists only with a full system upgrade (pacman -Syu)"
+      pacman_as_root -Syu --noconfirm
+      ;;
     *) brew update ;;
   esac
 }
 
 # package_upgrade_all: upgrade every outdated package, including packages
 # that are not in a package list. apt-get upgrade never removes packages.
+# pacman -Syu upgrades the whole system, as Arch requires.
 package_upgrade_all() {
   local outdated
 
   if [[ "$DOT_PACKAGE_MANAGER" == apt ]]; then
     outdated="$(apt_upgradable_names)" || return 1
+  elif [[ "$DOT_PACKAGE_MANAGER" == pacman ]]; then
+    outdated="$(pacman_upgradable_names)" || return 1
   else
     outdated="$(brew outdated)" || return 1
   fi
@@ -178,6 +228,8 @@ package_upgrade_all() {
   indent <<<"$outdated"
   if [[ "$DOT_PACKAGE_MANAGER" == apt ]]; then
     apt_get upgrade -y
+  elif [[ "$DOT_PACKAGE_MANAGER" == pacman ]]; then
+    pacman_as_root -Syu --noconfirm
   else
     brew_without_cleanup upgrade --yes
   fi
@@ -192,8 +244,8 @@ install_package_list_batch() {
     return
   fi
   names="$(cut -f 2 <<<"$entries")"
-  # shellcheck disable=SC2086 # apt package names never contain spaces
-  apt_get install -y $names
+  # shellcheck disable=SC2086 # apt and pacman package names never contain spaces
+  package_install "$(package_list_format "$list_file")" $names
 }
 
 # install_package_list FILE: install a package list in one batch. When the batch
@@ -257,7 +309,7 @@ package_entry_types() {
 }
 
 # package_listed_name TYPE NAME: brew list and brew outdated drop the tap from
-# tap-qualified names (user/tap/name -> name). apt names have no slash.
+# tap-qualified names (user/tap/name -> name). apt and pacman names have no slash.
 package_listed_name() {
   printf '%s\n' "${2##*/}"
 }

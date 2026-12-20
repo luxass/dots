@@ -37,7 +37,7 @@ load_dot_for_test() {
   use_platform_for_test darwin
 }
 
-# use_platform_for_test darwin|ubuntu: pretend dot runs on this platform.
+# use_platform_for_test darwin|ubuntu|arch: pretend dot runs on this platform.
 use_platform_for_test() {
   case "$1" in
     darwin)
@@ -49,6 +49,11 @@ use_platform_for_test() {
       DOT_OS=linux
       DOT_DISTRO=ubuntu
       DOT_PACKAGE_MANAGER=apt
+      ;;
+    arch)
+      DOT_OS=linux
+      DOT_DISTRO=arch
+      DOT_PACKAGE_MANAGER=pacman
       ;;
     *)
       printf 'unknown test platform: %s\n' "$1"

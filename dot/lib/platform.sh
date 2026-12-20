@@ -2,7 +2,8 @@
 # Platform detection: which OS dot runs on and which package manager it uses.
 #   DOT_OS               darwin, linux, or unknown
 #   DOT_DISTRO           the os-release ID on Linux (for example ubuntu), else empty
-#   DOT_PACKAGE_MANAGER  brew on macOS, apt on Debian and Ubuntu, else empty
+#   DOT_PACKAGE_MANAGER  brew on macOS, apt on Debian and Ubuntu, pacman on Arch Linux
+#                        and distributions built on it (such as EndeavourOS), else empty
 # Components name the OS they run on (define_component in component-registry.sh).
 
 DOT_OS=unknown
@@ -42,6 +43,8 @@ detect_platform() {
       ids=" $DOT_DISTRO $(os_release_field "$os_release" ID_LIKE) "
       case "$ids" in
         *" ubuntu "* | *" debian "*) DOT_PACKAGE_MANAGER=apt ;;
+        # EndeavourOS and other Arch derivatives say ID_LIKE=arch.
+        *" arch "*) DOT_PACKAGE_MANAGER=pacman ;;
       esac
       ;;
   esac

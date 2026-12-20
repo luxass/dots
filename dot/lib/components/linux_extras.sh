@@ -1,8 +1,9 @@
 # shellcheck shell=bash
 # Tools that packages/apt lacks on Debian and Ubuntu, installed into
-# ~/.local/bin with each project's official installer. Homebrew provides them
+# ~/.local/bin with each project's official installer. Arch Linux gets the same
+# copies, so every Linux machine runs the same versions. Homebrew provides them
 # on macOS. Fisher is the fish component's job.
-define_component linux_extras optional "Linux tools outside apt (starship, mise, uv, git-credential-github-app)" linux
+define_component linux_extras optional "Linux tools outside apt and pacman (starship, mise, uv, git-credential-github-app)" linux
 
 readonly LINUX_EXTRAS_BIN_DIR="$HOME/.local/bin"
 readonly STARSHIP_INSTALLER_URL="https://starship.rs/install.sh"

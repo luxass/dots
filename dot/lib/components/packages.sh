@@ -1,7 +1,8 @@
 # shellcheck shell=bash
 # Packages from the package lists (package-lists.sh): packages/bundle, and
-# packages/bundle.work when you confirm, on macOS; packages/apt on Debian and Ubuntu.
-define_component packages required "System packages (Homebrew or apt)"
+# packages/bundle.work when you confirm, on macOS; packages/apt on Debian and Ubuntu;
+# packages/pacman on Arch Linux.
+define_component packages required "System packages (Homebrew, apt, or pacman)"
 
 component_packages_install() {
   local base_list work_list
@@ -10,10 +11,12 @@ component_packages_install() {
   DOT_FAILED_PACKAGES=()
 
   # apt installs from the local index, which a fresh machine may not have yet.
-  if [[ "$DOT_PACKAGE_MANAGER" == apt ]]; then
-    print_info "Updating the apt package index"
+  # pacman refreshes its index only with a full upgrade, so its later installs
+  # never make a partial upgrade.
+  if [[ "$DOT_PACKAGE_MANAGER" == apt || "$DOT_PACKAGE_MANAGER" == pacman ]]; then
+    print_info "Updating the $(package_manager_label) package index"
     package_refresh_index || {
-      print_error "Failed to update the apt package index"
+      print_error "Failed to update the $(package_manager_label) package index"
       return 1
     }
   fi

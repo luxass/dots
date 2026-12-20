@@ -7,8 +7,8 @@ stow_require() {
   command_exists stow && return 0
   package_manager_require || return 1
   print_info "Installing GNU Stow"
-  if [[ "$DOT_PACKAGE_MANAGER" == apt ]]; then
-    package_install apt stow
+  if [[ "$DOT_PACKAGE_MANAGER" == apt || "$DOT_PACKAGE_MANAGER" == pacman ]]; then
+    package_install "$DOT_PACKAGE_MANAGER" stow
   else
     package_install brew stow
   fi

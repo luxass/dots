@@ -1,0 +1,41 @@
+# Arch Linux base packages: one pacman package per line, # starts a comment.
+# The same tools as packages/apt. Tools apt lacks still come from the
+# linux_extras component, so every Linux machine runs the same copies.
+# Some names differ from packages/apt:
+#   base-devel  build-essential on Debian
+#   fd          fd-find on Debian; Arch installs the fd command itself
+#   github-cli  gh on Debian
+#   go          golang-go on Debian
+#   openssh     openssh-client on Debian
+#   procps-ng   procps on Debian
+#   xz          xz-utils on Debian
+# bat and fd install the bat and fd commands, so conf.d/linux.fish adds no aliases.
+# Debian's locales package has no entry here: glibc ships the locales on Arch.
+
+base-devel
+bat
+ca-certificates
+curl
+direnv
+eza
+fd
+file
+fish
+fzf
+git
+github-cli
+go
+jq
+just
+less
+neovim
+openssh
+procps-ng
+ripgrep
+rsync
+stow
+unzip
+wget
+xz
+zip
+zoxide

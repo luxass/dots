@@ -31,6 +31,19 @@ teardown() {
   [ "$DOT_PACKAGE_MANAGER" = apt ]
 }
 
+@test "Arch Linux and its derivatives, such as EndeavourOS, use pacman" {
+  printf 'NAME="Arch Linux"\nID=arch\n' >"$OS_RELEASE"
+  detect_platform Linux "$OS_RELEASE"
+  [ "$DOT_OS" = linux ]
+  [ "$DOT_DISTRO" = arch ]
+  [ "$DOT_PACKAGE_MANAGER" = pacman ]
+
+  printf 'NAME="EndeavourOS"\nID="endeavouros"\nID_LIKE="arch"\n' >"$OS_RELEASE"
+  detect_platform Linux "$OS_RELEASE"
+  [ "$DOT_DISTRO" = endeavouros ]
+  [ "$DOT_PACKAGE_MANAGER" = pacman ]
+}
+
 @test "other Linux distributions and kernels have no package manager" {
   printf 'ID=fedora\n' >"$OS_RELEASE"
   detect_platform Linux "$OS_RELEASE"
@@ -82,6 +95,15 @@ teardown() {
   entries="$(read_package_list "$DOTFILES_DIR/packages/apt" 2>&1)"
   [[ "$entries" != *"Ignoring"* ]] || false
   [ "$(cut -f 1 <<<"$entries" | sort -u)" = apt ]
+}
+
+@test "the tracked pacman list parses with no invalid names" {
+  local entries
+  entries="$(read_package_list "$DOTFILES_DIR/packages/pacman" 2>&1)"
+  [[ "$entries" != *"Ignoring"* ]] || false
+  [ "$(cut -f 1 <<<"$entries" | sort -u)" = pacman ]
+  # It installs the same set of tools as packages/apt, minus Debian's locales.
+  [ "$(grep -c . <<<"$entries")" -eq "$(($(read_package_list "$DOTFILES_DIR/packages/apt" | grep -c .) - 1))" ]
 }
 
 @test "the devbox sfw wrapper keeps an sfw function that already exists" {
