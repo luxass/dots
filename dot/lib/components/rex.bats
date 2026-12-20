@@ -192,6 +192,34 @@ EOF
   [ -z "$(ls -A "$TMPDIR")" ]
 }
 
+@test "rex_install_linux on Arch runs the same installer and says pacman keeps Rex up to date" {
+  use_linux_rex_stubs
+  DOT_PACKAGE_MANAGER=pacman
+  curl() {
+    while [[ "$#" -gt 0 ]]; do
+      if [[ "$1" == -o ]]; then
+        printf '#!/bin/sh\n' >"$2"
+        return 0
+      fi
+      shift
+    done
+    return 1
+  }
+  sh() {
+    [[ -f "$1" ]] || return 1
+    printf 'installer %s\n' "${*:2}" >>"$REX_TEST_LOG"
+    make_rex_stub superlogical
+  }
+
+  run rex_install_linux
+  [ "$status" -eq 0 ]
+  output_has "also upgrades the rest of the system (pacman -Syu)" "Installed Rex (rex 0.1.0-alpha.2460); pacman keeps it up to date"
+  output_lacks "apt"
+  grep -qxF "confirm Install Rex (snapshot channel) from Superlogical's pacman repository?" "$REX_TEST_LOG"
+  grep -qxF "installer --channel snapshot" "$REX_TEST_LOG"
+  [ -z "$(ls -A "$TMPDIR")" ]
+}
+
 @test "rex_install_linux keeps an installed Rex and never downloads" {
   use_linux_rex_stubs
   make_rex_stub superlogical
@@ -202,7 +230,7 @@ EOF
   assert_fails grep -q '^curl\|^confirm' "$REX_TEST_LOG"
 }
 
-@test "rex_install_linux downloads nothing when declined or without apt" {
+@test "rex_install_linux downloads nothing when declined or without apt or pacman" {
   use_linux_rex_stubs
   confirm() { return 1; }
   run rex_install_linux
@@ -213,7 +241,7 @@ EOF
   confirm() { printf 'confirm\n' >>"$REX_TEST_LOG"; }
   run rex_install_linux
   [ "$status" -eq 0 ]
-  [[ "$output" == *"only through apt"* ]] || false
+  [[ "$output" == *"only through apt or pacman"* ]] || false
   [ ! -s "$REX_TEST_LOG" ]
 }
 

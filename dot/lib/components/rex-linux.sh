@@ -1,7 +1,9 @@
 # shellcheck shell=bash
 # Part of the rex component (rex.sh sources this file): Rex on Linux.
-# Superlogical's installer adds its signed apt repository and pins rex against
-# Ubuntu's unrelated Perl package, then installs rex. apt owns its updates.
+# Superlogical's installer adds its signed package repository to apt or pacman,
+# then installs rex. On apt it pins rex against Ubuntu's unrelated Perl package.
+# On pacman it runs a full upgrade (pacman -Syu) with the install, as Arch requires.
+# The system package manager owns Rex's updates from then on.
 # Configuration skips everything that needs the macOS app.
 
 readonly REX_LINUX_INSTALLER_URL="https://pkgs.superlogical.com/rex/install.sh"
@@ -60,7 +62,7 @@ rex_linux_version() {
 
 # rex_run_linux_installer: download Superlogical's installer into a new
 # temporary directory, run it for the snapshot channel, and delete it. The
-# installer uses sudo itself for the apt repository and package.
+# installer uses sudo itself for the package repository and package.
 rex_run_linux_installer() {
   local work status=1
 
@@ -80,7 +82,8 @@ rex_run_linux_installer() {
   return "$status"
 }
 
-# Install Rex on Linux when Superlogical's rex is missing. apt owns updates.
+# Install Rex on Linux when Superlogical's rex is missing. The system package
+# manager owns updates.
 rex_install_linux() {
   local cli
 
@@ -88,14 +91,17 @@ rex_install_linux() {
     print_success "Rex is installed ($(rex_linux_version "$cli"))"
     return 0
   fi
-  if [[ "$DOT_PACKAGE_MANAGER" != apt ]]; then
-    print_warning "Dot installs Rex on Linux only through apt. Installation guide: $REX_INSTALLATION_URL"
+  if [[ "$DOT_PACKAGE_MANAGER" != apt && "$DOT_PACKAGE_MANAGER" != pacman ]]; then
+    print_warning "Dot installs Rex on Linux only through apt or pacman. Installation guide: $REX_INSTALLATION_URL"
     return 0
   fi
   if command_exists rex; then
     print_info "The rex on PATH is not Superlogical's Rex (Ubuntu's Perl (R)?ex has the same name); the installer replaces it"
   fi
-  confirm "Install Rex (snapshot channel) from Superlogical's apt repository?" y || {
+  if [[ "$DOT_PACKAGE_MANAGER" == pacman ]]; then
+    print_info "On Arch Linux, the Rex installer also upgrades the rest of the system (pacman -Syu)"
+  fi
+  confirm "Install Rex (snapshot channel) from Superlogical's $(package_manager_label) repository?" y || {
     print_info "Skipping Rex. Installation guide: $REX_INSTALLATION_URL"
     return 0
   }
@@ -105,7 +111,7 @@ rex_install_linux() {
     print_error "The Rex installer finished, but Superlogical's rex is not on PATH"
     return 1
   }
-  print_success "Installed Rex ($(rex_linux_version "$cli")); apt keeps it up to date"
+  print_success "Installed Rex ($(rex_linux_version "$cli")); $(package_manager_label) keeps it up to date"
 }
 
 # rex_with_user_session COMMAND...: run a command with XDG_RUNTIME_DIR set.

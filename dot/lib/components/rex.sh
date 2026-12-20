@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Rex: install it when it is missing, then configure it. Updates belong to
-# Rex: the app's updater on macOS, apt on Linux.
+# Rex: the app's updater on macOS, apt or pacman on Linux.
 #   install  offers Rex only when it is missing, then configures it
 #   update   only configures: reloads init.lua and applies settings
 # rex-macos.sh and rex-linux.sh hold each platform's steps. This file holds the
