@@ -51,11 +51,13 @@ load_starship_conf() {
 }
 
 # linux_fish_aliases: the aliases conf.d/linux.fish defines in an interactive
-# Fish whose PATH holds the fake commands and the system tools, but no real bat or fd.
+# Fish whose PATH holds only the fake commands and id, which linux.fish also
+# runs. The system directories stay off PATH: on Arch they hold the real bat and fd.
 linux_fish_aliases() {
   local linux_conf="$DOT_TEST_ROOT/../stow/fish/.config/fish/conf.d/linux.fish"
+  ln -sf "$(command -v id)" "$FAKE_BIN/id"
   # shellcheck disable=SC2016 # Fish expands $argv, not bash
-  PATH="$FAKE_BIN:/usr/bin:/bin" "$FISH" --no-config --interactive \
+  PATH="$FAKE_BIN" "$FISH" --no-config --interactive \
     -c 'source $argv[1]; for name in bat fd; if functions -q $name; echo $name; end; end' \
     "$linux_conf" </dev/null
 }
