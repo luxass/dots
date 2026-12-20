@@ -102,9 +102,9 @@ teardown() {
   entries="$(read_package_list "$DOTFILES_DIR/packages/pacman" 2>&1)"
   [[ "$entries" != *"Ignoring"* ]] || false
   [ "$(cut -f 1 <<<"$entries" | sort -u)" = pacman ]
-  # pacman-contrib provides checkupdates.
+  # pacman provides what linux_extras installs on Debian and Ubuntu, and checkupdates.
   local name
-  for name in pacman-contrib; do
+  for name in starship mise uv pacman-contrib; do
     grep -qxF $'pacman\t'"$name" <<<"$entries"
   done
 }
