@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
-# Fish configuration: where conf.d/starship.fish caches Starship's init script.
-# A fake starship and a temporary HOME keep the real cache untouched.
+# Fish configuration: where conf.d/starship.fish caches Starship's init script,
+# and which bat and fd aliases conf.d/linux.fish adds. Fake commands and a
+# temporary HOME keep the real cache and tools untouched.
 
 setup() {
   load "../../tests/test-helpers"
@@ -47,4 +48,36 @@ load_starship_conf() {
 
   load_starship_conf -u XDG_CACHE_HOME
   [ -s "$HOME/.cache/fish/starship_init.fish" ]
+}
+
+# linux_fish_aliases: the aliases conf.d/linux.fish defines in an interactive
+# Fish whose PATH holds the fake commands and the system tools, but no real bat or fd.
+linux_fish_aliases() {
+  local linux_conf="$DOT_TEST_ROOT/../stow/fish/.config/fish/conf.d/linux.fish"
+  # shellcheck disable=SC2016 # Fish expands $argv, not bash
+  PATH="$FAKE_BIN:/usr/bin:/bin" "$FISH" --no-config --interactive \
+    -c 'source $argv[1]; for name in bat fd; if functions -q $name; echo $name; end; end' \
+    "$linux_conf" </dev/null
+}
+
+# make_fake_command NAME: an executable NAME in the fake bin directory.
+make_fake_command() {
+  printf '#!/bin/sh\n' >"$FAKE_BIN/$1"
+  chmod +x "$FAKE_BIN/$1"
+}
+
+@test "linux.fish aliases bat and fd to the Debian names when only those exist" {
+  make_fake_command batcat
+  make_fake_command fdfind
+
+  [ "$(linux_fish_aliases)" = $'bat\nfd' ]
+}
+
+@test "linux.fish adds no aliases where bat and fd have their usual names, as on Arch" {
+  make_fake_command bat
+  make_fake_command fd
+  make_fake_command batcat
+  make_fake_command fdfind
+
+  [ -z "$(linux_fish_aliases)" ]
 }

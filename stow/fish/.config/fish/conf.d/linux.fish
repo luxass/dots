@@ -1,4 +1,6 @@
 # Debian and Ubuntu install some tools under other names (packages/apt).
+# Arch Linux installs the real bat and fd (packages/pacman), so these aliases
+# apply only where the Debian names exist and the usual names do not.
 if status is-interactive
     if not command -q bat; and command -q batcat
         alias bat=batcat
