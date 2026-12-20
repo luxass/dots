@@ -1,12 +1,16 @@
-# Homebrew and apt packages
+# Homebrew, apt, and pacman packages
 
 Dot picks the package manager from the platform ([platform.sh](../../platform.sh)):
-Homebrew on macOS, apt on Debian and Ubuntu. Other systems have no package step.
+Homebrew on macOS, apt on Debian and Ubuntu, and pacman on Arch Linux. Distributions
+built on Arch, such as EndeavourOS, say `ID_LIKE=arch` in /etc/os-release and use pacman too.
+Other systems have no package step.
 Package declarations live in [packages/](../../../packages/):
 
 - packages/bundle is the macOS base list. Every Mac installs it.
 - packages/bundle.work is the macOS work list. It takes formulas only. Casks belong in the base list.
 - packages/apt is the Debian and Ubuntu list: one apt package per line, `#` starts a comment.
+- packages/pacman is the Arch Linux list, in the same format. It holds the same tools
+  as packages/apt, under Arch's names. Its header lists the names that differ.
   There is no Linux work list.
 
 On macOS, install Homebrew by hand first. If it is missing, dot prints the official install command.
@@ -23,6 +27,32 @@ Tools that apt lacks come from the Linux-only linux_extras component
 ([linux_extras.sh](linux_extras.sh)): starship, mise, and uv, from each project's
 official installer into ~/.local/bin. Dot update runs mise self-update and uv self update,
 and reinstalls starship when GitHub has a newer release. Fisher is the [fish](fish.md) component's job.
+Arch Linux gets the same copies, so every Linux machine runs the same versions.
+
+## Arch Linux
+
+Arch does not support partial upgrades. A partial upgrade is new package lists
+without the upgrade that goes with them: then the next install can bring in a
+package built for newer libraries than the machine has. So dot never runs
+`pacman -Sy` without `-u`. Every pacman call goes through sudo (or runs directly as root).
+
+- Dot init runs `pacman -Syu --noconfirm` first. This refreshes the package lists and
+  upgrades the whole system. Then it installs packages/pacman in one batch with
+  `pacman -S --needed --noconfirm`, which skips packages that are up to date.
+- Dot update runs `pacman -Syu --noconfirm`, a full system upgrade.
+- `dot package update` upgrades with `pacman -Syu` too, even for one package or one list.
+  pacman cannot upgrade one package alone safely.
+- `dot package remove` runs `pacman -R`. It never removes dependencies (`-s`) and keeps
+  changed configuration files as .pacsave (no `-n`).
+- Doctor and `dot check-packages` read `pacman -Qq`. They need no root.
+
+Dot lists upgradable packages with `pacman -Qu`. That command reads the package lists
+from the last refresh and downloads nothing, like apt's simulated upgrade. dot does not
+use checkupdates, because pacman-contrib may be missing. So `dot package update NAME`
+can call a package up to date when Arch has a newer version. Run `dot update` to upgrade everything.
+
+On Arch, bat and fd install the usual bat and fd commands, so conf.d/linux.fish adds no aliases.
+Debian's locales package has no Arch entry: glibc ships the locales on Arch.
 
 ## Install and update on macOS
 
@@ -47,7 +77,8 @@ dot package list
 dot package add ripgrep
 dot package add docker cask
 dot package add kubectl brew work
-dot package add htop apt          # Linux: adds to packages/apt
+dot package add htop apt          # Debian and Ubuntu: adds to packages/apt
+dot package add htop pacman       # Arch Linux: adds to packages/pacman
 dot package remove docker
 dot package update all base
 ```
@@ -74,6 +105,6 @@ Check-packages reports installed and missing packages for each list.
 Doctor warns about missing packages but does not fail for them.
 If packages fail during dot init, dot records them in failed-packages/ under the local
 dot state directory. The default is ~/.local/state/dot/failed-packages/. It is never in Git.
-`dot retry-failed` tries those packages again and shows each Homebrew or apt error.
+`dot retry-failed` tries those packages again and shows each Homebrew, apt, or pacman error.
 If any package still fails, dot saves a complete replacement record before removing the old records.
 If dot cannot save the replacement, it reports the error and leaves the old records in place.

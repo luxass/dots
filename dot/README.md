@@ -1,6 +1,6 @@
 # dot
 
-`dot` sets up, updates, and checks this Mac or Ubuntu machine from the repository.
+`dot` sets up, updates, and checks this Mac, Ubuntu, or Arch Linux machine from the repository.
 It is Bash, split into small files. It runs on the macOS system Bash (3.2) and on
 Linux Bash, and needs no managed language runtime. platform.sh detects the OS,
 and each component names the OS it runs on (`define_component NAME required|optional
@@ -73,8 +73,8 @@ dot/
 │   ├── dotfiles-repo.sh       # repo_git
 │   ├── secret-scan.sh         # secret_scan_findings, report_secret_scan
 │   ├── run-lock.sh            # acquire_run_lock, release_run_lock
-│   ├── package-lists.sh       # packages/bundle, bundle.work, and apt: read, add, remove
-│   ├── package-manager.sh     # Homebrew and apt install, upgrade, uninstall, list
+│   ├── package-lists.sh       # packages/bundle, bundle.work, apt, and pacman: read, add, remove
+│   ├── package-manager.sh     # Homebrew, apt, and pacman install, upgrade, uninstall, list
 │   ├── component-registry.sh  # define_component, DOT_COMPONENT_ORDER, --only/--skip
 │   ├── component-runner.sh    # run_component_phase install|update|check, summary
 │   ├── components/<name>.sh   # one per component, with <name>.md beside it
@@ -82,7 +82,8 @@ dot/
 │   └── *.bats                 # tests, next to the code they cover
 ├── commands/<command>.sh      # cmd_<command> and cmd_<command>_usage (dashes become _)
 ├── tests/test-helpers.bash    # shared bats setup: a temporary HOME, use_platform_for_test
-└── tests/headless-ubuntu      # full init, update, and doctor --strict in an Ubuntu container
+├── tests/headless-ubuntu      # full init, update, and doctor --strict in an Ubuntu container
+└── tests/headless-arch        # the same in an Arch Linux container
 ```
 
 Sourcing `dot/bin/dot` defines every function and runs nothing. The bats tests use that.
@@ -134,7 +135,7 @@ Three rules keep failures from damaging files:
 3. Run `dot lint`. The registry tests fail when a component file is not in the
    order list or a step is missing.
 
-A plain Homebrew or apt package is not a component: run `dot package add <name>`.
+A plain Homebrew, apt, or pacman package is not a component: run `dot package add <name>`.
 
 ## Add a command
 
@@ -184,3 +185,7 @@ test can point it at a temporary directory.
 `dot doctor --strict` in an Ubuntu container. It sends the container a tar
 archive of the tracked and unignored files and mounts nothing, so ignored
 files and `.git` never enter the container. Run it after Linux setup changes.
+`tests/headless-arch` runs the same steps in an `archlinux:latest` container
+with the same snapshot. Arch publishes x86_64 images only, so on an arm64 host
+Docker emulates it, and the container turns off pacman's download sandbox,
+which cannot work under emulation. Run it after Arch or pacman changes.

@@ -1,7 +1,7 @@
 # dots
 
-Personal dotfiles for macOS on Apple Silicon and headless Ubuntu machines,
-managed with GNU Stow and the `dot` CLI.
+Personal dotfiles for macOS on Apple Silicon, headless Ubuntu machines, and
+Arch Linux (EndeavourOS), managed with GNU Stow and the `dot` CLI.
 
 ## Setup on macOS
 
@@ -46,6 +46,28 @@ Commit signing stays on: forward the 1Password SSH agent with `ssh -A`
 (see [Git](dot/lib/components/git.md#linux)).
 `dot/tests/headless-ubuntu` runs the whole setup in an Ubuntu container.
 
+## Setup on Arch / EndeavourOS
+
+Arch Linux and distributions built on it, such as EndeavourOS, use pacman.
+Your account needs sudo. Install Git, then run the same commands:
+
+```fish
+sudo pacman -Syu --needed git curl
+git clone https://github.com/luxass/dots.git ~/dots
+cd ~/dots
+./dot/bin/dot init
+./dot/bin/dot link
+```
+
+Setup installs [packages/pacman](packages/pacman) and the same `~/.local/bin` tools as on Ubuntu.
+Arch does not support partial upgrades, so dot never runs `pacman -Sy` without `-u`.
+`dot init` and `dot update` start with a full system upgrade (`pacman -Syu`).
+Rex comes from Superlogical's pacman repository, and its installer upgrades the system too.
+See [packages](dot/lib/components/packages.md#arch-linux) for the details.
+Log in again after setup changes the login shell to Fish.
+Commit signing works as on Ubuntu (see [Git](dot/lib/components/git.md#linux)).
+`dot/tests/headless-arch` runs the whole setup in an Arch Linux container.
+
 ## Everyday commands
 
 ```fish
@@ -54,7 +76,7 @@ dot update --only rex,pi    # Update some components
 dot doctor                  # Check every component, including a secret scan
 dot components              # What dot manages, in run order
 dot stow                    # Re-link the Stow packages
-dot package add ripgrep     # Install a package and add it to packages/bundle (or packages/apt)
+dot package add ripgrep     # Install a package and add it to packages/bundle (or apt, or pacman)
 dot check-packages          # Report missing packages
 dot help                    # All commands and global options
 ```
@@ -63,6 +85,7 @@ dot help                    # All commands and global options
 `init` and `update` also take `--dry-run`. `doctor --strict` also exits 1 when an
 optional component's check fails.
 `dot update` upgrades every outdated Homebrew or apt package without asking.
+On Arch, it runs a full system upgrade (`pacman -Syu`).
 `dot stow` backs up blocking files before replacing them.
 See [managed links](dot/lib/components/stow.md) for backup locations and recovery notes.
 [dot/README.md](dot/README.md) explains how the CLI works.
@@ -71,7 +94,7 @@ See [managed links](dot/lib/components/stow.md) for backup locations and recover
 
 Instructions live beside each component's implementation:
 
-- [Homebrew and apt packages](dot/lib/components/packages.md)
+- [Homebrew, apt, and pacman packages](dot/lib/components/packages.md)
 - [Managed links and local state](dot/lib/components/stow.md)
 - [Git identities and signing](dot/lib/components/git.md)
 - [Fish and plugins](dot/lib/components/fish.md)

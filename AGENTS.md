@@ -1,6 +1,6 @@
 # DOTFILES
 
-Personal macOS and headless Ubuntu development environment managed with GNU Stow and the `dot` CLI.
+Personal macOS, headless Ubuntu, and Arch Linux (EndeavourOS) development environment managed with GNU Stow and the `dot` CLI.
 This repo is public-facing. [README.md](README.md) is the entry point.
 [dot/README.md](dot/README.md) explains the CLI. Operational references live beside
 component scripts in `dot/lib/components/*.md`.
@@ -11,7 +11,7 @@ component scripts in `dot/lib/components/*.md`.
 | --- | --- | --- |
 | Setup, update, and doctor flow | `dot/commands/{init,update,doctor}.sh`, `dot/lib/component-runner.sh` | [dot](dot/README.md) |
 | Component order and selection | `dot/lib/component-registry.sh` | [dot](dot/README.md) |
-| Packages | `dot/lib/components/packages.sh`, `dot/lib/package-*.sh`, `dot/commands/package.sh`, `packages/bundle*`, `packages/apt`, `dot/lib/components/linux_extras.sh` | [Packages](dot/lib/components/packages.md) |
+| Packages | `dot/lib/components/packages.sh`, `dot/lib/package-*.sh`, `dot/commands/package.sh`, `packages/bundle*`, `packages/apt`, `packages/pacman`, `dot/lib/components/linux_extras.sh` | [Packages](dot/lib/components/packages.md) |
 | Platform detection | `dot/lib/platform.sh` | [dot](dot/README.md) |
 | Paths and versions | `dot/lib/paths.sh` | |
 | Managed links | `dot/lib/components/stow.sh`, `dot/lib/file-links.sh` | [Stow](dot/lib/components/stow.md) |
@@ -26,7 +26,7 @@ component scripts in `dot/lib/components/*.md`.
 | browse (agent access to Chrome) | `dot/lib/components/browse.sh`, `shared/agents/skills/browse/` | [browse](dot/lib/components/browse.md) |
 | macOS settings (Dock, keyboard, Finder) | `macos/defaults.conf`, `dot/lib/components/macos_defaults.sh` | [macOS settings](dot/lib/components/macos_defaults.md) |
 | Shared Agent Skills | `shared/agents/`, `dot/lib/components/skills.sh` | [Skills](dot/lib/components/skills.md) |
-| Tests | `dot/**/*.bats`, `dot/tests/test-helpers.bash`, `dot/tests/headless-ubuntu` | [dot](dot/README.md#tests) |
+| Tests | `dot/**/*.bats`, `dot/tests/test-helpers.bash`, `dot/tests/headless-ubuntu`, `dot/tests/headless-arch` | [dot](dot/README.md#tests) |
 
 ## CLI DESIGN
 
@@ -49,7 +49,7 @@ component scripts in `dot/lib/components/*.md`.
 - Platform differences live in `dot/lib/platform.sh` (`DOT_OS`, `DOT_PACKAGE_MANAGER`, `is_macos`,
   `is_linux`, `run_as_root`, `sha256_digest`). Tag OS-only components instead of skipping inside
   them. Use `is_linux` branches inside a shared component only for small differences.
-  Tests run as macOS by default; call `use_platform_for_test ubuntu` for Linux paths.
+  Tests run as macOS by default; call `use_platform_for_test ubuntu` (or `arch`) for Linux paths.
 - PATH order lives in `dot/lib/managed-path.sh` (`export_managed_paths`): PNPM_HOME/bin, then
   `~/.local/bin`. `dot_main` sets it once before every command; components must not put
   anything in front of it. Keep `conf.d/paths.fish` and `conf.d/pnpm.fish` in the same order. Use
@@ -87,8 +87,9 @@ component scripts in `dot/lib/components/*.md`.
 
 ## SAFETY AND LOCAL STATE
 
-- Target macOS on Apple Silicon and headless Debian/Ubuntu (apt) servers and VMs. No Linux desktop,
-  WSL, or non-apt distributions unless asked. Prefer the `dot` CLI, never bare Stow.
+- Target macOS on Apple Silicon, headless Debian/Ubuntu (apt) servers and VMs, and Arch Linux
+  (pacman; EndeavourOS and other `ID_LIKE=arch` systems). No Linux desktop configuration, WSL,
+  or other distributions unless asked. Prefer the `dot` CLI, never bare Stow.
 - Edit files under `stow/`, not symlink targets in HOME. Do not stage or commit unless asked.
 - Never track or stow tokens, auth, private keys, private identities, histories, sessions,
   logs, caches, sockets, downloaded plugins, or machine-local secrets. Never print sensitive
@@ -128,7 +129,12 @@ Read the relevant feature reference before changing its behavior. These constrai
 - apt: `packages/apt` lists one package per line. Run apt through `apt_get` (root via `run_as_root`,
   noninteractive). Never run `apt-get autoremove`, `purge`, or `dist-upgrade`. Tools apt lacks
   go in `linux_extras` (official installers into `~/.local/bin`, downloaded to a file before running)
-  and must not edit tracked shell configuration.
+  and must not edit tracked shell configuration. Arch uses the same `linux_extras` copies.
+- pacman: `packages/pacman` mirrors `packages/apt` with Arch names. Run pacman through
+  `pacman_as_root` (root via `run_as_root`). Never cause a partial upgrade: never run `pacman -Sy`
+  without `-u`. Refresh only with a full `pacman -Syu --noconfirm`; install with
+  `-S --needed --noconfirm`; upgrade one package or a list with `-Syu`. Never run `-Rs` or `-Rn`.
+  List upgradable packages with `pacman -Qu` (no new dependencies such as pacman-contrib).
 - Pi: Git allow-lists customizations. `~/.pi/agent/settings.json` is local to each machine and
   untracked. Shared keys and packages live in `stow/pi/.pi/agent/settings.shared.json`, which
   Stow never links; dot merges it in and installs or removes packages (only ones it installed).
@@ -139,8 +145,8 @@ Read the relevant feature reference before changing its behavior. These constrai
   Never include credentials or local development package paths. Re-add local packages with `pi install`.
 - Rex: install only when missing, from the Bleeding Edge appcast, after signature, team ID,
   bundle ID, and notarization checks. Never replace, launch, or restart an existing app.
-  On Linux, install only when missing through Superlogical's signed apt repository (snapshot
-  channel); apt owns updates.
+  On Linux, install only when missing through Superlogical's installer and its signed apt or
+  pacman repository (snapshot channel); the system package manager owns updates.
   Rex's updater owns updates. Keep Remote Control enabled and import missing themes with
   `init.lua`'s `import_*` actions. Preserve terminfo and missing-skill setup offers.
   Keep generated theme IDs, the registry, `ssh_config`, and `terminfo-hosts` local.
@@ -178,7 +184,9 @@ Read the relevant feature reference before changing its behavior. These constrai
   `dot/tests/headless-ubuntu` (full init, update, and `doctor --strict` in an `ubuntu:24.04`
   container). Run it locally after Linux setup changes; it needs Docker and never changes the host.
   It sends the container an archive of the tracked and unignored files and mounts nothing, so
-  ignored files and `.git` stay on the host.
+  ignored files and `.git` stay on the host. `dot/tests/headless-arch` does the same in
+  `archlinux:latest` (x86_64 only; emulated on arm64 hosts). CI does not run it; run it locally
+  after Arch or pacman changes.
 - The secret scanner never prints values. It skips ignored files, submodules, and history.
   Execution errors must fail the command. Reviewed exceptions in `.secret-scan-allowlist`
   match an exact source-line SHA-256 plus path. Never use whole-file or directory exclusions.
