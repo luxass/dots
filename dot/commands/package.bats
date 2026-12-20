@@ -223,13 +223,18 @@ use_arch_pacman_stubs() {
   [ -z "$(brew_changes)" ]
 }
 
-@test "package update on Arch upgrades the whole system once, even for one list" {
+@test "package update on Arch upgrades nothing when checkupdates names no update" {
   use_arch_pacman_stubs
 
   run cmd_package update all base
   [ "$status" -eq 0 ]
   output_has "Every package in the base list is up to date"
-  [ "$(<"$PACMAN_LOG")" = 'pacman -Syu --noconfirm' ]
+  [ ! -s "$PACMAN_LOG" ]
+
+  run cmd_package update
+  [ "$status" -eq 0 ]
+  output_has "All installed pacman packages are up to date"
+  [ ! -s "$PACMAN_LOG" ]
 }
 
 @test "package update NAME on Arch upgrades the whole system only when checkupdates names it" {

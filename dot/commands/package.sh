@@ -175,8 +175,12 @@ package_command_update() {
     return
   fi
 
-  print_info "Updating the $(package_manager_label) package index"
-  package_refresh_index || return 1
+  # checkupdates finds pacman's outdated packages without a refresh; the
+  # upgrade below is the full one.
+  if [[ "$DOT_PACKAGE_MANAGER" != pacman ]]; then
+    print_info "Updating the $(package_manager_label) package index"
+    package_refresh_index || return 1
+  fi
   if [[ "$list_argument" == all ]]; then
     package_upgrade_all
     return

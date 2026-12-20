@@ -5,14 +5,26 @@
 define_component packages required "System packages (Homebrew, apt, or pacman)"
 
 component_packages_install() {
-  local base_list work_list
+  local base_list work_list missing
 
   package_manager_require || return 1
   DOT_FAILED_PACKAGES=()
+  base_list="$(package_list_file base)" || return 1
+
+  # pacman refreshes its index only with a full upgrade (pacman -Syu), so init
+  # upgrades the system only when it has packages to install. dot update
+  # upgrades it otherwise.
+  if [[ "$DOT_PACKAGE_MANAGER" == pacman ]]; then
+    require_package_list "$base_list" || return 1
+    missing="$(find_missing_packages "$base_list")" || return 1
+    if [[ -z "$missing" ]]; then
+      print_success "All packages in $(basename "$base_list") are installed"
+      return 0
+    fi
+  fi
 
   # apt installs from the local index, which a fresh machine may not have yet.
-  # pacman refreshes its index only with a full upgrade, so its later installs
-  # never make a partial upgrade.
+  # pacman's later installs never make a partial upgrade after the full one.
   if [[ "$DOT_PACKAGE_MANAGER" == apt || "$DOT_PACKAGE_MANAGER" == pacman ]]; then
     print_info "Updating the $(package_manager_label) package index"
     package_refresh_index || {
@@ -21,7 +33,6 @@ component_packages_install() {
     }
   fi
 
-  base_list="$(package_list_file base)" || return 1
   install_package_list "$base_list" || return 1
 
   if [[ "$DOT_PACKAGE_MANAGER" == brew ]]; then
@@ -35,16 +46,21 @@ component_packages_install() {
   save_failed_packages || return 1
 }
 
-# Refresh the index, then upgrade every outdated package.
+# Refresh the index, then upgrade every outdated package. On pacman,
+# checkupdates finds the outdated packages without touching the system's index,
+# and package_upgrade_all runs the full upgrade only when there are some, so an
+# up-to-date system needs no root.
 component_packages_update() {
   local label
 
   package_manager_require || return 1
   label="$(package_manager_label)"
-  print_info "Updating the $label package index"
-  if ! package_refresh_index; then
-    print_error "Failed to update the $label package index"
-    return 1
+  if [[ "$DOT_PACKAGE_MANAGER" != pacman ]]; then
+    print_info "Updating the $label package index"
+    if ! package_refresh_index; then
+      print_error "Failed to update the $label package index"
+      return 1
+    fi
   fi
   if ! package_upgrade_all; then
     print_error "Failed to upgrade $label packages"

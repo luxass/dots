@@ -38,10 +38,14 @@ without the upgrade that goes with them: then the next install can bring in a
 package built for newer libraries than the machine has. So dot never runs
 `pacman -Sy` without `-u`. Every pacman call goes through sudo (or runs directly as root).
 
-- Dot init runs `pacman -Syu --noconfirm` first. This refreshes the package lists and
-  upgrades the whole system. Then it installs packages/pacman in one batch with
-  `pacman -S --needed --noconfirm`, which skips packages that are up to date.
-- Dot update runs `pacman -Syu --noconfirm`, a full system upgrade.
+- Dot init checks packages/pacman against `pacman -Qq`. When every package is
+  installed, it changes nothing and needs no root. Otherwise it runs
+  `pacman -Syu --noconfirm` first, which refreshes the package lists and upgrades the
+  whole system, then installs packages/pacman in one batch with
+  `pacman -S --needed --noconfirm`.
+- Dot update asks `checkupdates` (below) for upgradable packages and runs
+  `pacman -Syu --noconfirm`, a full system upgrade, only when there are some. An
+  up-to-date system needs no root.
 - `dot package update` upgrades with `pacman -Syu` too, even for one package or one list.
   pacman cannot upgrade one package alone safely.
 - `dot package remove` runs `pacman -R`. It never removes dependencies (`-s`) and keeps
@@ -54,7 +58,7 @@ copy of pacman's database, so its answer is current, and the system's own lists 
 they are: no partial upgrade. It needs fakeroot, which base-devel provides. Before those
 are installed, as before the first `dot init`, dot falls back to `pacman -Qu` and warns.
 `pacman -Qu` reads the package lists of the last refresh and downloads nothing, so its
-answer may be stale. `dot update` always runs a real `pacman -Syu`.
+answer may be stale.
 
 ### Copies in ~/.local/bin
 

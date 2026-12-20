@@ -325,6 +325,24 @@ hide_checkupdates_for_test() {
   output_has "Updating the pacman package index" "full system upgrade (pacman -Syu)" "All packages in pacman are installed"
 }
 
+@test "packages init on pacman neither upgrades nor needs root when every package is installed" {
+  use_platform_for_test arch
+  printf 'bat\nfd\n' >"$DOT_PACKAGES_DIR/pacman"
+  pacman() {
+    [ "$*" = -Qq ] || return 1
+    printf 'bat\nfd\nlinux\n'
+  }
+  run_as_root() {
+    printf 'root: %s\n' "$*"
+    return 1
+  }
+
+  run component_packages_install
+
+  [ "$status" -eq 0 ]
+  [ "$output" = "✓ All packages in pacman are installed" ]
+}
+
 @test "packages init on pacman installs nothing when the full upgrade fails" {
   local pacman_log="$DOT_TEST_TMP/pacman"
   use_platform_for_test arch
@@ -342,10 +360,9 @@ hide_checkupdates_for_test() {
   output_has "Failed to update the pacman package index"
 }
 
-@test "packages update on pacman runs one full upgrade" {
+@test "packages update on pacman needs no root when checkupdates names no update" {
   local pacman_log="$DOT_TEST_TMP/pacman"
   use_platform_for_test arch
-  # After the full upgrade, nothing is upgradable.
   use_checkupdates_for_test 2
   pacman() { return 0; }
   run_as_root() { printf '%s\n' "$*" >>"$pacman_log"; }
@@ -353,8 +370,21 @@ hide_checkupdates_for_test() {
   run component_packages_update
 
   [ "$status" -eq 0 ]
-  [ "$(<"$pacman_log")" = 'pacman -Syu --noconfirm' ]
+  [ ! -e "$pacman_log" ]
   output_has "All installed pacman packages are up to date"
+}
+
+@test "packages update on pacman runs one full upgrade when checkupdates names an update" {
+  local pacman_log="$DOT_TEST_TMP/pacman"
+  use_platform_for_test arch
+  use_checkupdates_for_test 0 'fish 4.0.1-1 -> 4.1.0-1'
+  pacman() { return 0; }
+  run_as_root() { printf '%s\n' "$*" >>"$pacman_log"; }
+
+  run component_packages_update
+
+  [ "$status" -eq 0 ]
+  [ "$(<"$pacman_log")" = 'pacman -Syu --noconfirm' ]
 }
 
 @test "package_upgrade_all on pacman upgrades the whole system when checkupdates names an update" {
