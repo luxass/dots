@@ -57,8 +57,34 @@ apt_upgradable_names() {
   awk '$1 == "Inst" { print $2 }' <<<"$simulation"
 }
 
-# pacman_as_root ARGS...: run pacman as root.
+# pacman_is_partial_upgrade ARGS...: the arguments refresh the package lists
+# (-y, --refresh) in sync mode (-S, --sync) without upgrading (-u,
+# --sysupgrade), in any order or grouping, such as -Sy, -yS, or -S --refresh.
+pacman_is_partial_upgrade() {
+  local arg sync=false refresh=false upgrade=false
+
+  for arg in "$@"; do
+    case "$arg" in
+      --sync) sync=true ;;
+      --refresh) refresh=true ;;
+      --sysupgrade) upgrade=true ;;
+      --*) ;;
+      -*)
+        [[ "$arg" != *S* ]] || sync=true
+        [[ "$arg" != *y* ]] || refresh=true
+        [[ "$arg" != *u* ]] || upgrade=true
+        ;;
+    esac
+  done
+  [[ "$sync" == true && "$refresh" == true && "$upgrade" == false ]]
+}
+
+# pacman_as_root ARGS...: run pacman as root. Refuses a partial upgrade.
 pacman_as_root() {
+  if pacman_is_partial_upgrade "$@"; then
+    print_error "Refusing 'pacman $*': refreshing without -u is a partial upgrade"
+    return 1
+  fi
   run_as_root pacman "$@"
 }
 

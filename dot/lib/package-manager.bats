@@ -408,9 +408,38 @@ hide_checkupdates_for_test() {
   grep -qE "$partial" <<<'pacman -Syy'
   assert_fails grep -qE "$partial" <<<'pacman_as_root -Syu --noconfirm'
 
-  matches="$(grep -rnE --include='*.sh' -e "$partial" "$DOT_TEST_ROOT/lib" "$DOT_TEST_ROOT/commands" || true)"
-  matches+="$(grep -HnE -e "$partial" "$DOT_TEST_ROOT/tests/headless-arch" || true)"
+  # grep exits 1 without a match and 2 on an error, such as a wrong path.
+  run grep -rnE --include='*.sh' -e "$partial" "$DOT_TEST_ROOT/lib" "$DOT_TEST_ROOT/commands"
+  [ "$status" -le 1 ]
+  matches="$output"
+  run grep -HnE -e "$partial" "$DOT_TEST_ROOT/tests/headless-arch"
+  [ "$status" -le 1 ]
+  matches+=$'\n'"$output"
   # Comments may name the forbidden command.
-  matches="$(grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' <<<"$matches" || true)"
+  matches="$(grep -vE '^([^:]+:[0-9]+:[[:space:]]*#|$)' <<<"$matches" || true)"
   [ -z "$matches" ]
+}
+
+@test "pacman_as_root refuses every spelling of a partial upgrade" {
+  local root_log="$DOT_TEST_TMP/root" arguments
+  run_as_root() { printf '%s\n' "$*" >>"$root_log"; }
+
+  for arguments in '-Sy' '-Syy' '-yS' '-S -y' '-S --refresh' '--sync --refresh' \
+    '--sync -y' '-Sy --noconfirm git' '--noconfirm -Sy git' '-S --needed -y git'; do
+    # shellcheck disable=SC2086 # one word per argument
+    run pacman_as_root $arguments
+    [ "$status" -eq 1 ] || {
+      echo "not refused: pacman $arguments"
+      return 1
+    }
+    output_has "refreshing without -u is a partial upgrade"
+  done
+  [ ! -e "$root_log" ]
+
+  for arguments in '-Syu' '-Syyu' '-S -y -u' '--sync --refresh --sysupgrade' \
+    '-S --needed git' '-Qu' '-Qq' '-R git' '-U git.pkg.tar.zst'; do
+    # shellcheck disable=SC2086
+    pacman_as_root $arguments
+  done
+  [ "$(wc -l <"$root_log" | tr -d ' ')" = 9 ]
 }
