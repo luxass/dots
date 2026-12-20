@@ -12,6 +12,7 @@ component scripts in `dot/lib/components/*.md`.
 | Setup, update, and doctor flow | `dot/commands/{init,update,doctor}.sh`, `dot/lib/component-runner.sh` | [dot](dot/README.md) |
 | Component order and selection | `dot/lib/component-registry.sh` | [dot](dot/README.md) |
 | Packages | `dot/lib/components/packages.sh`, `dot/lib/package-*.sh`, `dot/commands/package.sh`, `packages/bundle*`, `packages/apt`, `packages/pacman`, `dot/lib/components/linux_extras.sh` | [Packages](dot/lib/components/packages.md) |
+| 1Password on Linux | `dot/lib/components/onepassword.sh`, `dot/commands/build-packages.sh`, `packages/pkgbuild/` | [1Password](dot/lib/components/onepassword.md) |
 | Platform detection | `dot/lib/platform.sh` | [dot](dot/README.md) |
 | Paths and versions | `dot/lib/paths.sh` | |
 | Managed links | `dot/lib/components/stow.sh`, `dot/lib/file-links.sh` | [Stow](dot/lib/components/stow.md) |
@@ -131,6 +132,9 @@ Read the relevant feature reference before changing its behavior. These constrai
   next to the code. Allowed exceptions: uv on Ubuntu (Astral has no apt repository), pnpm and
   node (pinned pnpm, the same as on macOS), Fisher on Ubuntu (apt has no package), and
   git-credential-github-app (our own release, checksum-verified).
+- 1Password on Arch: build with makepkg as the user, install with `pacman -U` as root. Build
+  the app only from 1Password's own AUR package, after the maintainer and .SRCINFO checks;
+  nothing from the AUR runs before they pass. Never use the AUR's third-party 1password-cli.
 - Root: run root commands only through `run_as_root`. Before anything that runs sudo itself,
   such as a vendor installer, call `root_allowed`. `--no-root` (`DOT_NO_ROOT`) must hold:
   Ansible runs dot with it and never answers a sudo prompt.

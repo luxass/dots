@@ -61,7 +61,8 @@ cd ~/dots
 ```
 
 Setup installs [packages/pacman](packages/pacman), which includes starship, mise, uv,
-rustup, and Fisher, then git-credential-github-app into `~/.local/bin`.
+rustup, and Fisher, then git-credential-github-app into `~/.local/bin`, and builds
+[1Password](dot/lib/components/onepassword.md): the CLI, and the app on a desktop.
 Arch does not support partial upgrades, so dot never runs `pacman -Sy` without `-u`.
 `dot init` runs a full system upgrade (`pacman -Syu`) before it installs missing packages,
 and `dot update` runs one when packages are outdated.

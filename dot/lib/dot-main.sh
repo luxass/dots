@@ -15,6 +15,7 @@ DOT_COMMAND_SUMMARIES=(
   "completions|Print Fish command completions"
   "info|Show paths, runtime versions, and repository status"
   "package|List, add, remove, or upgrade packages in the package lists"
+  "build-packages|Build the 1Password packages for Arch Linux without installing them"
   "check-packages|Report installed and missing packages from the package lists"
   "retry-failed|Retry packages that failed during init"
   "stow|Re-link the Stow packages into HOME"
