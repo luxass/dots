@@ -75,3 +75,17 @@ dir/tracked.txt" ]
   [ "$(readlink "$DOT_TEST_TMP/unpacked/link")" = dir/tracked.txt ]
   [ -x "$DOT_TEST_TMP/unpacked/tool" ]
 }
+
+@test "the container learns the script's name for the shared checks' messages" {
+  docker() {
+    if [[ "$1" == run ]]; then
+      printf '%s\n' "${@: -1}" >"$DOT_TEST_TMP/script"
+      cat >/dev/null
+    fi
+  }
+  snapshot_archive() { :; }
+
+  run main
+  [ "$status" -eq 0 ]
+  [[ "$(<"$DOT_TEST_TMP/script")" == "HEADLESS_TEST_NAME=headless-ubuntu; "* ]] || false
+}

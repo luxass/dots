@@ -5,17 +5,17 @@
 # --strict: a failed check of an optional component fails the test too.
 #
 # It is the Arch Linux twin of headless-ubuntu, and sources that file for the
-# snapshot, the test user's commands, and the Starship check (whose messages
-# say headless-ubuntu). The container gets the same snapshot: see
-# headless-ubuntu for what it holds and why nothing on the host changes except
-# Docker's image cache.
+# snapshot, the test user's commands, and the Starship check. The container
+# gets the same snapshot: see headless-ubuntu for what it holds and why
+# nothing on the host changes except Docker's image cache.
 #
 # Usage:
 #   dot/tests/headless-arch
 #   DOT_TEST_IMAGE=archlinux:base-devel dot/tests/headless-arch
 #
-# Needs Docker. Arch Linux publishes x86_64 images only, so on an arm64 host
-# Docker runs the container under emulation, which is slower.
+# Needs Docker. Arch Linux publishes x86_64 images only, so on another host,
+# such as an arm64 Mac, Docker runs the container under emulation, which is
+# slower, and pacman's download sandbox is turned off (see arch_main).
 #
 # Environment:
 #   DOT_TEST_IMAGE     Image to test (default: archlinux:latest)
@@ -35,9 +35,9 @@ arch_container_main() {
   tar -xf - -C /snapshot --no-same-owner --warning=no-unknown-keyword
   exec </dev/null
 
-  # pacman's download sandbox cannot restrict syscalls under emulation (the
-  # x86_64 image on an arm64 host). This changes only the throwaway container.
-  sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
+  if [[ "$HEADLESS_ARCH_EMULATED" == 1 ]]; then
+    sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
+  fi
 
   # dot's packages component installs the rest; git and curl come first. -Syu,
   # never -Sy: Arch does not support partial upgrades.
@@ -82,8 +82,21 @@ check_arch_commands() {
   echo "headless-arch: bat and fd are Arch's own commands; Fish finds dot"
 }
 
+# headless_arch_docker_arch: the architecture that Docker's server, the host
+# the containers run on, reports (such as amd64 or arm64). Without an answer,
+# this machine's `uname -m`.
+headless_arch_docker_arch() {
+  local arch
+
+  arch="$(docker version --format '{{.Server.Arch}}' 2>/dev/null)" || arch=""
+  if [[ -z "$arch" ]]; then
+    arch="$(uname -m)"
+  fi
+  printf '%s\n' "$arch"
+}
+
 arch_main() {
-  local repo image platform
+  local repo image platform emulated=1 note=", emulated"
 
   repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
   image="${DOT_TEST_IMAGE:-archlinux:latest}"
@@ -94,14 +107,26 @@ arch_main() {
     return 1
   }
 
-  echo "headless-arch: testing a snapshot of $repo in $image ($platform)"
+  # pacman's download sandbox restricts syscalls with seccomp, which QEMU's
+  # emulation of the x86_64 image on another architecture does not support.
+  # So the container turns the sandbox off only under emulation. On a native
+  # x86_64 host, as in CI, pacman's sandbox stays on.
+  case "$(headless_arch_docker_arch)" in
+    x86_64 | amd64)
+      emulated=0
+      note=""
+      ;;
+  esac
+
+  echo "headless-arch: testing a snapshot of $repo in $image ($platform$note)"
   # -e GITHUB_TOKEN copies the value from this environment only when it is
   # set, and keeps it off the command line. -i passes the archive on stdin.
+  # HEADLESS_TEST_NAME prefixes the messages of the shared checks.
   snapshot_archive "$repo" | docker run --rm -i \
     --platform "$platform" \
     -e GITHUB_TOKEN \
     "$image" \
-    bash -c "$(declare -f arch_container_main commit_snapshot check_starship_cache check_arch_commands run_as_tester); arch_container_main"
+    bash -c "HEADLESS_TEST_NAME=$(printf '%q' "${BASH_SOURCE[0]##*/}"); HEADLESS_ARCH_EMULATED=$emulated; $(declare -f arch_container_main commit_snapshot check_starship_cache check_arch_commands run_as_tester); arch_container_main"
 }
 
 # Run only when executed, so a test can source this file for its functions.
