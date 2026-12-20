@@ -245,6 +245,18 @@ EOF
   [ ! -s "$REX_TEST_LOG" ]
 }
 
+@test "rex_install_linux with --no-root fails before the installer, which runs sudo itself" {
+  use_linux_rex_stubs
+  DOT_NO_ROOT=true
+  id() { [ "$1" = -u ] && printf '1000\n'; }
+  curl() { printf 'curl\n' >>"$REX_TEST_LOG"; }
+
+  run rex_install_linux
+  [ "$status" -eq 1 ]
+  output_has "Installing Rex needs root, and --no-root forbids sudo"
+  [ ! -s "$REX_TEST_LOG" ]
+}
+
 @test "rex_install_linux refuses a download that is not a shell script" {
   use_linux_rex_stubs
   curl() {

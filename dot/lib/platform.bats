@@ -130,3 +130,28 @@ teardown() {
   source "$DOT_TEST_ROOT/lib/platform.sh"
   [ "$(sfw pnpm install)" = "stub pnpm install" ]
 }
+
+@test "run_as_root uses sudo, but --no-root makes it fail without sudo" {
+  local sudo_log="$DOT_TEST_TMP/sudo"
+  id() { [ "$1" = -u ] && printf '1000\n'; }
+  sudo() { printf '%s\n' "$*" >>"$sudo_log"; }
+
+  run_as_root pacman -Syu --noconfirm
+  [ "$(<"$sudo_log")" = 'pacman -Syu --noconfirm' ]
+
+  : >"$sudo_log"
+  DOT_NO_ROOT=true
+  run run_as_root pacman -Syu --noconfirm
+  [ "$status" -eq 1 ]
+  [ "$output" = "✗ Running 'pacman -Syu --noconfirm' needs root, and --no-root forbids sudo; do it as root first, or run dot without --no-root" ]
+  [ ! -s "$sudo_log" ]
+}
+
+@test "--no-root changes nothing when dot already runs as root" {
+  id() { [ "$1" = -u ] && printf '0\n'; }
+  DOT_NO_ROOT=true
+
+  run run_as_root printf 'ran as root\n'
+  [ "$status" -eq 0 ]
+  [ "$output" = 'ran as root' ]
+}

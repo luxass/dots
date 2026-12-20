@@ -78,11 +78,27 @@ platform_label() {
   esac
 }
 
+# DOT_NO_ROOT: set by --no-root. dot then never runs sudo: a step that needs
+# root fails and names what needs it. For callers that cannot answer a sudo
+# prompt, such as Ansible, which does those steps as root first.
+DOT_NO_ROOT="${DOT_NO_ROOT:-false}"
+
+# root_allowed WHAT: dot runs as root, or may use sudo for WHAT.
+root_allowed() {
+  if [[ "$(id -u)" -eq 0 || "$DOT_NO_ROOT" != true ]]; then
+    return 0
+  fi
+  print_error "$1 needs root, and --no-root forbids sudo; do it as root first, or run dot without --no-root"
+  return 1
+}
+
 # run_as_root COMMAND...: run a command as root, through sudo unless dot
 # already runs as root (as in a container).
 run_as_root() {
   if [[ "$(id -u)" -eq 0 ]]; then
     "$@"
+  elif ! root_allowed "Running '$*'"; then
+    return 1
   elif command_exists sudo; then
     sudo "$@"
   else

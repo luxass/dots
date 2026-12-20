@@ -98,6 +98,8 @@ rex_install_linux() {
   if command_exists rex; then
     print_info "The rex on PATH is not Superlogical's Rex (Ubuntu's Perl (R)?ex has the same name); the installer replaces it"
   fi
+  # The installer runs sudo itself, so check --no-root before it starts.
+  root_allowed "Installing Rex" || return 1
   if [[ "$DOT_PACKAGE_MANAGER" == pacman ]]; then
     print_info "On Arch Linux, the Rex installer also upgrades the rest of the system (pacman -Syu)"
   fi

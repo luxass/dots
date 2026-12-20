@@ -60,15 +60,19 @@ cd ~/dots
 ./dot/bin/dot link
 ```
 
-Setup installs [packages/pacman](packages/pacman), which includes starship, mise, and uv,
-then git-credential-github-app into `~/.local/bin`.
+Setup installs [packages/pacman](packages/pacman), which includes starship, mise, uv,
+rustup, and Fisher, then git-credential-github-app into `~/.local/bin`.
 Arch does not support partial upgrades, so dot never runs `pacman -Sy` without `-u`.
-`dot init` and `dot update` start with a full system upgrade (`pacman -Syu`).
+`dot init` runs a full system upgrade (`pacman -Syu`) before it installs missing packages,
+and `dot update` runs one when packages are outdated.
 Rex comes from Superlogical's pacman repository, and its installer upgrades the system too.
 See [packages](dot/lib/components/packages.md#arch-linux) for the details.
 Log in again after setup changes the login shell to Fish.
 Commit signing works as on Ubuntu (see [Git](dot/lib/components/git.md#linux)).
 `dot/tests/headless-arch` runs the whole setup in an Arch Linux container.
+
+`dot --no-root` never runs sudo. A step that needs root fails and names what
+needs it. Ansible uses it on phantom after it has done those steps as root.
 
 ## Everyday commands
 

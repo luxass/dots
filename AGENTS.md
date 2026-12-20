@@ -131,6 +131,9 @@ Read the relevant feature reference before changing its behavior. These constrai
   next to the code. Allowed exceptions: uv on Ubuntu (Astral has no apt repository), pnpm and
   node (pinned pnpm, the same as on macOS), Fisher on Ubuntu (apt has no package), and
   git-credential-github-app (our own release, checksum-verified).
+- Root: run root commands only through `run_as_root`. Before anything that runs sudo itself,
+  such as a vendor installer, call `root_allowed`. `--no-root` (`DOT_NO_ROOT`) must hold:
+  Ansible runs dot with it and never answers a sudo prompt.
 - apt: `packages/apt` lists one package per line. Run apt through `apt_get` (root via `run_as_root`,
   noninteractive). Never run `apt-get autoremove`, `purge`, or `dist-upgrade`. Tools apt lacks
   go in `linux_extras` (official installers into `~/.local/bin`, downloaded to a file before running)
