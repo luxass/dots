@@ -186,6 +186,8 @@ test can point it at a temporary directory.
 archive of the tracked and unignored files and mounts nothing, so ignored
 files and `.git` never enter the container. Run it after Linux setup changes.
 `tests/headless-arch` runs the same steps in an `archlinux:latest` container
-with the same snapshot. Arch publishes x86_64 images only, so on an arm64 host
-Docker emulates it, and the container turns off pacman's download sandbox,
-which cannot work under emulation. Run it after Arch or pacman changes.
+with the same snapshot. Arch publishes x86_64 images only, so on another
+host, such as an arm64 Mac, Docker emulates it. pacman's download sandbox
+cannot work under emulation, so only then does the container turn it off.
+On a native x86_64 host, as in CI, the sandbox stays on. CI runs both on
+pushes to main. Run it after Arch or pacman changes.

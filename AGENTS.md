@@ -129,12 +129,15 @@ Read the relevant feature reference before changing its behavior. These constrai
 - apt: `packages/apt` lists one package per line. Run apt through `apt_get` (root via `run_as_root`,
   noninteractive). Never run `apt-get autoremove`, `purge`, or `dist-upgrade`. Tools apt lacks
   go in `linux_extras` (official installers into `~/.local/bin`, downloaded to a file before running)
-  and must not edit tracked shell configuration. Arch uses the same `linux_extras` copies.
+  and must not edit tracked shell configuration. On pacman systems, `linux_extras` installs only
+  git-credential-github-app; starship, mise, and uv come from `packages/pacman`, and doctor warns
+  about copies of them in `~/.local/bin` without deleting them.
 - pacman: `packages/pacman` mirrors `packages/apt` with Arch names. Run pacman through
   `pacman_as_root` (root via `run_as_root`). Never cause a partial upgrade: never run `pacman -Sy`
   without `-u`. Refresh only with a full `pacman -Syu --noconfirm`; install with
   `-S --needed --noconfirm`; upgrade one package or a list with `-Syu`. Never run `-Rs` or `-Rn`.
-  List upgradable packages with `pacman -Qu` (no new dependencies such as pacman-contrib).
+  List upgradable packages with `checkupdates` (pacman-contrib, in `packages/pacman`), which syncs
+  a temporary database copy. Without it, fall back to `pacman -Qu` and warn that it may be stale.
 - Pi: Git allow-lists customizations. `~/.pi/agent/settings.json` is local to each machine and
   untracked. Shared keys and packages live in `stow/pi/.pi/agent/settings.shared.json`, which
   Stow never links; dot merges it in and installs or removes packages (only ones it installed).
@@ -182,11 +185,11 @@ Read the relevant feature reference before changing its behavior. These constrai
   `dot secret-scan` and `dot lint`. CI runs them on macOS and Ubuntu, plus `dot init --only stow,skills`,
   `dot doctor --only stow,skills`, and `dot unstow` in an empty HOME. Pushes to main also run
   `dot/tests/headless-ubuntu` (full init, update, and `doctor --strict` in an `ubuntu:24.04`
-  container). Run it locally after Linux setup changes; it needs Docker and never changes the host.
-  It sends the container an archive of the tracked and unignored files and mounts nothing, so
-  ignored files and `.git` stay on the host. `dot/tests/headless-arch` does the same in
-  `archlinux:latest` (x86_64 only; emulated on arm64 hosts). CI does not run it; run it locally
-  after Arch or pacman changes.
+  container), and `dot/tests/headless-arch` does the same in `archlinux:latest`. Run them locally
+  after Linux setup changes; they need Docker and never change the host.
+  They send the container an archive of the tracked and unignored files and mount nothing, so
+  ignored files and `.git` stay on the host. Arch's image is x86_64 only. On another host it runs
+  emulated, and only then does the container turn off pacman's download sandbox.
 - The secret scanner never prints values. It skips ignored files, submodules, and history.
   Execution errors must fail the command. Reviewed exceptions in `.secret-scan-allowlist`
   match an exact source-line SHA-256 plus path. Never use whole-file or directory exclusions.

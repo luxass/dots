@@ -27,7 +27,9 @@ Tools that apt lacks come from the Linux-only linux_extras component
 ([linux_extras.sh](linux_extras.sh)): starship, mise, and uv, from each project's
 official installer into ~/.local/bin. Dot update runs mise self-update and uv self update,
 and reinstalls starship when GitHub has a newer release. Fisher is the [fish](fish.md) component's job.
-Arch Linux gets the same copies, so every Linux machine runs the same versions.
+On Arch Linux, packages/pacman installs starship, mise, and uv, as Homebrew does on macOS,
+and pacman upgrades them. There linux_extras installs only git-credential-github-app,
+which no distribution packages.
 
 ## Arch Linux
 
@@ -46,10 +48,21 @@ package built for newer libraries than the machine has. So dot never runs
   changed configuration files as .pacsave (no `-n`).
 - Doctor and `dot check-packages` read `pacman -Qq`. They need no root.
 
-Dot lists upgradable packages with `pacman -Qu`. That command reads the package lists
-from the last refresh and downloads nothing, like apt's simulated upgrade. dot does not
-use checkupdates, because pacman-contrib may be missing. So `dot package update NAME`
-can call a package up to date when Arch has a newer version. Run `dot update` to upgrade everything.
+Dot lists upgradable packages, as `dot package update NAME` does, with `checkupdates`
+from pacman-contrib (in packages/pacman). It downloads the package lists into a temporary
+copy of pacman's database, so its answer is current, and the system's own lists stay as
+they are: no partial upgrade. It needs fakeroot, which base-devel provides. Before those
+are installed, as before the first `dot init`, dot falls back to `pacman -Qu` and warns.
+`pacman -Qu` reads the package lists of the last refresh and downloads nothing, so its
+answer may be stale. `dot update` always runs a real `pacman -Syu`.
+
+### Copies in ~/.local/bin
+
+An earlier version of dot installed starship, mise, and uv into ~/.local/bin on Arch too.
+PATH puts ~/.local/bin first, so such a copy hides pacman's, and nothing updates it.
+On pacman systems, init, update, and doctor warn about each starship, mise, uv, or uvx
+in ~/.local/bin. Dot cannot tell who installed a copy, so it never deletes one.
+If dot installed it, remove it, for example with `rm ~/.local/bin/starship`.
 
 On Arch, bat and fd install the usual bat and fd commands, so conf.d/linux.fish adds no aliases.
 Debian's locales package has no Arch entry: glibc ships the locales on Arch.

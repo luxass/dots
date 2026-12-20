@@ -59,7 +59,8 @@ cd ~/dots
 ./dot/bin/dot link
 ```
 
-Setup installs [packages/pacman](packages/pacman) and the same `~/.local/bin` tools as on Ubuntu.
+Setup installs [packages/pacman](packages/pacman), which includes starship, mise, and uv,
+then git-credential-github-app into `~/.local/bin`.
 Arch does not support partial upgrades, so dot never runs `pacman -Sy` without `-u`.
 `dot init` and `dot update` start with a full system upgrade (`pacman -Syu`).
 Rex comes from Superlogical's pacman repository, and its installer upgrades the system too.
