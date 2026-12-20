@@ -70,6 +70,9 @@ unset_git_repository_environment() {
   while IFS= read -r git_var; do
     unset "$git_var"
   done < <(git rev-parse --local-env-vars)
+  # A hook also gets the pushing Git's GIT_EXEC_PATH. With it, a clone in a
+  # test failed to copy its objects on macOS.
+  unset GIT_EXEC_PATH
 }
 
 cleanup_dot_test() {
