@@ -1,10 +1,12 @@
 #!/usr/bin/env bats
-# 1Password on Arch Linux: pacman, makepkg, git, gpg, curl, and systemctl are
+# 1Password on Arch Linux: pacman, makepkg, git, gpg, and curl are
 # stubs that record every call, so nothing is downloaded, built, or installed.
 # shellcheck disable=SC2329 # the onepassword functions call the command stubs
 
 setup() {
   load "../../tests/test-helpers"
+  use_temporary_home
+  export DOT_DISPLAY_MANAGER_UNIT="$DOT_TEST_TMP/display-manager.service"
   load_dot_for_test
   use_platform_for_test arch
   COMMAND_LOG="$DOT_TEST_TMP/commands"
@@ -13,7 +15,6 @@ setup() {
   printf 'pkgname=1password-cli\npkgver=2.43.0\npkgrel=1\n' >"$ONEPASSWORD_CLI_PKGBUILD_DIR/PKGBUILD"
 
   # What the stubs report.
-  default_target=multi-user.target
   installed_cli=""
   installed_app=""
   aur_maintainer=1Password
@@ -33,7 +34,8 @@ teardown() {
 
 log() { printf '%s\n' "$*" >>"$COMMAND_LOG"; }
 
-systemctl() { [[ "$*" == get-default ]] && printf '%s\n' "$default_target"; }
+# use_desktop: enable a display manager, as on a machine with a desktop.
+use_desktop() { : >"$DOT_DISPLAY_MANAGER_UNIT"; }
 
 pacman() {
   log "pacman $*"
@@ -81,10 +83,10 @@ makepkg() {
   fi
 }
 
-@test "a headless machine gets only the CLI; a desktop also gets the app" {
+@test "a machine without a display manager gets only the CLI; a desktop also gets the app" {
   [ "$(onepassword_packages)" = 1password-cli ]
 
-  default_target=graphical.target
+  use_desktop
   [ "$(onepassword_packages)" = $'1password-cli\n1password' ]
 }
 
@@ -122,7 +124,7 @@ makepkg() {
 }
 
 @test "install builds nothing and needs no root when every package is current" {
-  default_target=graphical.target
+  use_desktop
   installed_cli=2.43.0-1
   installed_app=8.12.50-20
 
@@ -133,7 +135,7 @@ makepkg() {
 }
 
 @test "install builds missing packages as the user, then installs them with pacman -U as root" {
-  default_target=graphical.target
+  use_desktop
 
   run onepassword_install
   [ "$status" -eq 0 ]
@@ -146,7 +148,7 @@ makepkg() {
 }
 
 @test "install refuses an AUR checkout from outside 1Password before makepkg runs" {
-  default_target=graphical.target
+  use_desktop
   installed_cli=2.43.0-1
   srcinfo_source=https://example.com/1password.tar.gz
 
@@ -183,7 +185,7 @@ makepkg() {
   [ "$status" -eq 0 ]
   [ "$output" = "✓ 1password-cli 2.43.0-1" ]
 
-  default_target=graphical.target
+  use_desktop
   run component_onepassword_check
   [ "$status" -eq 1 ]
   output_has "1password is missing; run 'dot init --only onepassword'"

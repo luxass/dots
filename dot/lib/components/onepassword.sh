@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # 1Password on Arch Linux: the op CLI everywhere, and the app on machines that
-# boot to a desktop. Arch's repositories lack both, so dot builds pacman
+# have a desktop. Arch's repositories lack both, so dot builds pacman
 # packages with makepkg as the user and installs them with pacman -U as root:
 #   1password      1Password's own AUR package, after checking that 1Password
 #                  maintains it and that every source is from 1Password's server
@@ -13,11 +13,13 @@ readonly ONEPASSWORD_SIGNING_KEY="3FEF9748469ADBE15DA7CA80AC2D62742012EA22"
 readonly ONEPASSWORD_KEY_URL="https://downloads.1password.com/linux/keys/1password.asc"
 readonly ONEPASSWORD_AUR_URL="https://aur.archlinux.org"
 readonly ONEPASSWORD_CLI_PKGBUILD_DIR="$PACKAGES_DIR/pkgbuild/1password-cli"
+readonly ONEPASSWORD_DISPLAY_MANAGER_UNIT="${DOT_DISPLAY_MANAGER_UNIT:-/etc/systemd/system/display-manager.service}"
 
-# onepassword_is_desktop: the machine boots to a graphical session. Unlike
-# DISPLAY, this also holds over SSH.
+# onepassword_is_desktop: a display manager (such as plasmalogin or sddm) is
+# enabled, which links display-manager.service. Unlike DISPLAY, this also holds
+# over SSH. Arch's default target is graphical.target even without a desktop.
 onepassword_is_desktop() {
-  command_exists systemctl && [[ "$(systemctl get-default 2>/dev/null)" == graphical.target ]]
+  [[ -e "$ONEPASSWORD_DISPLAY_MANAGER_UNIT" ]]
 }
 
 # onepassword_packages: the packages this machine gets, one per line.

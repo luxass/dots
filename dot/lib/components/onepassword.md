@@ -3,8 +3,9 @@
 On macOS, Homebrew installs the 1Password app and CLI (packages/bundle).
 
 On Arch Linux, the onepassword component installs the `op` CLI on every machine, and
-the app on machines that boot to a desktop (`systemctl get-default` is
-`graphical.target`). Arch's repositories have neither, so dot builds pacman packages
+the app on machines with a desktop: a display manager is enabled
+(`/etc/systemd/system/display-manager.service` exists). Arch's default boot target is
+`graphical.target` even without one, so dot does not use it. Arch's repositories have neither, so dot builds pacman packages
 with makepkg as you, then installs them with `pacman -U` as root:
 
 - **1password (the app):** 1Password's own AUR package. Before it builds, dot checks
