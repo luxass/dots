@@ -21,7 +21,7 @@ DOT_COMPONENT_ORDER=(
   rust           # rustup
   gh             # GitHub CLI extensions (needs sfw)
   pi             # Pi extension dependencies and updates
-  cua            # Cua Driver (macOS)
+  cua            # Cua Driver
   browse         # browse: agent access to Chrome
   macos_defaults # macOS settings from macos/defaults.conf (macOS)
   fonts          # local font files
@@ -217,7 +217,7 @@ load_components() {
 
   for name in "${DOT_COMPONENT_ORDER[@]}"; do
     case "$name" in
-      homebrew | macos_defaults | cua) file="$DOT_ROOT/platforms/macos/$name.sh" ;;
+      homebrew | macos_defaults) file="$DOT_ROOT/platforms/macos/$name.sh" ;;
       *) file="$DOT_LIB_DIR/components/$name.sh" ;;
     esac
     # shellcheck source=/dev/null

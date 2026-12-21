@@ -7,6 +7,7 @@
 setup() {
   load "../../tests/test-helpers"
   load_dot_for_test
+  unset SSH_CONNECTION SSH_CLIENT SSH_TTY
 
   COMMAND_LOG="$DOT_TEST_TMP/commands"
   cua_stub="$DOT_TEST_TMP/cua-driver-stub"
@@ -124,6 +125,37 @@ agree_only_to() {
   }
 }
 
+@test "Ubuntu installs only the driver and leaves graphical access to the user" {
+  use_platform_for_test ubuntu
+  DOT_YES=true run component_cua_install
+  [ "$status" -eq 0 ]
+  grep -q -- '--no-connect --no-test' "$COMMAND_LOG"
+  assert_fails grep -q 'permissions grant' "$COMMAND_LOG"
+  WAYLAND_DISPLAY=wayland-0 run component_cua_check
+  [ "$status" -eq 0 ]
+  output_has "Wayland" "stopped"
+  assert_fails grep -q 'permissions status' "$COMMAND_LOG"
+}
+
+@test "Arch doctor checks a running daemon without a macOS app" {
+  use_platform_for_test arch
+  assert_fails component_cua_check
+  install_stub_cua_driver
+  start_stub_daemon
+  DISPLAY=:0 run component_cua_check
+  [ "$status" -eq 0 ]
+  output_has "daemon is running"
+  [ -z "$(cua_changes)" ]
+}
+
+@test "SSH never opens permission dialogs even with automatic confirmation" {
+  install_stub_cua_driver
+  SSH_CONNECTION=remote DOT_YES=true run component_cua_install
+  [ "$status" -eq 0 ]
+  output_has "local graphical session"
+  [ -z "$(cua_changes)" ]
+}
+
 @test "cua opens the permission setup only after a yes" {
   install_stub_cua_driver
 
@@ -162,7 +194,7 @@ agree_only_to() {
   # download, the installer call, and what is left behind.
   run component_cua_install
   [ "$status" -eq 1 ]
-  [ "$(grep '^installer ' "$COMMAND_LOG")" = "installer --bin-dir $HOME/.local/bin --no-modify-path --channel stable" ]
+  [ "$(grep '^installer ' "$COMMAND_LOG")" = "installer --bin-dir $HOME/.local/bin --no-modify-path --channel stable --no-connect --no-test" ]
   [ -x "$HOME/.local/bin/cua-driver" ]
   [ -z "$(ls -A "$TMPDIR")" ]
 

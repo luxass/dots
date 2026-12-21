@@ -5,7 +5,15 @@ in [mcp.shared.json](../../../stow/pi/.pi/agent/mcp.shared.json). Dot adds it to
 It runs cua-driver mcp with standard permissions, without startup grants or approval bypasses.
 No adapter extension, Cua Spaces, or VM is required.
 
-## Set up permissions
+## Linux
+
+The [vendor installer](https://cua.ai/driver/install.sh) installs the driver in
+`~/.local/bin`. Dot disables automatic agent connection, GUI tests and PATH edits.
+Run `cua-driver doctor` in your local graphical session to inspect X11, XWayland
+or native Wayland access. A running daemon does not guarantee screen capture or input.
+Dot never opens permission dialogs over SSH.
+
+## Set up macOS permissions
 
 Dot init installs Cua Driver through the [official installer](https://cua.ai/docs/cua-driver/quickstart).
 The signed app goes in /Applications and the CLI in ~/.local/bin.
@@ -37,4 +45,4 @@ The skills component links the skill.
 
 The imported [skill pack](../../../shared/agents/skills/cua-driver/) keeps its native lock entry.
 Restore LOCAL.md and the read-first note in SKILL.md after updates.
-See [skills maintenance](../../lib/components/skills.md).
+See [skills maintenance](skills.md).

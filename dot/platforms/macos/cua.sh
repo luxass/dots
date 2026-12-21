@@ -1,12 +1,8 @@
 # shellcheck shell=bash
-# Cua Driver: signed macOS installation, native updates, and read-only checks.
-define_component cua optional "Cua Driver" darwin
-
-readonly CUA_DRIVER_INSTALL_URL="https://cua.ai/driver/install.sh"
 # DOT_CUA_DRIVER_APP: tests point this at a temporary directory.
 readonly CUA_DRIVER_APP="${DOT_CUA_DRIVER_APP:-/Applications/CuaDriver.app}"
 
-cua_offer_permissions() {
+cua_macos_offer_permissions() {
   print_info "macOS permissions require your approval: cua-driver permissions grant"
   confirm "Open Cua Driver's macOS permission setup now? Approve the dialogs yourself." n || return 0
   cua-driver permissions grant || {
@@ -15,96 +11,8 @@ cua_offer_permissions() {
   }
 }
 
-component_cua_install() {
-  local tmp failed=0
-
-  if command_exists cua-driver; then
-    print_success "Cua Driver is already installed"
-    cua_offer_permissions || return 1
-    return 0
-  fi
-
-  tmp="$(mktemp -d "${TMPDIR:-/tmp}/dot-cua.XXXXXX")" || return 1
-  print_info "Installing Cua Driver (stable, signed macOS app)"
-  if ! curl --proto '=https' --tlsv1.2 -fsSL "$CUA_DRIVER_INSTALL_URL" -o "$tmp/install.sh"; then
-    print_error "Failed to download the Cua Driver installer"
-    failed=1
-  elif ! /bin/bash "$tmp/install.sh" --bin-dir "$HOME/.local/bin" --no-modify-path --channel stable; then
-    print_error "Failed to install Cua Driver"
-    failed=1
-  fi
-  rm -rf "$tmp"
-  [[ "$failed" -eq 0 ]] || return 1
-  hash -r
-
-  if ! command_exists cua-driver || [[ ! -d "$CUA_DRIVER_APP" ]]; then
-    print_error "Cua Driver installation is incomplete; expected the CLI and $(pretty_path "$CUA_DRIVER_APP")"
-    return 1
-  fi
-  print_success "Cua Driver installed"
-  cua_offer_permissions || return 1
-}
-
-component_cua_update() {
-  local state available daemon_running=false
-
-  if ! command_exists cua-driver; then
-    print_warning "Cua Driver is missing; run 'dot init'"
-    return 0
-  fi
-  if ! command_exists jq; then
-    print_error "Cua Driver update checks require jq"
-    return 1
-  fi
-  state="$(cua-driver check-update --json)" || {
-    print_error "Could not check for a Cua Driver update"
-    return 1
-  }
-  available="$(jq -er '.update_available | if type == "boolean" then tostring else error("Invalid Cua update state") end' <<<"$state")" || {
-    print_error "Invalid Cua Driver update response"
-    return 1
-  }
-  if [[ "$available" == false ]]; then
-    print_success "Cua Driver is current"
-    return 0
-  fi
-
-  if cua-driver status >/dev/null 2>&1; then
-    daemon_running=true
-    print_warning "Updating Cua Driver stops its daemon and interrupts connected computer-use sessions"
-    confirm "Stop the Cua Driver daemon and update? Reconnect Pi afterward." n || return 0
-  else
-    confirm "Update Cua Driver using its native installer?" n || return 0
-  fi
-  if [[ "$daemon_running" == true ]]; then
-    cua-driver stop || {
-      print_error "Could not stop the Cua Driver daemon; update canceled"
-      return 1
-    }
-    if cua-driver status >/dev/null 2>&1; then
-      print_error "Cua Driver daemon is still running or restarted; close computer-use sessions before retrying"
-      return 1
-    fi
-  fi
-  CUA_DRIVER_RS_NO_MODIFY_PATH=1 cua-driver update --apply || {
-    print_error "Cua Driver update failed; inspect 'cua-driver --version' before retrying"
-    return 1
-  }
-  hash -r
-  cua-driver --version || return 1
-  print_success "Cua Driver updated"
-  print_info "Reconnect Pi's computer server after updating"
-  cua_offer_permissions || return 1
-}
-
-component_cua_check() {
+cua_macos_check() {
   local permissions permission label failed=0
-
-  if ! command_exists cua-driver; then
-    print_error "Cua Driver is missing; run 'dot init'"
-    return 1
-  fi
-  cua-driver --version || return 1
   if [[ ! -d "$CUA_DRIVER_APP" ]]; then
     print_error "Cua Driver signed app is missing: $(pretty_path "$CUA_DRIVER_APP")"
     failed=1
