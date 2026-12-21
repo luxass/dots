@@ -158,6 +158,20 @@ effective_ca_bundle() {
   [ "$(readlink "$GIT_PLATFORM_CONFIG")" = linux.conf ]
 }
 
+@test "Arch Git signs through the SSH agent without rewriting unattended HTTPS fetches" {
+  use_platform_for_test arch
+  link_tracked_git_config
+  git_link_platform_config
+
+  [ "$(git config --global --includes --get commit.gpgsign)" = true ]
+  [ "$(git config --global --includes --get tag.gpgsign)" = true ]
+  [ "$(git config --global --includes --get gpg.format)" = ssh ]
+  [ "$(git config --global --includes --get gpg.ssh.program)" = ssh-keygen ]
+  [ -n "$(git config --global --includes --get user.signingkey)" ]
+  local url=https://github.com/example/public.git
+  [ "$(git -C "$HOME" ls-remote --get-url "$url")" = "$url" ]
+}
+
 @test "git_link_platform_config does nothing on an OS without a platform file" {
   DOT_OS=unknown
 

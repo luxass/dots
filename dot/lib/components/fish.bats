@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # Fish configuration: where conf.d/starship.fish caches Starship's init script,
-# and which bat and fd aliases conf.d/linux.fish adds. Fake commands and a
+# and how conf.d/linux.fish selects the SSH agent and aliases. Fake commands and a
 # temporary HOME keep the real cache and tools untouched.
 
 setup() {
@@ -48,6 +48,35 @@ load_starship_conf() {
 
   load_starship_conf -u XDG_CACHE_HOME
   [ -s "$HOME/.cache/fish/starship_init.fish" ]
+}
+
+# Use a socket with no listener. Never contact an SSH agent.
+make_agent_socket() {
+  command -v python3 >/dev/null || skip "needs python3 for a Unix socket"
+  mkdir -p "$HOME/.1password"
+  (cd "$HOME" && python3 -c 'import socket; socket.socket(socket.AF_UNIX).bind(".1password/agent.sock")')
+}
+
+linux_fish_agent() {
+  local linux_conf="$DOT_TEST_ROOT/../stow/fish/.config/fish/conf.d/linux.fish"
+  # shellcheck disable=SC2016 # Fish expands $argv and $SSH_AUTH_SOCK
+  env -u SSH_CONNECTION -u SSH_CLIENT -u SSH_AUTH_SOCK -u XDG_SESSION_TYPE "$@" \
+    "$FISH" --no-config --interactive -c 'source $argv[1]; echo "$SSH_AUTH_SOCK"' "$linux_conf" </dev/null
+}
+
+@test "linux.fish uses the 1Password socket on a desktop without another agent" {
+  [ -z "$(linux_fish_agent XDG_SESSION_TYPE=wayland)" ]
+  make_agent_socket
+  [ "$(linux_fish_agent XDG_SESSION_TYPE=wayland)" = "$HOME/.1password/agent.sock" ]
+  [ "$(linux_fish_agent XDG_SESSION_TYPE=x11 SSH_AUTH_SOCK=/other)" = /other ]
+  [ -z "$(linux_fish_agent XDG_SESSION_TYPE=tty)" ]
+}
+
+@test "linux.fish keeps forwarded agents and never falls back to the desktop over SSH" {
+  make_agent_socket
+  [ "$(linux_fish_agent XDG_SESSION_TYPE=wayland SSH_CONNECTION=remote SSH_AUTH_SOCK=/forwarded)" = /forwarded ]
+  [ -z "$(linux_fish_agent XDG_SESSION_TYPE=wayland SSH_CONNECTION=remote)" ]
+  [ -z "$(linux_fish_agent XDG_SESSION_TYPE=x11 SSH_CLIENT=remote)" ]
 }
 
 # linux_fish_aliases: the aliases conf.d/linux.fish defines in an interactive

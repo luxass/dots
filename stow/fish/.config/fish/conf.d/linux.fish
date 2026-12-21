@@ -1,7 +1,12 @@
-# Debian and Ubuntu install some tools under other names (packages/apt).
-# Arch Linux installs the real bat and fd (packages/pacman), so these aliases
-# apply only where the Debian names exist and the usual names do not.
 if status is-interactive
+    # Do not fall back to the desktop agent in an SSH session without forwarding.
+    if contains -- "$XDG_SESSION_TYPE" wayland x11; and not set -q SSH_CONNECTION
+        and not set -q SSH_CLIENT; and test -z "$SSH_AUTH_SOCK"
+        and test -S "$HOME/.1password/agent.sock"
+        set -gx SSH_AUTH_SOCK "$HOME/.1password/agent.sock"
+    end
+
+    # Debian and Ubuntu install bat and fd under other names. Arch uses the usual names.
     if not command -q bat; and command -q batcat
         alias bat=batcat
     end
