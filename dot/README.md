@@ -57,16 +57,17 @@ not edit PATH themselves.
 A lock left by a run that was killed is taken over by the next run. If dot says
 another run holds the lock and none is active, remove that directory.
 
-On Linux, `dot init --only onepassword` installs the [1Password CLI](lib/components/onepassword.md).
+On Linux, `dot init --only onepassword` installs the [1Password app and CLI](lib/components/onepassword.md).
 Prepare the base packages first. On Ubuntu, apt owns updates. For unattended
-`--no-root` runs, install the CLI as root first. Setup never signs in.
+`--no-root` runs, prepare both packages as root first. Setup never signs in.
 
 ## Platform ownership
 
 Keep the command names and configuration shared. Install each tool with the
 native package manager. [Platform detection](lib/platform.sh) reads the kernel
-and Linux `ID` and `ID_LIKE`. A package family does not tell us whether the
-machine has a desktop or whether the current session uses SSH.
+and Linux `ID` and `ID_LIKE`. Every target is a personal desktop. The registry does
+not probe for a display manager. An SSH session still keeps its forwarded
+agent and skips graphical permission prompts.
 
 ```mermaid
 flowchart TD
@@ -75,7 +76,7 @@ flowchart TD
   Registry --> Mac[macOS-only components]
   Shared --> Native[Explicit native implementations]
   Native --> Mac
-  Native --> Linux[Linux: Rex and credential helper]
+  Native --> Linux[Linux: Rex, Cua and credential helper]
   Linux --> Apt[Ubuntu and Debian: apt]
   Linux --> Pacman[Arch and EndeavourOS: pacman]
 ```
@@ -87,6 +88,7 @@ flowchart TD
 | Which installed packages to upgrade | [Shared transaction selection](lib/package-manager.sh) |
 | Native commands and upgrade rules | [Homebrew](platforms/macos/packages.sh), [apt](platforms/linux/apt/packages.sh), [pacman](platforms/linux/pacman/packages.sh) |
 | Tools absent from Linux lists | [Linux extras](lib/components/linux_extras.sh), [apt installers](platforms/linux/apt/tools.sh), [credential helper](platforms/linux/git-credential-helper.sh) |
+| Desktop tools | [Fonts](lib/components/fonts.sh), [browse](lib/components/browse.sh), [Cua](lib/components/cua.sh) and [Pi MCP merge](lib/components/pi-mcp.sh) |
 | 1Password installation | [Linux component](lib/components/onepassword.sh), [apt repository](platforms/linux/apt/onepassword.sh), [Arch builds](platforms/linux/pacman/onepassword.sh) |
 
 Use the native list when a package needs no extra work. Keep short differences
@@ -185,6 +187,12 @@ completions use this list. For command-specific options, edit
 listed command has no `--help`.
 
 ## Tests
+
+CI exercises the CLI on macOS and Ubuntu with temporary homes, mocked native
+installers, and real Stow and skills links. It does not install all packages
+or test a live graphical session. Before relying on a new installer, test it
+on an approved desktop. Run `dot doctor --strict` and confirm font discovery,
+manual browser pairing and Cua permissions locally.
 
 `dot lint` runs shellcheck, shfmt, and every `*.bats` file at the versions
 pinned in `.mise.toml`. The bats tests run on `/bin/bash`, which is Bash 3.2 on

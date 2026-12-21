@@ -169,6 +169,7 @@ Read the relevant feature reference before changing its behavior. These constrai
   Do not bind a theme shortcut or add Neovim or Twitch integration.
 - Fish: Fisher installs declared `fish_plugins` outside the repo. Never commit plugin files,
   `fish_variables`, or generated completions.
+- Personal desktops: fonts, browse, Cua and both 1Password packages are defaults. Do not probe a display manager. Run Cua and browse before Pi. Keep SSH forwarding and skip remote GUI permission prompts.
 - Cua Driver: ask before stopping a running daemon and warn about interrupted computer-use
   sessions. Abort if it does not stop. Stow never installs or launches it.
   The human approves macOS permission dialogs.

@@ -1,7 +1,7 @@
 # dots
 
-Personal dotfiles for macOS on Apple Silicon, Ubuntu 26.04 desktops, and
-Arch Linux (EndeavourOS), managed with GNU Stow and the `dot` CLI.
+Personal dotfiles for macOS on Apple Silicon, x86_64 Ubuntu 26.04, and
+x86_64 Arch Linux (EndeavourOS) desktops, managed with GNU Stow and the `dot` CLI.
 
 ## Setup on macOS
 
@@ -29,6 +29,15 @@ The [platform guide](dot/README.md#platform-ownership) maps shared components to
 `dot/platforms/macos/`, `dot/platforms/linux/apt/` (Ubuntu and Debian), and
 `dot/platforms/linux/pacman/` (Arch and EndeavourOS). Linux never needs Homebrew.
 
+## Desktop tools
+
+All three desktops get the [1Password app and CLI](dot/lib/components/onepassword.md),
+[local fonts](dot/lib/components/fonts.md), [browse](dot/lib/components/browse.md)
+and [Cua Driver](dot/lib/components/cua.md) by default. Supply licensed fonts
+separately. Pair the browser and approve desktop access yourself.
+To leave out a tool, use `--skip`, for example `dot init --skip browse,cua`.
+Linux setup does not change GNOME or KDE preferences.
+
 ## Setup on Ubuntu
 
 Ubuntu desktops use apt instead of Homebrew. Your account needs sudo.
@@ -49,8 +58,8 @@ A tool that an image preinstalls in `~/.local/bin`, such as exeuntu's pi, stays 
 The copy dot manages comes first on PATH.
 Setup installs the [1Password app and CLI](dot/lib/components/onepassword.md) from the signed apt repository.
 It does not launch the desktop app or sign you in.
-Commit signing stays on: forward the 1Password SSH agent with `ssh -A`
-(see [Git](dot/lib/components/git.md#linux)).
+Enable the 1Password SSH agent locally and open a new Fish terminal. For remote work,
+[forward the agent for one session](dot/lib/components/git.md#linux).
 
 ## Setup on Arch / EndeavourOS
 
