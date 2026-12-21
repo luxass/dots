@@ -382,9 +382,10 @@ fisher_function_files() {
   [ ! -e "$(fish_fisher_file)" ]
 }
 
-@test "fish_install_fisher on Arch Linux deletes a Fisher that an earlier dot downloaded" {
+@test "fish_install_fisher on Arch Linux preserves edited Fisher files even without a system copy" {
   local file plugin_function
   use_platform_for_test arch
+  fisher_installed=false
   file="$(fish_fisher_file)"
   plugin_function="$(dirname "$file")/gdv.fish"
   mkdir -p "$(dirname "$file")"
@@ -393,10 +394,22 @@ fisher_function_files() {
 
   run fish_install_fisher
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Removing the downloaded"*"Fisher comes from pacman"* ]] || false
-  [ ! -e "$file" ]
-  # Plugin functions beside it stay.
-  [ "$(fisher_function_files)" = "$plugin_function" ]
+  output_has "can hide Fisher from pacman"
+  [ "$(<"$file")" = 'function fisher --description "the pinned download"' ]
+  [ -f "$plugin_function" ]
+  [ ! -s "$CURL_LOG" ]
+}
+
+@test "Arch leaves a Fisher symlink intact even when its target is absent" {
+  use_platform_for_test arch
+  local file
+  file="$(fish_fisher_file)"
+  mkdir -p "$(dirname "$file")"
+  ln -s "$HOME/custom" "$file"
+  run fish_install_fisher
+  [ "$status" -eq 0 ]
+  output_has "can hide Fisher from pacman"
+  [ "$(readlink "$file")" = "$HOME/custom" ]
   [ ! -s "$CURL_LOG" ]
 }
 

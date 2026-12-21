@@ -69,8 +69,8 @@ Homebrew provides Fisher on macOS, and packages/pacman on Arch Linux. apt has no
 Fisher, so on Debian and Ubuntu dot downloads the pinned fisher.fish
 (FISHER_RELEASE_VERSION in [fish.sh](fish.sh)) to ~/.local/share/fisher/functions.
 Fisher does not manage that file, so fish_plugins never lists Fisher itself. Bump
-the version in fish.sh to update it. On Arch Linux, dot deletes that file if an
-earlier dot downloaded it, because it would hide pacman's copy.
+the version in fish.sh to update it. On Arch Linux, dot warns if this file can hide
+pacman's copy. It leaves local files and symlinks untouched.
 Dot init installs missing plugins. After editing the list, run dot init --only fish.
 Dot update updates them and removes unlisted plugins.
 Dot doctor checks installation.
