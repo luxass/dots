@@ -6,7 +6,6 @@
 setup() {
   load "../../../tests/test-helpers"
   use_temporary_home
-  export DOT_DISPLAY_MANAGER_UNIT="$DOT_TEST_TMP/display-manager.service"
   load_dot_for_test
   use_platform_for_test arch
   COMMAND_LOG="$DOT_TEST_TMP/commands"
@@ -33,9 +32,6 @@ teardown() {
 }
 
 log() { printf '%s\n' "$*" >>"$COMMAND_LOG"; }
-
-# use_desktop: enable a display manager, as on a machine with a desktop.
-use_desktop() { : >"$DOT_DISPLAY_MANAGER_UNIT"; }
 
 pacman() {
   log "pacman $*"
@@ -83,11 +79,12 @@ makepkg() {
   fi
 }
 
-@test "a machine without a display manager gets only the CLI; a desktop also gets the app" {
-  [ "$(onepassword_packages)" = 1password-cli ]
-
-  use_desktop
-  [ "$(onepassword_packages)" = $'1password-cli\n1password' ]
+@test "Arch upgrades a CLI-only setup by building just the app" {
+  installed_cli=2.43.0-1
+  run component_onepassword_install
+  [ "$status" -eq 0 ]
+  grep -q '^makepkg .* (in 1password)$' "$COMMAND_LOG"
+  assert_fails grep -q '^makepkg .* (in 1password-cli)$' "$COMMAND_LOG"
 }
 
 @test "the CLI's wanted version comes from dot's PKGBUILD, without the network" {
@@ -124,7 +121,6 @@ makepkg() {
 }
 
 @test "install builds nothing and needs no root when every package is current" {
-  use_desktop
   installed_cli=2.43.0-1
   installed_app=8.12.50-20
 
@@ -135,7 +131,6 @@ makepkg() {
 }
 
 @test "install builds missing packages as the user, then installs them with pacman -U as root" {
-  use_desktop
 
   run component_onepassword_install
   [ "$status" -eq 0 ]
@@ -148,7 +143,6 @@ makepkg() {
 }
 
 @test "install refuses an AUR checkout from outside 1Password before makepkg runs" {
-  use_desktop
   installed_cli=2.43.0-1
   srcinfo_source=https://example.com/1password.tar.gz
 
@@ -180,6 +174,7 @@ makepkg() {
 
 @test "doctor fails when the installed CLI cannot run" {
   installed_cli=2.43.0-1
+  installed_app=8.12.50-20
   op() { return 1; }
   assert_fails component_onepassword_check
 }
@@ -187,11 +182,12 @@ makepkg() {
 @test "doctor names the missing packages" {
   op() { [ "$1" = --version ]; }
   installed_cli=2.43.0-1
+  installed_app=8.12.50-20
   run component_onepassword_check
   [ "$status" -eq 0 ]
-  [ "$output" = "✓ 1password-cli 2.43.0-1" ]
+  output_has "1password-cli 2.43.0-1" "1password 8.12.50-20"
+  installed_app=""
 
-  use_desktop
   run component_onepassword_check
   [ "$status" -eq 1 ]
   output_has "1password is missing; run 'dot init --only onepassword'"

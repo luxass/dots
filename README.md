@@ -47,8 +47,8 @@ Setup installs [packages/apt](packages/apt), then starship, mise, uv, and git-cr
 and Cua Driver are skipped. Log in again after setup changes the login shell to Fish.
 A tool that an image preinstalls in `~/.local/bin`, such as exeuntu's pi, stays in place.
 The copy dot manages comes first on PATH.
-Setup installs the [1Password CLI](dot/lib/components/onepassword.md) from the signed apt repository.
-It does not install the desktop app or sign you in.
+Setup installs the [1Password app and CLI](dot/lib/components/onepassword.md) from the signed apt repository.
+It does not launch the desktop app or sign you in.
 Commit signing stays on: forward the 1Password SSH agent with `ssh -A`
 (see [Git](dot/lib/components/git.md#linux)).
 
@@ -67,7 +67,7 @@ cd ~/dots
 
 Setup installs [packages/pacman](packages/pacman), which includes starship, mise, uv,
 rustup, and Fisher, then git-credential-github-app into `~/.local/bin`, and builds
-[1Password](dot/lib/components/onepassword.md): the CLI, and the app on a desktop.
+[1Password](dot/lib/components/onepassword.md): the CLI and desktop app.
 Arch does not support partial upgrades, so dot never runs `pacman -Sy` without `-u`.
 `dot init` runs a full system upgrade (`pacman -Syu`) before it installs missing packages,
 and `dot update` runs one when packages are outdated.

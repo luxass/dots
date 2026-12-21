@@ -132,7 +132,7 @@ Read the relevant feature reference before changing its behavior. These constrai
   next to the code. Allowed exceptions: uv on Ubuntu (Astral has no apt repository), pnpm and
   node (pinned pnpm, the same as on macOS), Fisher on Ubuntu (apt has no package), and
   git-credential-github-app (our own release, checksum-verified).
-- 1Password on apt: install only the CLI through the signed vendor repository. See `dot/lib/components/onepassword.md`.
+- 1Password on apt: download the app and CLI through the signed vendor repository. See `dot/lib/components/onepassword.md`.
 - 1Password on Arch: build with makepkg as the user, install with `pacman -U` as root. Build
   the app only from 1Password's own AUR package, after the maintainer and .SRCINFO checks;
   nothing from the AUR runs before they pass. Never use the AUR's third-party 1password-cli.

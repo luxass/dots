@@ -13,7 +13,7 @@ setup() {
   export PATH="${binary%/*}:$PATH"
   onepassword_apt_root() { printf '%s' "$fixture"; }
   dpkg() { echo amd64; }
-  dpkg-query() { [ -f "$fixture/installed" ] && echo installed; }
+  dpkg-query() { [ -f "$fixture/$3" ] && echo installed; }
   command_exists() {
     if [ "$1" = op ]; then
       [ -x "$binary" ]
@@ -31,9 +31,24 @@ setup() {
   apt_get() {
     printf 'apt %s\n' "$*" >>"$log"
     [ "$1" != "${fail_phase:-}" ] || return 1
-    if [ "$1" = install ]; then
-      install_fixture_cli
-    fi
+    local arg
+    case "$1" in
+      download)
+        for arg in "$@"; do
+          case "$arg" in
+            1password | 1password-cli) touch "$arg.deb" ;;
+          esac
+        done
+        ;;
+      install)
+        for arg in "$@"; do
+          case "$arg" in
+            */1password-cli.deb) install_fixture_cli ;;
+            */1password.deb) touch "$fixture/1password" ;;
+          esac
+        done
+        ;;
+    esac
   }
 }
 
@@ -42,7 +57,7 @@ teardown() {
 }
 
 install_fixture_cli() {
-  touch "$fixture/installed"
+  touch "$fixture/1password-cli"
   # shellcheck disable=SC2016 # the fixture reads its own argument
   printf '#!/bin/sh\n[ "$1" = --version ] || exit 1\necho 2.44.0\n' >"$binary"
   chmod +x "$binary"
@@ -55,11 +70,13 @@ stub_signing_material() {
   }
 }
 
-@test "Ubuntu installs only the CLI, scopes apt, then needs neither root nor downloads" {
+@test "Ubuntu installs both vendor packages, scopes downloads, then needs neither root nor downloads" {
   stub_signing_material
   component_onepassword_install
   grep -q '^apt update .*APT::Update::Error-Mode=any' "$log"
-  grep -q '^apt install -y .*sourceparts=- .* 1password-cli$' "$log"
+  grep -q '^apt download .*sourceparts=- .* 1password-cli 1password$' "$log"
+  grep -q '^apt install -y --no-remove /.*\.deb' "$log"
+  assert_fails grep -q '^apt install .*sourceparts' "$log"
   [ "$(<"$sources/1password.list")" = "$(onepassword_apt_source_line amd64)" ]
   [ -f "$fixture/etc/debsig/policies/AC2D62742012EA22/1password.pol" ]
   [ -f "$fixture/usr/share/debsig/keyrings/AC2D62742012EA22/debsig.gpg" ]
@@ -71,8 +88,19 @@ stub_signing_material() {
   [ ! -s "$log" ]
 }
 
+@test "Ubuntu adds the app to a CLI-only machine without replacing op" {
+  stub_signing_material
+  install_fixture_cli
+  assert_fails component_onepassword_check
+  component_onepassword_install
+  grep -q '^apt download .* 1password$' "$log"
+  assert_fails grep -q '^apt download .*1password-cli' "$log"
+  [ -f "$fixture/1password" ]
+}
+
 @test "strict Ubuntu doctor fails offline for missing, broken or shadowed op" {
   assert_fails cmd_doctor --strict --only onepassword
+  touch "$fixture/1password"
   install_fixture_cli
   printf '#!/bin/sh\nexit 1\n' >"$binary"
   assert_fails component_onepassword_check

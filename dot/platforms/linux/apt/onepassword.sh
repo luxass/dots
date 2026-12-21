@@ -1,19 +1,19 @@
 # shellcheck shell=bash
-# 1Password CLI only. apt handles subsequent upgrades. Tests replace this
+# 1Password app and CLI. apt handles subsequent upgrades. Tests replace this
 # prefix to exercise the real file operations under a temporary directory.
 onepassword_apt_root() { printf '%s' ''; }
 
 onepassword_apt_installed() {
-  [[ "$(dpkg-query -W -f='${db:Status-Status}' 1password-cli 2>/dev/null)" == installed ]]
+  [[ "$(dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null)" == installed ]]
 }
 
 onepassword_apt_arch() {
   local arch
   arch="$(dpkg --print-architecture)" || return 1
   case "$arch" in
-    amd64 | arm64 | armhf) printf '%s\n' "$arch" ;;
+    amd64) printf '%s\n' "$arch" ;;
     *)
-      print_error "1Password CLI has no supported apt repository for $arch"
+      print_error "1Password desktop has no supported apt repository for $arch"
       return 1
       ;;
   esac
@@ -89,6 +89,7 @@ onepassword_apt_prepare() {
 
 onepassword_apt_setup() {
   local root="$1" work="$2" arch source_file id="${ONEPASSWORD_SIGNING_KEY: -16}"
+  shift 2
   arch="$(onepassword_apt_arch)" || return 1
   source_file="$(onepassword_apt_source "$root" "$arch")" || return 1
   onepassword_apt_prepare "$work" || {
@@ -109,8 +110,15 @@ onepassword_apt_setup() {
     print_error "Failed to refresh $source_file. Retry with 'dot init --only onepassword'."
     return 1
   fi
-  if ! apt_get install -y "${options[@]}" 1password-cli; then
-    print_error "Failed to install 1password-cli from $source_file. Retry with 'dot init --only onepassword'."
+  # Fetch exact archives from the scoped signed index. Ubuntu sources
+  # must be enabled for the app's GTK and other dependencies at install time.
+  if ! (cd "$work" && apt_get download "${options[@]}" "$@"); then
+    print_error "Failed to download $* from $source_file. Retry with 'dot init --only onepassword'."
+    return 1
+  fi
+  local archives=("$work"/*.deb)
+  if [[ "${#archives[@]}" -ne "$#" || ! -f "${archives[0]}" ]] || ! apt_get install -y --no-remove "${archives[@]}"; then
+    print_error "Failed to install $*. Retry with 'dot init --only onepassword'."
     return 1
   fi
 }
@@ -118,10 +126,13 @@ onepassword_apt_setup() {
 onepassword_apt_check() {
   local root arch source_file version
   root="$(onepassword_apt_root)" || return 1
-  if ! onepassword_apt_installed; then
-    print_warning "1password-cli is missing. Run 'dot init --only onepassword'."
-    return 1
-  fi
+  local name
+  while read -r name; do
+    if ! onepassword_apt_installed "$name"; then
+      print_warning "$name is missing. Run 'dot init --only onepassword'."
+      return 1
+    fi
+  done < <(onepassword_packages)
   if ! same_path "$(command -v op)" "$root/usr/bin/op"; then
     print_warning "The apt 1Password CLI is missing from PATH or shadowed by another op. Expected $root/usr/bin/op."
     return 1
@@ -141,23 +152,27 @@ onepassword_apt_check() {
 }
 
 onepassword_apt_install() {
-  local root work status=0
-  if onepassword_apt_installed; then
+  local root work status=0 name missing=()
+  root="$(onepassword_apt_root)" || return 1
+  while read -r name; do
+    onepassword_apt_installed "$name" && continue
+    if [[ "$name" == 1password-cli ]] && { command_exists op || [[ -e "$root/usr/bin/op" || -L "$root/usr/bin/op" ]]; }; then
+      print_error 'An unmanaged op already exists. Resolve the conflict before installing 1password-cli.'
+      return 1
+    fi
+    missing+=("$name")
+  done < <(onepassword_packages)
+  if [[ "${#missing[@]}" -eq 0 ]]; then
     onepassword_apt_check
     return
   fi
-  root="$(onepassword_apt_root)" || return 1
-  if command_exists op || [[ -e "$root/usr/bin/op" || -L "$root/usr/bin/op" ]]; then
-    print_error 'An unmanaged op already exists. Resolve the conflict before installing 1password-cli.'
-    return 1
-  fi
-  root_allowed 'Installing 1password-cli' || return 1
+  root_allowed "Installing ${missing[*]}" || return 1
   if ! command_exists gpg || ! command_exists curl; then
     print_error "1Password setup needs gpg and curl. Run 'dot init --only packages' first."
     return 1
   fi
   work="$(mktemp -d "${TMPDIR:-/tmp}/dot-1password-apt.XXXXXX")" || return 1
-  onepassword_apt_setup "$root" "$work" || status=1
+  onepassword_apt_setup "$root" "$work" "${missing[@]}" || status=1
   rm -rf "$work"
   [[ "$status" -eq 0 ]] || return 1
   hash -r
