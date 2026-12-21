@@ -20,9 +20,9 @@ DOT_COMPONENT_ORDER=(
   pnpm           # standalone pnpm, Node.js, and pnpm globals such as sfw and pi
   rust           # rustup
   gh             # GitHub CLI extensions (needs sfw)
-  pi             # Pi extension dependencies and updates
   cua            # Cua Driver
   browse         # browse: agent access to Chrome
+  pi             # Merge MCP entries after the desktop tools are installed
   macos_defaults # macOS settings from macos/defaults.conf (macOS)
   fonts          # local font files
   rex            # Rex (missing installs only) and its configuration

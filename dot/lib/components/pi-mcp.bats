@@ -33,6 +33,49 @@ servers() {
   jq -c '.mcpServers | keys' "$mcp"
 }
 
+# shellcheck disable=SC2329 # pi_mcp_wanted calls the stub
+use_desktop_servers() {
+  cp "$PI_SHARED_MCP" "$shared"
+  command_exists() {
+    if [ "$1" = cua-driver ]; then
+      [ -e "$DOT_TEST_TMP/driver" ]
+    else
+      command -v "$1" >/dev/null
+    fi
+  }
+}
+
+@test "Linux adds available desktop tools once and keeps them when temporarily missing" {
+  use_desktop_servers
+  sync_on linux
+  [ "$(servers)" = '[]' ]
+  mkdir -p "${BROWSE_BIN%/*}"
+  touch "$BROWSE_BIN"
+  chmod +x "$BROWSE_BIN"
+  sync_on linux
+  [ "$(servers)" = '["browse"]' ]
+  touch "$DOT_TEST_TMP/driver"
+  sync_on linux
+  [ "$(servers)" = '["browse","computer"]' ]
+  cp "$mcp" "$DOT_TEST_TMP/before"
+  chmod -x "$BROWSE_BIN"
+  rm "$DOT_TEST_TMP/driver"
+  sync_on linux
+  cmp "$mcp" "$DOT_TEST_TMP/before"
+  [ "$(jq -c .servers "$record")" = '["browse","computer"]' ]
+}
+
+@test "Linux does not claim a local desktop server and macOS retains executor" {
+  use_desktop_servers
+  printf '{"mcpServers":{"computer":{"command":"local"}}}\n' >"$mcp"
+  touch "$DOT_TEST_TMP/driver"
+  sync_on linux
+  [ "$(jq -r .mcpServers.computer.command "$mcp")" = local ]
+  [ "$(jq -c .servers "$record")" = '[]' ]
+  sync_on darwin
+  [ "$(servers)" = '["browse","computer","executor"]' ]
+}
+
 @test "macOS gets shared and macOS-only servers; Linux gets only the shared ones" {
   sync_on darwin
   [ "$(servers)" = '["desk","web"]' ]
