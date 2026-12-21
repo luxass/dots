@@ -1,6 +1,6 @@
 # DOTFILES
 
-Personal macOS, headless Ubuntu, and Arch Linux (EndeavourOS) development environment managed with GNU Stow and the `dot` CLI.
+Personal macOS, Ubuntu 26.04, and Arch Linux (EndeavourOS) development environment managed with GNU Stow and the `dot` CLI.
 This repo is public-facing. [README.md](README.md) is the entry point.
 [dot/README.md](dot/README.md) explains the CLI. Operational references live beside
 component scripts under `dot/lib/components/` and `dot/platforms/`.
@@ -27,7 +27,7 @@ component scripts under `dot/lib/components/` and `dot/platforms/`.
 | browse (agent access to Chrome) | `dot/platforms/macos/browse.sh`, `shared/agents/skills/browse/` | [browse](dot/platforms/macos/browse.md) |
 | macOS settings (Dock, keyboard, Finder) | `macos/defaults.conf`, `dot/platforms/macos/macos_defaults.sh` | [macOS settings](dot/platforms/macos/macos_defaults.md) |
 | Shared Agent Skills | `shared/agents/`, `dot/lib/components/skills.sh` | [Skills](dot/lib/components/skills.md) |
-| Tests | `dot/**/*.bats`, `dot/tests/test-helpers.bash`, `dot/tests/headless-ubuntu`, `dot/tests/headless-arch` | [dot](dot/README.md#tests) |
+| Tests | `dot/**/*.bats`, `dot/tests/test-helpers.bash` | [dot](dot/README.md#tests) |
 
 ## CLI DESIGN
 
@@ -88,8 +88,8 @@ component scripts under `dot/lib/components/` and `dot/platforms/`.
 
 ## SAFETY AND LOCAL STATE
 
-- Target macOS on Apple Silicon, headless Debian/Ubuntu (apt) servers and VMs, and Arch Linux
-  (pacman; EndeavourOS and other `ID_LIKE=arch` systems). No Linux desktop configuration, WSL,
+- Target macOS on Apple Silicon, x86_64 Ubuntu 26.04 (apt), and x86_64 Arch Linux
+  (pacman; EndeavourOS and other `ID_LIKE=arch` systems). No GNOME or KDE preferences, WSL,
   or other distributions unless asked. Prefer the `dot` CLI, never bare Stow.
 - Edit files under `stow/`, not symlink targets in HOME. Do not stage or commit unless asked.
 - Never track or stow tokens, auth, private keys, private identities, histories, sessions,
@@ -196,13 +196,7 @@ Read the relevant feature reference before changing its behavior. These constrai
 - Run `dot doctor` after setup behavior changes. Use `dot info` for paths, runtimes, and status.
 - `dot hooks` installs the tracked pre-push hook and repo filters. The hook runs
   `dot secret-scan` and `dot lint`. CI runs them on macOS and Ubuntu, plus `dot init --only stow,skills`,
-  `dot doctor --only stow,skills`, and `dot unstow` in an empty HOME. Pushes to main also run
-  `dot/tests/headless-ubuntu` (full init, update, and `doctor --strict` in an `ubuntu:26.04`
-  container), and `dot/tests/headless-arch` does the same in `archlinux:latest`. Run them locally
-  after Linux setup changes; they need Docker and never change the host.
-  They send the container an archive of the tracked and unignored files and mount nothing, so
-  ignored files and `.git` stay on the host. Arch's image is x86_64 only. On another host it runs
-  emulated, and only then does the container turn off pacman's download sandbox.
+  `dot doctor --only stow,skills`, and `dot unstow` in an empty HOME.
 - The secret scanner never prints values. It skips ignored files, submodules, and history.
   Execution errors must fail the command. Reviewed exceptions in `.secret-scan-allowlist`
   match an exact source-line SHA-256 plus path. Never use whole-file or directory exclusions.

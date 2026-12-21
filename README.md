@@ -1,6 +1,6 @@
 # dots
 
-Personal dotfiles for macOS on Apple Silicon, headless Ubuntu machines, and
+Personal dotfiles for macOS on Apple Silicon, Ubuntu 26.04 desktops, and
 Arch Linux (EndeavourOS), managed with GNU Stow and the `dot` CLI.
 
 ## Setup on macOS
@@ -31,7 +31,7 @@ The [platform guide](dot/README.md#platform-ownership) maps shared components to
 
 ## Setup on Ubuntu
 
-Debian and Ubuntu servers and VMs use apt instead of Homebrew. Your account needs sudo.
+Ubuntu desktops use apt instead of Homebrew. Your account needs sudo.
 Install Git, then run the same commands:
 
 ```fish
@@ -51,7 +51,6 @@ Setup installs the [1Password CLI](dot/lib/components/onepassword.md) from the s
 It does not install the desktop app or sign you in.
 Commit signing stays on: forward the 1Password SSH agent with `ssh -A`
 (see [Git](dot/lib/components/git.md#linux)).
-`dot/tests/headless-ubuntu` runs the whole setup in an Ubuntu container.
 
 ## Setup on Arch / EndeavourOS
 
@@ -77,7 +76,6 @@ See [packages](dot/lib/components/packages.md#arch-linux) for the details.
 Log in again after setup changes the login shell to Fish.
 For SSH and commit signing on the desktop, enable the 1Password SSH agent and open a new Fish terminal.
 For remote work, [forward the agent for one session](dot/lib/components/git.md#linux).
-`dot/tests/headless-arch` runs the whole setup in an Arch Linux container.
 
 `dot --no-root` never runs sudo. A step that needs root fails and names what
 needs it. Ansible uses it on phantom after it has done those steps as root.

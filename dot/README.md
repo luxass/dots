@@ -121,11 +121,8 @@ dot/
 ├── platforms/linux/           # Linux implementations shared by both families
 │   ├── apt/                   # Ubuntu and Debian
 │   └── pacman/                # Arch and EndeavourOS
-├── tests/headless-common.bash # snapshot and interactive Fish checks
 ├── commands/<command>.sh      # cmd_<command> and cmd_<command>_usage (dashes become _)
-├── tests/test-helpers.bash    # shared bats setup: a temporary HOME, use_platform_for_test
-├── tests/headless-ubuntu      # full init, update, and doctor --strict in an Ubuntu container
-└── tests/headless-arch        # the same in an Arch Linux container
+└── tests/test-helpers.bash    # temporary HOME and platform fixtures
 ```
 
 Sourcing `dot/bin/dot` defines every function and runs nothing. The bats tests use that.
@@ -222,14 +219,3 @@ when a write, a download, or an install fails. A path that code reads at a
 fixed place, such as `/Applications/CuaDriver.app`, takes a `DOT_*` override
 (`DOT_CUA_DRIVER_APP`, `DOT_GH_EXTENSIONS_FILE`, `DOT_PACKAGES_DIR`) so that a
 test can point it at a temporary directory.
-
-`tests/headless-ubuntu` runs a full `dot init`, `dot update`, and
-`dot doctor --strict` in an Ubuntu 26.04 container. It sends the container a tar
-archive of the tracked and unignored files and mounts nothing, so ignored
-files and `.git` never enter the container. Run it after Linux setup changes.
-`tests/headless-arch` runs the same steps in an `archlinux:latest` container
-with the same snapshot. Arch publishes x86_64 images only, so on another
-host, such as an arm64 Mac, Docker emulates it. pacman's download sandbox
-cannot work under emulation, so only then does the container turn it off.
-On a native x86_64 host, as in CI, the sandbox stays on. CI runs both on
-pushes to main. Run it after Arch or pacman changes.

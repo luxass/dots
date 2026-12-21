@@ -427,9 +427,6 @@ hide_checkupdates_for_test() {
   run grep -rnE --include='*.sh' -e "$partial" "$DOT_TEST_ROOT/lib" "$DOT_TEST_ROOT/commands" "$DOT_TEST_ROOT/platforms"
   [ "$status" -le 1 ]
   matches="$output"
-  run grep -HnE -e "$partial" "$DOT_TEST_ROOT/tests/headless-arch"
-  [ "$status" -le 1 ]
-  matches+=$'\n'"$output"
   # Comments may name the forbidden command.
   matches="$(grep -vE '^([^:]+:[0-9]+:[[:space:]]*#|$)' <<<"$matches" || true)"
   [ -z "$matches" ]
