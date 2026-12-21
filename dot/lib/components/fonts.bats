@@ -4,11 +4,26 @@ load '../../tests/test-helpers'
 
 setup() {
   load_dot_for_test
+  DOT_FONTS_INSTALL_DIR="$HOME/Library/Fonts"
   mkdir -p "$DOT_FONTS_SOURCE_DIR"
 }
 
 teardown() {
   cleanup_dot_test
+}
+
+@test "Linux installs to XDG fonts and refreshes the cache only after changes" {
+  use_platform_for_test ubuntu
+  fc-cache() { printf '%s\n' "$*" >>"$HOME/cache.log"; }
+  printf face >"$DOT_FONTS_SOURCE_DIR/Example.ttf"
+  component_fonts_install
+  use_platform_for_test arch
+  component_fonts_update
+  cmp "$DOT_FONTS_SOURCE_DIR/Example.ttf" "$XDG_DATA_HOME/fonts/Example.ttf"
+  [ "$(<"$HOME/cache.log")" = "-f $XDG_DATA_HOME/fonts" ]
+  [ ! -e "$DOT_FONTS_INSTALL_DIR" ]
+  unset XDG_DATA_HOME
+  [ "$(fonts_install_dir)" = "$HOME/.local/share/fonts" ]
 }
 
 @test "fonts skips an empty source directory" {

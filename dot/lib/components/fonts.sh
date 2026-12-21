@@ -1,10 +1,17 @@
 # shellcheck shell=bash
 # Install font files the user supplies outside the public dotfiles.
-define_component fonts optional "Local fonts" darwin
+define_component fonts optional "Local fonts"
 
 readonly DOT_FONTS_REPO="git@github.com:luxass/fonts.git"
 readonly DOT_FONTS_SOURCE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/dot/fonts"
-readonly DOT_FONTS_INSTALL_DIR="$HOME/Library/Fonts"
+fonts_install_dir() {
+  if is_linux; then
+    printf '%s/fonts\n' "${XDG_DATA_HOME:-$HOME/.local/share}"
+  else
+    printf '%s/Library/Fonts\n' "$HOME"
+  fi
+}
+
 DOT_RELAY_MONO_FACES=("$DOT_FONTS_SOURCE_DIR"/dist/RelayMono-{Regular,Bold,Italic,BoldItalic}.ttf)
 readonly DOT_RELAY_MONO_FACES
 
@@ -31,7 +38,7 @@ fonts_install_file() {
     [[ -f "$destination" && ! -L "$destination" ]] || return 0
     ! cmp -s "$source" "$destination" || return 0
   fi
-  temporary="$(mktemp "$DOT_FONTS_INSTALL_DIR/.dot-font.XXXXXX")" || return 1
+  temporary="$(mktemp "${destination%/*}/.dot-font.XXXXXX")" || return 1
   if ! install -m 0644 "$source" "$temporary"; then
     rm -f "$temporary"
     return 1
@@ -45,7 +52,11 @@ fonts_install_file() {
     DOT_FONTS_REPLACED=true
     return 0
   fi
-  ln -n "$temporary" "$destination" || status=1
+  if ln -n "$temporary" "$destination"; then
+    DOT_FONTS_CHANGED=true
+  else
+    status=1
+  fi
   rm -f "$temporary" || return 1
   return "$status"
 }
@@ -82,6 +93,7 @@ component_fonts_install() {
 
   fonts_check_relay_mono_dist || return 1
 
+  DOT_FONTS_CHANGED=false
   DOT_FONTS_REPLACED=false
   # Dot owns the Relay Mono faces and replaces them when the checkout changes.
   # It never replaces other installed fonts.
@@ -91,6 +103,9 @@ component_fonts_install() {
   for source in "$DOT_FONTS_SOURCE_DIR"/*.otf "$DOT_FONTS_SOURCE_DIR"/*.ttf; do
     fonts_install_source "$source" false || return 1
   done
+  if is_linux && [[ "$DOT_FONTS_CHANGED" == true || "$DOT_FONTS_REPLACED" == true ]] && command_exists fc-cache; then
+    fc-cache -f "$(fonts_install_dir)" || return 1
+  fi
   if [[ "$DOT_FONTS_REPLACED" == true ]]; then
     print_info "Relaunch Rex and other apps that use Relay Mono to load the updated fonts."
   fi
@@ -102,8 +117,10 @@ fonts_install_source() {
   local source="$1" replace="$2"
 
   [[ -f "$source" && -s "$source" && ! -L "$source" ]] || return 0
-  mkdir -p "$DOT_FONTS_INSTALL_DIR" || return 1
-  if ! fonts_install_file "$source" "$DOT_FONTS_INSTALL_DIR/${source##*/}" "$replace"; then
+  local dir
+  dir="$(fonts_install_dir)" || return 1
+  mkdir -p "$dir" || return 1
+  if ! fonts_install_file "$source" "$dir/${source##*/}" "$replace"; then
     print_error "Could not install font ${source##*/}"
     return 1
   fi
@@ -122,7 +139,7 @@ component_fonts_check() {
   for source in "${DOT_RELAY_MONO_FACES[@]}" "$DOT_FONTS_SOURCE_DIR"/*.otf "$DOT_FONTS_SOURCE_DIR"/*.ttf; do
     [[ -f "$source" && -s "$source" && ! -L "$source" ]] || continue
     found=true
-    destination="$DOT_FONTS_INSTALL_DIR/${source##*/}"
+    destination="$(fonts_install_dir)/${source##*/}"
     if [[ ! -f "$destination" || ! -s "$destination" ]]; then
       print_warning "Missing font ${source##*/}. Run dot init --only fonts."
       incomplete=true

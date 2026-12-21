@@ -24,7 +24,7 @@ component scripts under `dot/lib/components/` and `dot/platforms/`.
 | Rex configuration | `stow/rex/.config/rex/`, `dot/lib/components/rex.sh`, `dot/platforms/{macos,linux}/rex.sh` | [Rex](dot/lib/components/rex.md) |
 | Pi customizations and reviews | `stow/pi/.pi/agent/`, `stow/plannotator/`, `dot/lib/components/pi.sh`, `pi-settings.sh`, `pi-mcp.sh` | [Pi](dot/lib/components/pi.md) |
 | Cua Driver | `dot/platforms/macos/cua.sh` | [Cua](dot/platforms/macos/cua.md) |
-| browse (agent access to Chrome) | `dot/platforms/macos/browse.sh`, `shared/agents/skills/browse/` | [browse](dot/platforms/macos/browse.md) |
+| browse (agent access to Chrome) | `dot/lib/components/browse.sh`, `shared/agents/skills/browse/` | [browse](dot/lib/components/browse.md) |
 | macOS settings (Dock, keyboard, Finder) | `macos/defaults.conf`, `dot/platforms/macos/macos_defaults.sh` | [macOS settings](dot/platforms/macos/macos_defaults.md) |
 | Shared Agent Skills | `shared/agents/`, `dot/lib/components/skills.sh` | [Skills](dot/lib/components/skills.md) |
 | Tests | `dot/**/*.bats`, `dot/tests/test-helpers.bash` | [dot](dot/README.md#tests) |

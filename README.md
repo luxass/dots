@@ -114,7 +114,7 @@ Instructions live beside each component's implementation:
 - [Shared Agent Skills](dot/lib/components/skills.md)
 - [Pi and Plannotator](dot/lib/components/pi.md)
 - [Cua Driver](dot/platforms/macos/cua.md)
-- [browse](dot/platforms/macos/browse.md)
+- [browse](dot/lib/components/browse.md)
 - [macOS settings](dot/platforms/macos/macos_defaults.md)
 - [Rex](dot/lib/components/rex.md)
 - [GitHub CLI](dot/lib/components/gh.md)

@@ -49,6 +49,15 @@ INSTALLER
   }
 }
 
+@test "Linux desktops select browse and fonts without a display probe" {
+  local platform
+  for platform in ubuntu arch; do
+    use_platform_for_test "$platform"
+    component_runs_here browse
+    component_runs_here fonts
+  done
+}
+
 @test "browse install downloads the installer to a file and runs it with --no-setup only" {
   stub_browse_download
   XDG_BIN_HOME="$DOT_TEST_TMP/elsewhere" component_browse_install

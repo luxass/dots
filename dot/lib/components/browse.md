@@ -16,7 +16,7 @@ Agents work in their own tab groups. They hand a tab to you for logins, 2FA, and
   [mcp.shared.json](../../../stow/pi/.pi/agent/mcp.shared.json). Dot adds it to
   ~/.pi/agent/mcp.json on macOS. Its tools use the `mcp__browse__` prefix through codemode.
 
-The component runs on macOS only. Linux servers have no browser.
+The same installer supports macOS and Linux. Dot ignores Ubuntu's unrelated system command named `browse`.
 
 ## Pair Chrome once
 
