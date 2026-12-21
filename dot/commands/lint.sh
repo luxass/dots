@@ -88,6 +88,7 @@ cmd_lint() {
     "$DOT_ROOT"/lib/*.sh
     "$DOT_ROOT"/lib/components/*.sh
     "$DOT_ROOT"/platforms/macos/*.sh
+    "$DOT_ROOT"/platforms/linux/*.sh
     "$DOT_ROOT"/platforms/linux/*/*.sh
     "$DOT_ROOT"/commands/*.sh
     "$DOT_ROOT"/tests/*.bash
@@ -95,7 +96,7 @@ cmd_lint() {
     "$DOT_ROOT"/tests/headless-arch
     "$DOTFILES_DIR"/.githooks/*
   )
-  tests=("$DOT_ROOT"/lib/*.bats "$DOT_ROOT"/lib/components/*.bats "$DOT_ROOT"/commands/*.bats "$DOT_ROOT"/tests/*.bats "$DOT_ROOT"/platforms/linux/*/*.bats)
+  tests=("$DOT_ROOT"/lib/*.bats "$DOT_ROOT"/lib/components/*.bats "$DOT_ROOT"/commands/*.bats "$DOT_ROOT"/tests/*.bats "$DOT_ROOT"/platforms/macos/*.bats "$DOT_ROOT"/platforms/linux/*/*.bats)
 
   lint_tool shellcheck "${files[@]}" "${tests[@]}" || return 1
   lint_tool shfmt --diff "${files[@]}" "${tests[@]}" || {

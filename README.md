@@ -111,9 +111,9 @@ Instructions live beside each component's implementation:
 - [JavaScript runtimes and install policy](dot/lib/components/pnpm.md)
 - [Shared Agent Skills](dot/lib/components/skills.md)
 - [Pi and Plannotator](dot/lib/components/pi.md)
-- [Cua Driver](dot/lib/components/cua.md)
-- [browse](dot/lib/components/browse.md)
-- [macOS settings](dot/lib/components/macos_defaults.md)
+- [Cua Driver](dot/platforms/macos/cua.md)
+- [browse](dot/platforms/macos/browse.md)
+- [macOS settings](dot/platforms/macos/macos_defaults.md)
 - [Rex](dot/lib/components/rex.md)
 - [GitHub CLI](dot/lib/components/gh.md)
 

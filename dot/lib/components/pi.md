@@ -28,7 +28,7 @@ five-day rule.
 Managed global tools are declared in [paths.sh](../paths.sh).
 
 Pi discovers linked extensions at startup.
-For native computer use, see [Cua Driver](cua.md).
+For native computer use, see [Cua Driver](../../platforms/macos/cua.md).
 
 ## Settings on each machine
 

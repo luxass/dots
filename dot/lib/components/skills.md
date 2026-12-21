@@ -60,4 +60,4 @@ No separate local inventory is needed. Record upstream SHAs in update commits wh
 
 Cua Driver is the exception: keep its native lock entry. Local changes are limited to
 LOCAL.md and the read-first note in SKILL.md. Restore both after upstream updates.
-See [Cua Driver](cua.md).
+See [Cua Driver](../../platforms/macos/cua.md).

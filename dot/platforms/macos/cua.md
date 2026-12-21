@@ -37,4 +37,4 @@ The skills component links the skill.
 
 The imported [skill pack](../../../shared/agents/skills/cua-driver/) keeps its native lock entry.
 Restore LOCAL.md and the read-first note in SKILL.md after updates.
-See [skills maintenance](skills.md).
+See [skills maintenance](../../lib/components/skills.md).

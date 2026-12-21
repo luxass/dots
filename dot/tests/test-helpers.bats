@@ -14,7 +14,7 @@ teardown() {
 # test_files: every bats file of dot, one per line.
 test_files() {
   printf '%s\n' "$DOT_TEST_ROOT"/lib/*.bats "$DOT_TEST_ROOT"/lib/components/*.bats \
-    "$DOT_TEST_ROOT"/commands/*.bats "$DOT_TEST_ROOT"/tests/*.bats "$DOT_TEST_ROOT"/platforms/linux/*/*.bats
+    "$DOT_TEST_ROOT"/commands/*.bats "$DOT_TEST_ROOT"/tests/*.bats "$DOT_TEST_ROOT"/platforms/macos/*.bats "$DOT_TEST_ROOT"/platforms/linux/*/*.bats
 }
 
 # test_lines_matching REGEX FILE...: print "FILE:LINE: TEXT" for each line

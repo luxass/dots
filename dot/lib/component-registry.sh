@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Component registry. Everything dot sets up is a component: one file in
-# dot/lib/components/<name>.sh that calls define_component and defines
+# file selected by load_components that calls define_component and defines
 #   component_<name>_install   required; must be safe to run again
 #   component_<name>_update    optional; `dot update` runs install when missing
 #   component_<name>_check     required; what `dot doctor` runs
@@ -209,17 +209,21 @@ component_is_selected() {
   [[ "$DOT_SKIP_COMPONENTS" != *" $name "* ]]
 }
 
-# load_components: source dot/lib/components/<name>.sh for every name in
+# load_components: source the explicit implementation for every name in
 # DOT_COMPONENT_ORDER, and check that each file defined its component with
 # install and check steps.
 load_components() {
-  local name
+  local name file
 
   for name in "${DOT_COMPONENT_ORDER[@]}"; do
+    case "$name" in
+      homebrew | macos_defaults | fonts | cua | browse) file="$DOT_ROOT/platforms/macos/$name.sh" ;;
+      *) file="$DOT_LIB_DIR/components/$name.sh" ;;
+    esac
     # shellcheck source=/dev/null
-    source "$DOT_LIB_DIR/components/$name.sh" || return 1
+    source "$file" || return 1
     if ! component_is_defined "$name"; then
-      print_error "Component file components/$name.sh did not call define_component $name"
+      print_error "Component file $file did not call define_component $name"
       return 1
     fi
     if ! declare -F "component_${name}_install" >/dev/null || ! declare -F "component_${name}_check" >/dev/null; then

@@ -22,7 +22,7 @@ The global `-v` (verbose) and `-y` (answer yes) flags work before or after any c
 ## How it works
 
 Everything `dot` sets up is a component: one file in
-`lib/components/<name>.sh` with up to three steps.
+`lib/components/<name>.sh` or `platforms/macos/<name>.sh` with up to three steps.
 
 | Step | Run by | Rule |
 | --- | --- | --- |
@@ -95,8 +95,8 @@ Sourcing `dot/bin/dot` defines every function and runs nothing. The bats tests u
 A component's steps are named `component_<name>_install`, `_update`, and `_check`,
 with no second name for the same step. Its helpers start with the component's name
 (`rex_...`, `pi_...`). Two components are large enough to have parts: Pi
-(`pi.sh`, `pi-settings.sh`, `pi-mcp.sh`) and Rex (`rex.sh`, `rex-macos.sh`,
-`rex-linux.sh`).
+(`pi.sh`, `pi-settings.sh`, `pi-mcp.sh`) and Rex (`rex.sh`, `platforms/macos/rex.sh`,
+`platforms/linux/rex.sh`).
 
 Three rules keep failures from damaging files:
 
