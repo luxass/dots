@@ -4,7 +4,7 @@
 # shellcheck disable=SC2329 # the onepassword functions call the command stubs
 
 setup() {
-  load "../../tests/test-helpers"
+  load "../../../tests/test-helpers"
   use_temporary_home
   export DOT_DISPLAY_MANAGER_UNIT="$DOT_TEST_TMP/display-manager.service"
   load_dot_for_test
@@ -128,7 +128,7 @@ makepkg() {
   installed_cli=2.43.0-1
   installed_app=8.12.50-20
 
-  run onepassword_install
+  run component_onepassword_install
   [ "$status" -eq 0 ]
   output_has "1password-cli 2.43.0-1" "1password 8.12.50-20"
   [ "$(grep -c '^makepkg\|^git\|^root' "$COMMAND_LOG")" -eq 0 ]
@@ -137,7 +137,7 @@ makepkg() {
 @test "install builds missing packages as the user, then installs them with pacman -U as root" {
   use_desktop
 
-  run onepassword_install
+  run component_onepassword_install
   [ "$status" -eq 0 ]
   grep -qx 'makepkg --nodeps --noconfirm --cleanbuild (in 1password-cli)' "$COMMAND_LOG"
   grep -qx "git clone --quiet --depth 1 $ONEPASSWORD_AUR_URL/1password.git $(grep -o '/[^ ]*/1password$' "$COMMAND_LOG" | head -n 1)" "$COMMAND_LOG"
@@ -152,7 +152,7 @@ makepkg() {
   installed_cli=2.43.0-1
   srcinfo_source=https://example.com/1password.tar.gz
 
-  run onepassword_install
+  run component_onepassword_install
   [ "$status" -eq 1 ]
   output_has "downloads from outside downloads.1password.com"
   [ "$(grep -c '^makepkg\|^root' "$COMMAND_LOG")" -eq 0 ]
@@ -165,7 +165,7 @@ makepkg() {
   sudo() { log "sudo $*"; }
   DOT_NO_ROOT=true
 
-  run onepassword_install
+  run component_onepassword_install
   [ "$status" -eq 1 ]
   output_has "Running 'pacman -U --noconfirm" "--no-root forbids sudo"
   [ "$(grep -c '^sudo' "$COMMAND_LOG")" -eq 0 ]
@@ -174,7 +174,7 @@ makepkg() {
 @test "install does nothing on Debian and Ubuntu" {
   use_platform_for_test ubuntu
 
-  run onepassword_install
+  run component_onepassword_install
   [ "$status" -eq 0 ]
   [ ! -s "$COMMAND_LOG" ]
 }
