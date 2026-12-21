@@ -55,6 +55,8 @@ arch_container_main() {
   commit_snapshot
   run_as_tester ./dot/bin/dot init
   run_as_tester ./dot/bin/dot link
+  run_as_tester op --version
+  pacman -Q 1password-cli
   # --no-pull: test this snapshot. It has no remote to pull from.
   run_as_tester ./dot/bin/dot update --no-pull
   run_as_tester ./dot/bin/dot doctor --strict

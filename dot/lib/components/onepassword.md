@@ -2,6 +2,26 @@
 
 On macOS, Homebrew installs the 1Password app and CLI (packages/bundle).
 
+## Ubuntu and Debian
+
+Run `dot init --only packages,onepassword` on a fresh machine. The base list
+provides curl, CA certificates, and gpg. The [CLI instructions](https://developer.1password.com/docs/cli/get-started/)
+and [Linux package instructions](https://support.1password.com/install-linux/)
+use the vendor's stable main repository at
+`https://downloads.1password.com/linux/debian/<architecture>` (amd64, arm64, armhf).
+The signing key fingerprint is `3FEF9748469ADBE15DA7CA80AC2D62742012EA22`.
+The apt source trusts this key through Signed-By. The vendor also supplies a
+debsig package signature policy and keyring for `AC2D62742012EA22`.
+
+Only `1password-cli` is installed. Setup does not install the app, sign in,
+or change SSH forwarding. For `--no-root`, prepare the repository and package
+as root first. Use `dot update` for apt upgrades. Selecting only `onepassword`
+ensures the CLI is present. If setup fails, inspect the reported source or key
+conflict before retrying `dot init --only onepassword`. Reverting dot does not
+remove the system package, source, keyrings, or policy.
+
+## Arch Linux
+
 On Arch Linux, the onepassword component installs the `op` CLI on every machine, and
 the app on machines with a desktop: a display manager is enabled
 (`/etc/systemd/system/display-manager.service` exists). Arch's default boot target is
@@ -28,7 +48,7 @@ version or the PKGBUILD's. Doctor checks that the packages are installed.
 without installing them or using root. Ansible uses it on phantom, installs the files
 as root, then runs `dot --no-root`.
 
-Debian and Ubuntu are not covered yet.
+## SSH signing
 
 To sign commits at the machine itself, turn on the app's SSH agent (Settings → Developer)
 and see [Git](git.md#linux).

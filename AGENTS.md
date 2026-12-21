@@ -132,6 +132,7 @@ Read the relevant feature reference before changing its behavior. These constrai
   next to the code. Allowed exceptions: uv on Ubuntu (Astral has no apt repository), pnpm and
   node (pinned pnpm, the same as on macOS), Fisher on Ubuntu (apt has no package), and
   git-credential-github-app (our own release, checksum-verified).
+- 1Password on apt: install only the CLI through the signed vendor repository. See `dot/lib/components/onepassword.md`.
 - 1Password on Arch: build with makepkg as the user, install with `pacman -U` as root. Build
   the app only from 1Password's own AUR package, after the maintainer and .SRCINFO checks;
   nothing from the AUR runs before they pass. Never use the AUR's third-party 1password-cli.
@@ -196,7 +197,7 @@ Read the relevant feature reference before changing its behavior. These constrai
 - `dot hooks` installs the tracked pre-push hook and repo filters. The hook runs
   `dot secret-scan` and `dot lint`. CI runs them on macOS and Ubuntu, plus `dot init --only stow,skills`,
   `dot doctor --only stow,skills`, and `dot unstow` in an empty HOME. Pushes to main also run
-  `dot/tests/headless-ubuntu` (full init, update, and `doctor --strict` in an `ubuntu:24.04`
+  `dot/tests/headless-ubuntu` (full init, update, and `doctor --strict` in an `ubuntu:26.04`
   container), and `dot/tests/headless-arch` does the same in `archlinux:latest`. Run them locally
   after Linux setup changes; they need Docker and never change the host.
   They send the container an archive of the tracked and unignored files and mount nothing, so

@@ -43,6 +43,8 @@ Setup installs [packages/apt](packages/apt), then starship, mise, uv, and git-cr
 and Cua Driver are skipped. Log in again after setup changes the login shell to Fish.
 A tool that an image preinstalls in `~/.local/bin`, such as exeuntu's pi, stays in place.
 The copy dot manages comes first on PATH.
+Setup installs the [1Password CLI](dot/lib/components/onepassword.md) from the signed apt repository.
+It does not install the desktop app or sign you in.
 Commit signing stays on: forward the 1Password SSH agent with `ssh -A`
 (see [Git](dot/lib/components/git.md#linux)).
 `dot/tests/headless-ubuntu` runs the whole setup in an Ubuntu container.

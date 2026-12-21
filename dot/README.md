@@ -57,6 +57,10 @@ not edit PATH themselves.
 A lock left by a run that was killed is taken over by the next run. If dot says
 another run holds the lock and none is active, remove that directory.
 
+On Linux, `dot init --only onepassword` installs the [1Password CLI](lib/components/onepassword.md).
+Prepare the base packages first. On Ubuntu, apt owns updates. For unattended
+`--no-root` runs, install the CLI as root first. Setup never signs in.
+
 ## Layout
 
 ```text
@@ -182,7 +186,7 @@ fixed place, such as `/Applications/CuaDriver.app`, takes a `DOT_*` override
 test can point it at a temporary directory.
 
 `tests/headless-ubuntu` runs a full `dot init`, `dot update`, and
-`dot doctor --strict` in an Ubuntu container. It sends the container a tar
+`dot doctor --strict` in an Ubuntu 26.04 container. It sends the container a tar
 archive of the tracked and unignored files and mounts nothing, so ignored
 files and `.git` never enter the container. Run it after Linux setup changes.
 `tests/headless-arch` runs the same steps in an `archlinux:latest` container

@@ -6,9 +6,6 @@
 #                  maintains it and that every source is from 1Password's server
 #   1password-cli  dot's PKGBUILD in packages/pkgbuild (the AUR's is not 1Password's)
 
-# 1Password's signing key for the app tarball and op.
-readonly ONEPASSWORD_SIGNING_KEY="3FEF9748469ADBE15DA7CA80AC2D62742012EA22"
-readonly ONEPASSWORD_KEY_URL="https://downloads.1password.com/linux/keys/1password.asc"
 readonly ONEPASSWORD_AUR_URL="https://aur.archlinux.org"
 readonly ONEPASSWORD_CLI_PKGBUILD_DIR="$PACKAGES_DIR/pkgbuild/1password-cli"
 readonly ONEPASSWORD_DISPLAY_MANAGER_UNIT="${DOT_DISPLAY_MANAGER_UNIT:-/etc/systemd/system/display-manager.service}"

@@ -23,7 +23,7 @@
 # rate limits; it is never printed.
 #
 # Environment:
-#   DOT_TEST_IMAGE  Image to test (default: ubuntu:24.04)
+#   DOT_TEST_IMAGE  Image to test (default: ubuntu:26.04)
 #   GITHUB_TOKEN    Optional token for installers that call the GitHub API
 
 # container_main: runs as root inside the container. It unpacks the snapshot,
@@ -59,6 +59,9 @@ container_main() {
   commit_snapshot
   run_as_tester ./dot/bin/dot init
   run_as_tester ./dot/bin/dot link
+  run_as_tester op --version
+  dpkg-query -W 1password-cli
+  run_as_tester ./dot/bin/dot init --only onepassword --no-root
   # --no-pull: test this snapshot. It has no remote to pull from.
   run_as_tester ./dot/bin/dot update --no-pull
   run_as_tester ./dot/bin/dot doctor --strict
@@ -159,7 +162,7 @@ main() {
   local repo image
 
   repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
-  image="${DOT_TEST_IMAGE:-ubuntu:24.04}"
+  image="${DOT_TEST_IMAGE:-ubuntu:26.04}"
 
   command -v docker >/dev/null 2>&1 || {
     echo "headless-ubuntu: docker is missing" >&2

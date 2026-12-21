@@ -171,15 +171,21 @@ makepkg() {
   [ "$(grep -c '^sudo' "$COMMAND_LOG")" -eq 0 ]
 }
 
-@test "install does nothing on Debian and Ubuntu" {
-  use_platform_for_test ubuntu
-
-  run component_onepassword_install
-  [ "$status" -eq 0 ]
+@test "an unsupported Linux family cannot pass the 1Password check" {
+  DOT_PACKAGE_MANAGER=""
+  assert_fails component_onepassword_check
+  assert_fails component_onepassword_install
   [ ! -s "$COMMAND_LOG" ]
 }
 
+@test "doctor fails when the installed CLI cannot run" {
+  installed_cli=2.43.0-1
+  op() { return 1; }
+  assert_fails component_onepassword_check
+}
+
 @test "doctor names the missing packages" {
+  op() { [ "$1" = --version ]; }
   installed_cli=2.43.0-1
   run component_onepassword_check
   [ "$status" -eq 0 ]
