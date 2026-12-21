@@ -160,7 +160,7 @@ package_command_remove() {
 
 package_command_update() {
   local package_name="${1:-all}" list_argument="${2:-all}" list_names list_name list_file
-  local entries types entry_type entry_name updated=() failed=()
+  local entries types entry_type entry_name updated=() failed=() pacman_targets=()
 
   if [[ "$#" -gt 2 ]]; then
     print_error "Too many arguments for package update"
@@ -207,6 +207,10 @@ package_command_update() {
       fi
       package_is_outdated "$entry_type" "$entry_name" || continue
 
+      if [[ "$entry_type" == pacman ]]; then
+        pacman_targets+=("$entry_name")
+        continue
+      fi
       print_info "Upgrading $entry_type package: $entry_name"
       if package_upgrade "$entry_type" "$entry_name"; then
         updated+=("$entry_name ($entry_type)")
@@ -215,6 +219,11 @@ package_command_update() {
       fi
     done 3<<<"$entries"
   done
+
+  if [[ "${#pacman_targets[@]}" -gt 0 ]]; then
+    package_upgrade pacman "${pacman_targets[@]}" || return 1
+    updated=("${pacman_targets[@]}")
+  fi
 
   if [[ "${#updated[@]}" -gt 0 ]]; then
     print_success "Upgraded ${#updated[@]} package(s):"

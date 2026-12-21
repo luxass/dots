@@ -289,6 +289,21 @@ hide_checkupdates_for_test() {
   [ -z "$(package_outdated_names pacman 2>/dev/null)" ]
 }
 
+@test "pacman fallback rejects unexpected exit statuses and database errors" {
+  use_platform_for_test arch
+  hide_checkupdates_for_test
+  pacman() { return 42; }
+  assert_fails package_upgrade_all
+  pacman() {
+    echo 'database error' >&2
+    return 1
+  }
+  run package_upgrade_all
+  [ "$status" -eq 1 ]
+  output_has "database error"
+  output_lacks "up to date"
+}
+
 @test "a failed pacman -Qq fails the installed list" {
   use_platform_for_test arch
   pacman() {

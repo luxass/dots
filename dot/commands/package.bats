@@ -223,6 +223,16 @@ use_arch_pacman_stubs() {
   [ -z "$(brew_changes)" ]
 }
 
+@test "Arch upgrades a list in one transaction without installing missing targets" {
+  use_arch_pacman_stubs
+  printf 'missing\n' >>"$PACMAN_LIST"
+  checkupdates() { printf 'bat 1 -> 2\nfd 1 -> 2\nmissing 1 -> 2\n'; }
+  run cmd_package update all base
+  [ "$status" -eq 0 ]
+  output_has "missing is not installed" "full system upgrade"
+  [ "$(<"$PACMAN_LOG")" = 'pacman -Syu --needed --noconfirm bat fd' ]
+}
+
 @test "package update on Arch upgrades nothing when checkupdates names no update" {
   use_arch_pacman_stubs
 

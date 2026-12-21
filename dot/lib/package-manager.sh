@@ -114,13 +114,15 @@ pacman_upgradable_names() {
   fi
 
   print_warning "checkupdates (pacman-contrib) or fakeroot is missing; pacman -Qu reads the package lists of the last refresh, so they may be stale"
-  names="$(LC_ALL=C pacman -Quq)" || status=$?
-  if [[ "$status" -ne 0 && -n "$names" ]]; then
+  names="$(LC_ALL=C pacman -Quq 2>&1)" || status=$?
+  if [[ "$status" -eq 1 && -z "$names" ]]; then
+    return 0
+  fi
+  if [[ "$status" -ne 0 || "$names" == *[[:blank:]]* ]]; then
+    print_error "pacman -Quq failed (status $status): $names"
     return 1
   fi
-  if [[ -n "$names" ]]; then
-    printf '%s\n' "$names"
-  fi
+  printf '%s\n' "$names"
 }
 
 # brew_without_cleanup ARGS...: run brew without its automatic cleanup or autoremove.
@@ -174,7 +176,10 @@ package_upgrade() {
     brew) brew_without_cleanup upgrade --formula "$@" ;;
     cask) brew_without_cleanup upgrade --cask "$@" ;;
     apt) apt_get install -y --only-upgrade "$@" ;;
-    pacman) pacman_as_root -Syu --needed --noconfirm "$@" ;;
+    pacman)
+      print_info "Arch requires a full system upgrade (pacman -Syu)"
+      pacman_as_root -Syu --needed --noconfirm "$@"
+      ;;
     *) unknown_package_type "$package_type" ;;
   esac
 }
