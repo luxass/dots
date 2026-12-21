@@ -1,6 +1,6 @@
 tap "anomalyco/tap", trusted: true
 tap "hashicorp/tap", trusted: { formula: ["terraform"] }
-tap "luxass/tap", trusted: { formula: ["actioneer", "agent-repos", "artifacthub-mcp"] }
+tap "luxass/tap", trusted: { formula: ["actioneer", "agent-repos"] }
 tap "oven-sh/bun", trusted: true
 
 brew "actionlint"
@@ -23,7 +23,6 @@ brew "jq"
 brew "just"
 brew "luxass/tap/actioneer"
 brew "luxass/tap/agent-repos"
-brew "luxass/tap/artifacthub-mcp"
 brew "mise"
 brew "neovim"
 brew "oven-sh/bun/bun"
