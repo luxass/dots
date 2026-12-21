@@ -1,9 +1,9 @@
 # DOTFILES
 
-Personal macOS, headless Ubuntu, and Arch Linux (EndeavourOS) development environment managed with GNU Stow and the `dot` CLI.
+Personal macOS, Ubuntu 26.04, and Arch Linux (EndeavourOS) development environment managed with GNU Stow and the `dot` CLI.
 This repo is public-facing. [README.md](README.md) is the entry point.
 [dot/README.md](dot/README.md) explains the CLI. Operational references live beside
-component scripts in `dot/lib/components/*.md`.
+component scripts under `dot/lib/components/` and `dot/platforms/`.
 
 ## WHERE TO LOOK
 
@@ -13,7 +13,7 @@ component scripts in `dot/lib/components/*.md`.
 | Component order and selection | `dot/lib/component-registry.sh` | [dot](dot/README.md) |
 | Packages | `dot/lib/components/packages.sh`, `dot/lib/package-*.sh`, `dot/commands/package.sh`, `packages/bundle*`, `packages/apt`, `packages/pacman`, `dot/lib/components/linux_extras.sh` | [Packages](dot/lib/components/packages.md) |
 | 1Password on Linux | `dot/lib/components/onepassword.sh`, `dot/commands/build-packages.sh`, `packages/pkgbuild/` | [1Password](dot/lib/components/onepassword.md) |
-| Platform detection | `dot/lib/platform.sh` | [dot](dot/README.md) |
+| Platform detection and native implementations | `dot/lib/platform.sh`, `dot/platforms/{macos,linux}/`, `dot/platforms/linux/{apt,pacman}/` | [Platform ownership](dot/README.md#platform-ownership) |
 | Paths and versions | `dot/lib/paths.sh` | |
 | Managed links | `dot/lib/components/stow.sh`, `dot/lib/file-links.sh` | [Stow](dot/lib/components/stow.md) |
 | Runtime policy and global tools | `dot/lib/components/pnpm.sh`, `stow/runtime-policy/` | [pnpm](dot/lib/components/pnpm.md) |
@@ -21,13 +21,13 @@ component scripts in `dot/lib/components/*.md`.
 | Secret scan | `dot/lib/secret-scan.sh`, `.secret-scan-allowlist` | |
 | GitHub CLI | `stow/gh/.config/gh/`, `dot/lib/components/gh.sh` | [gh](dot/lib/components/gh.md) |
 | Shell and prompt | `stow/fish/`, `stow/starship/` | [Fish](dot/lib/components/fish.md) |
-| Rex configuration | `stow/rex/.config/rex/`, `dot/lib/components/rex.sh`, `rex-macos.sh`, `rex-linux.sh` | [Rex](dot/lib/components/rex.md) |
+| Rex configuration | `stow/rex/.config/rex/`, `dot/lib/components/rex.sh`, `dot/platforms/{macos,linux}/rex.sh` | [Rex](dot/lib/components/rex.md) |
 | Pi customizations and reviews | `stow/pi/.pi/agent/`, `stow/plannotator/`, `dot/lib/components/pi.sh`, `pi-settings.sh`, `pi-mcp.sh` | [Pi](dot/lib/components/pi.md) |
-| Cua Driver | `dot/lib/components/cua.sh` | [Cua](dot/lib/components/cua.md) |
+| Cua Driver | `dot/lib/components/cua.sh`, `dot/platforms/{macos,linux}/cua.sh` | [Cua](dot/lib/components/cua.md) |
 | browse (agent access to Chrome) | `dot/lib/components/browse.sh`, `shared/agents/skills/browse/` | [browse](dot/lib/components/browse.md) |
-| macOS settings (Dock, keyboard, Finder) | `macos/defaults.conf`, `dot/lib/components/macos_defaults.sh` | [macOS settings](dot/lib/components/macos_defaults.md) |
+| macOS settings (Dock, keyboard, Finder) | `macos/defaults.conf`, `dot/platforms/macos/macos_defaults.sh` | [macOS settings](dot/platforms/macos/macos_defaults.md) |
 | Shared Agent Skills | `shared/agents/`, `dot/lib/components/skills.sh` | [Skills](dot/lib/components/skills.md) |
-| Tests | `dot/**/*.bats`, `dot/tests/test-helpers.bash`, `dot/tests/headless-ubuntu`, `dot/tests/headless-arch` | [dot](dot/README.md#tests) |
+| Tests | `dot/**/*.bats`, `dot/tests/test-helpers.bash` | [dot](dot/README.md#tests) |
 
 ## CLI DESIGN
 
@@ -39,7 +39,7 @@ component scripts in `dot/lib/components/*.md`.
   function makes a local array. Test with `/bin/bash`, not Homebrew's Bash; `dot lint` runs the
   bats tests that way.
   Runtime code must not require Node.js, Python, Ruby, or another managed language runtime.
-- Everything dot sets up is a component. `dot/lib/components/<name>.sh` calls
+- Shared components live in `dot/lib/components/`. Register macOS-only files from `dot/platforms/macos/` in `load_components`. Each file calls
   `define_component NAME required|optional "Title" [all|darwin|linux]` and defines `component_<name>_install`
   (safe to run again) and `component_<name>_check`. `component_<name>_update` is optional;
   without it, update runs install. List the name in `DOT_COMPONENT_ORDER` in
@@ -47,7 +47,7 @@ component scripts in `dot/lib/components/*.md`.
   Write each step in its `component_<name>_<step>` function; do not add a second name that only
   forwards to it. Split a large component into `<name>-<part>.sh` files that `<name>.sh` sources.
   A constant that one component uses lives in that component's file, not in `paths.sh`.
-- Platform differences live in `dot/lib/platform.sh` (`DOT_OS`, `DOT_PACKAGE_MANAGER`, `is_macos`,
+- Platform detection and root policy live in `dot/lib/platform.sh` (`DOT_OS`, `DOT_PACKAGE_MANAGER`, `is_macos`,
   `is_linux`, `run_as_root`, `sha256_digest`). Tag OS-only components instead of skipping inside
   them. Use `is_linux` branches inside a shared component only for small differences.
   Tests run as macOS by default; call `use_platform_for_test ubuntu` (or `arch`) for Linux paths.
@@ -88,8 +88,8 @@ component scripts in `dot/lib/components/*.md`.
 
 ## SAFETY AND LOCAL STATE
 
-- Target macOS on Apple Silicon, headless Debian/Ubuntu (apt) servers and VMs, and Arch Linux
-  (pacman; EndeavourOS and other `ID_LIKE=arch` systems). No Linux desktop configuration, WSL,
+- Target macOS on Apple Silicon, x86_64 Ubuntu 26.04 (apt), and x86_64 Arch Linux
+  (pacman; EndeavourOS and other `ID_LIKE=arch` systems). No GNOME or KDE preferences, WSL,
   or other distributions unless asked. Prefer the `dot` CLI, never bare Stow.
 - Edit files under `stow/`, not symlink targets in HOME. Do not stage or commit unless asked.
 - Never track or stow tokens, auth, private keys, private identities, histories, sessions,
@@ -132,6 +132,7 @@ Read the relevant feature reference before changing its behavior. These constrai
   next to the code. Allowed exceptions: uv on Ubuntu (Astral has no apt repository), pnpm and
   node (pinned pnpm, the same as on macOS), Fisher on Ubuntu (apt has no package), and
   git-credential-github-app (our own release, checksum-verified).
+- 1Password on apt: download the app and CLI through the signed vendor repository. See `dot/lib/components/onepassword.md`.
 - 1Password on Arch: build with makepkg as the user, install with `pacman -U` as root. Build
   the app only from 1Password's own AUR package, after the maintainer and .SRCINFO checks;
   nothing from the AUR runs before they pass. Never use the AUR's third-party 1password-cli.
@@ -168,6 +169,7 @@ Read the relevant feature reference before changing its behavior. These constrai
   Do not bind a theme shortcut or add Neovim or Twitch integration.
 - Fish: Fisher installs declared `fish_plugins` outside the repo. Never commit plugin files,
   `fish_variables`, or generated completions.
+- Personal desktops: fonts, browse, Cua and both 1Password packages are defaults. Do not probe a display manager. Run Cua and browse before Pi. Keep SSH forwarding and skip remote GUI permission prompts.
 - Cua Driver: ask before stopping a running daemon and warn about interrupted computer-use
   sessions. Abort if it does not stop. Stow never installs or launches it.
   The human approves macOS permission dialogs.
@@ -195,13 +197,7 @@ Read the relevant feature reference before changing its behavior. These constrai
 - Run `dot doctor` after setup behavior changes. Use `dot info` for paths, runtimes, and status.
 - `dot hooks` installs the tracked pre-push hook and repo filters. The hook runs
   `dot secret-scan` and `dot lint`. CI runs them on macOS and Ubuntu, plus `dot init --only stow,skills`,
-  `dot doctor --only stow,skills`, and `dot unstow` in an empty HOME. Pushes to main also run
-  `dot/tests/headless-ubuntu` (full init, update, and `doctor --strict` in an `ubuntu:24.04`
-  container), and `dot/tests/headless-arch` does the same in `archlinux:latest`. Run them locally
-  after Linux setup changes; they need Docker and never change the host.
-  They send the container an archive of the tracked and unignored files and mount nothing, so
-  ignored files and `.git` stay on the host. Arch's image is x86_64 only. On another host it runs
-  emulated, and only then does the container turn off pacman's download sandbox.
+  `dot doctor --only stow,skills`, and `dot unstow` in an empty HOME.
 - The secret scanner never prints values. It skips ignored files, submodules, and history.
   Execution errors must fail the command. Reviewed exceptions in `.secret-scan-allowlist`
   match an exact source-line SHA-256 plus path. Never use whole-file or directory exclusions.

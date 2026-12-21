@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # browse: lets agents use the signed-in Chrome through an MCP server and a Chrome extension.
 # Dot installs the binary only when it is missing. browse updates itself.
-define_component browse optional "browse (agent access to Chrome)" darwin
+define_component browse optional "browse (agent access to Chrome)"
 
 readonly BROWSE_INSTALL_URL="https://opencode.ai/browse/install"
 # The hint is shown after install and by doctor until a Chrome profile is paired.

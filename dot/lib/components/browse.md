@@ -12,11 +12,11 @@ Agents work in their own tab groups. They hand a tab to you for logins, 2FA, and
   installs only the program. It does not change agent configuration files.
 - Dot update does the same. browse updates itself every hour, so dot never replaces it.
 - Dot doctor checks the program and warns until a browser is paired.
-- Pi's MCP entry is the `browse` server under `macosMcpServers` in
+- Pi's MCP entry is the `browse` server under `mcpServers` in
   [mcp.shared.json](../../../stow/pi/.pi/agent/mcp.shared.json). Dot adds it to
-  ~/.pi/agent/mcp.json on macOS. Its tools use the `mcp__browse__` prefix through codemode.
+  ~/.pi/agent/mcp.json on macOS and on Linux with browse installed. Its tools use the `mcp__browse__` prefix through codemode.
 
-The component runs on macOS only. Linux servers have no browser.
+The same installer supports macOS and Linux. Dot ignores Ubuntu's unrelated system command named `browse`.
 
 ## Pair Chrome once
 

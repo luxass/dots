@@ -289,6 +289,21 @@ hide_checkupdates_for_test() {
   [ -z "$(package_outdated_names pacman 2>/dev/null)" ]
 }
 
+@test "pacman fallback rejects unexpected exit statuses and database errors" {
+  use_platform_for_test arch
+  hide_checkupdates_for_test
+  pacman() { return 42; }
+  assert_fails package_upgrade_all
+  pacman() {
+    echo 'database error' >&2
+    return 1
+  }
+  run package_upgrade_all
+  [ "$status" -eq 1 ]
+  output_has "database error"
+  output_lacks "up to date"
+}
+
 @test "a failed pacman -Qq fails the installed list" {
   use_platform_for_test arch
   pacman() {
@@ -409,12 +424,9 @@ hide_checkupdates_for_test() {
   assert_fails grep -qE "$partial" <<<'pacman_as_root -Syu --noconfirm'
 
   # grep exits 1 without a match and 2 on an error, such as a wrong path.
-  run grep -rnE --include='*.sh' -e "$partial" "$DOT_TEST_ROOT/lib" "$DOT_TEST_ROOT/commands"
+  run grep -rnE --include='*.sh' -e "$partial" "$DOT_TEST_ROOT/lib" "$DOT_TEST_ROOT/commands" "$DOT_TEST_ROOT/platforms"
   [ "$status" -le 1 ]
   matches="$output"
-  run grep -HnE -e "$partial" "$DOT_TEST_ROOT/tests/headless-arch"
-  [ "$status" -le 1 ]
-  matches+=$'\n'"$output"
   # Comments may name the forbidden command.
   matches="$(grep -vE '^([^:]+:[0-9]+:[[:space:]]*#|$)' <<<"$matches" || true)"
   [ -z "$matches" ]

@@ -1,6 +1,6 @@
 # Homebrew, apt, and pacman packages
 
-Dot picks the package manager from the platform ([platform.sh](../../platform.sh)):
+Dot picks the package manager from the platform ([platform.sh](../platform.sh)):
 Homebrew on macOS, apt on Debian and Ubuntu, and pacman on Arch Linux. Distributions
 built on Arch, such as EndeavourOS, say `ID_LIKE=arch` in /etc/os-release and use pacman too.
 Other systems have no package step.
@@ -46,6 +46,7 @@ package built for newer libraries than the machine has. So dot never runs
   `pacman -Syu --noconfirm` first, which refreshes the package lists and upgrades the
   whole system, then installs packages/pacman in one batch with
   `pacman -S --needed --noconfirm`.
+- A list upgrade runs one full upgrade if any installed entry is outdated. It skips missing entries.
 - Dot update asks `checkupdates` (below) for upgradable packages and runs
   `pacman -Syu --noconfirm`, a full system upgrade, only when there are some. An
   up-to-date system needs no root.

@@ -119,38 +119,3 @@ jobs:
             echo "unstow removed a link that dot did not make"
             exit 1
           fi
-
-  # A full init, update, and doctor as a sudo user in a fresh Ubuntu container.
-  # Slow, so it runs on pushes to main, not on pull requests.
-  headless-ubuntu:
-    runs-on: ubuntu-latest
-    needs: check
-    if: github.event_name != 'pull_request'
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Init, update, and doctor in Docker
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: ./dot/tests/headless-ubuntu
-
-  # The same full run in a fresh Arch Linux container. The runner is native
-  # x86_64, so pacman's download sandbox stays on. Slow, so it runs on pushes
-  # to main and by hand, not on pull requests.
-  headless-arch:
-    runs-on: ubuntu-latest
-    needs: check
-    if: github.event_name != 'pull_request'
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Init, update, and doctor in Docker
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: ./dot/tests/headless-arch

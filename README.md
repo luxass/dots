@@ -1,7 +1,7 @@
 # dots
 
-Personal dotfiles for macOS on Apple Silicon, headless Ubuntu machines, and
-Arch Linux (EndeavourOS), managed with GNU Stow and the `dot` CLI.
+Personal dotfiles for macOS on Apple Silicon, x86_64 Ubuntu 26.04, and
+x86_64 Arch Linux (EndeavourOS) desktops, managed with GNU Stow and the `dot` CLI.
 
 ## Setup on macOS
 
@@ -25,9 +25,22 @@ on Arch Linux rustup comes from pacman, and setup sets the stable toolchain as t
 Fish loads `~/.cargo/env.fish` when present. `dot doctor` checks for rustup.
 Authenticate apps separately. Credentials are not part of these dotfiles.
 
+The [platform guide](dot/README.md#platform-ownership) maps shared components to
+`dot/platforms/macos/`, `dot/platforms/linux/apt/` (Ubuntu and Debian), and
+`dot/platforms/linux/pacman/` (Arch and EndeavourOS). Linux never needs Homebrew.
+
+## Desktop tools
+
+All three desktops get the [1Password app and CLI](dot/lib/components/onepassword.md),
+[local fonts](dot/lib/components/fonts.md), [browse](dot/lib/components/browse.md)
+and [Cua Driver](dot/lib/components/cua.md) by default. Supply licensed fonts
+separately. Pair the browser and approve desktop access yourself.
+To leave out a tool, use `--skip`, for example `dot init --skip browse,cua`.
+Linux setup does not change GNOME or KDE preferences.
+
 ## Setup on Ubuntu
 
-Debian and Ubuntu servers and VMs use apt instead of Homebrew. Your account needs sudo.
+Ubuntu desktops use apt instead of Homebrew. Your account needs sudo.
 Install Git, then run the same commands:
 
 ```fish
@@ -43,9 +56,10 @@ Setup installs [packages/apt](packages/apt), then starship, mise, uv, and git-cr
 and Cua Driver are skipped. Log in again after setup changes the login shell to Fish.
 A tool that an image preinstalls in `~/.local/bin`, such as exeuntu's pi, stays in place.
 The copy dot manages comes first on PATH.
-Commit signing stays on: forward the 1Password SSH agent with `ssh -A`
-(see [Git](dot/lib/components/git.md#linux)).
-`dot/tests/headless-ubuntu` runs the whole setup in an Ubuntu container.
+Setup installs the [1Password app and CLI](dot/lib/components/onepassword.md) from the signed apt repository.
+It does not launch the desktop app or sign you in.
+Enable the 1Password SSH agent locally and open a new Fish terminal. For remote work,
+[forward the agent for one session](dot/lib/components/git.md#linux).
 
 ## Setup on Arch / EndeavourOS
 
@@ -62,7 +76,7 @@ cd ~/dots
 
 Setup installs [packages/pacman](packages/pacman), which includes starship, mise, uv,
 rustup, and Fisher, then git-credential-github-app into `~/.local/bin`, and builds
-[1Password](dot/lib/components/onepassword.md): the CLI, and the app on a desktop.
+[1Password](dot/lib/components/onepassword.md): the CLI and desktop app.
 Arch does not support partial upgrades, so dot never runs `pacman -Sy` without `-u`.
 `dot init` runs a full system upgrade (`pacman -Syu`) before it installs missing packages,
 and `dot update` runs one when packages are outdated.
@@ -71,7 +85,6 @@ See [packages](dot/lib/components/packages.md#arch-linux) for the details.
 Log in again after setup changes the login shell to Fish.
 For SSH and commit signing on the desktop, enable the 1Password SSH agent and open a new Fish terminal.
 For remote work, [forward the agent for one session](dot/lib/components/git.md#linux).
-`dot/tests/headless-arch` runs the whole setup in an Arch Linux container.
 
 `dot --no-root` never runs sudo. A step that needs root fails and names what
 needs it. Ansible uses it on phantom after it has done those steps as root.
@@ -111,7 +124,7 @@ Instructions live beside each component's implementation:
 - [Pi and Plannotator](dot/lib/components/pi.md)
 - [Cua Driver](dot/lib/components/cua.md)
 - [browse](dot/lib/components/browse.md)
-- [macOS settings](dot/lib/components/macos_defaults.md)
+- [macOS settings](dot/platforms/macos/macos_defaults.md)
 - [Rex](dot/lib/components/rex.md)
 - [GitHub CLI](dot/lib/components/gh.md)
 

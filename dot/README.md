@@ -22,7 +22,7 @@ The global `-v` (verbose) and `-y` (answer yes) flags work before or after any c
 ## How it works
 
 Everything `dot` sets up is a component: one file in
-`lib/components/<name>.sh` with up to three steps.
+`lib/components/<name>.sh` or `platforms/macos/<name>.sh` with up to three steps.
 
 | Step | Run by | Rule |
 | --- | --- | --- |
@@ -57,6 +57,45 @@ not edit PATH themselves.
 A lock left by a run that was killed is taken over by the next run. If dot says
 another run holds the lock and none is active, remove that directory.
 
+On Linux, `dot init --only onepassword` installs the [1Password app and CLI](lib/components/onepassword.md).
+Prepare the base packages first. On Ubuntu, apt owns updates. For unattended
+`--no-root` runs, prepare both packages as root first. Setup never signs in.
+
+## Platform ownership
+
+Keep the command names and configuration shared. Install each tool with the
+native package manager. [Platform detection](lib/platform.sh) reads the kernel
+and Linux `ID` and `ID_LIKE`. Every target is a personal desktop. The registry does
+not probe for a display manager. An SSH session still keeps its forwarded
+agent and skips graphical permission prompts.
+
+```mermaid
+flowchart TD
+  CLI[init / update / doctor] --> Registry[One ordered component registry]
+  Registry --> Shared[Shared components and Stow configuration]
+  Registry --> Mac[macOS-only components]
+  Shared --> Native[Explicit native implementations]
+  Native --> Mac
+  Native --> Linux[Linux: Rex, Cua and credential helper]
+  Linux --> Apt[Ubuntu and Debian: apt]
+  Linux --> Pacman[Arch and EndeavourOS: pacman]
+```
+
+| To change | Start here |
+| --- | --- |
+| Which components run | [Registry](lib/component-registry.sh): `DOT_COMPONENT_ORDER` and `load_components` |
+| Which packages to install | [Native lists](../packages/) and [list editing](lib/package-lists.sh) |
+| Which installed packages to upgrade | [Shared transaction selection](lib/package-manager.sh) |
+| Native commands and upgrade rules | [Homebrew](platforms/macos/packages.sh), [apt](platforms/linux/apt/packages.sh), [pacman](platforms/linux/pacman/packages.sh) |
+| Tools absent from Linux lists | [Linux extras](lib/components/linux_extras.sh), [apt installers](platforms/linux/apt/tools.sh), [credential helper](platforms/linux/git-credential-helper.sh) |
+| Desktop tools | [Fonts](lib/components/fonts.sh), [browse](lib/components/browse.sh), [Cua](lib/components/cua.sh) and [Pi MCP merge](lib/components/pi-mcp.sh) |
+| 1Password installation | [Linux component](lib/components/onepassword.sh), [apt repository](platforms/linux/apt/onepassword.sh), [Arch builds](platforms/linux/pacman/onepassword.sh) |
+
+Use the native list when a package needs no extra work. Keep short differences
+in shared components. Put substantial platform code under `platforms/` and
+source it explicitly. Loading a module must not change the machine. Tests
+select a simulated platform after the CLI loads.
+
 ## Layout
 
 ```text
@@ -77,22 +116,24 @@ dot/
 │   ├── package-manager.sh     # Homebrew, apt, and pacman install, upgrade, uninstall, list
 │   ├── component-registry.sh  # define_component, DOT_COMPONENT_ORDER, --only/--skip
 │   ├── component-runner.sh    # run_component_phase install|update|check, summary
-│   ├── components/<name>.sh   # one per component, with <name>.md beside it
+│   ├── components/<name>.sh   # shared lifecycle and component references
 │   ├── components/<name>-<part>.sh  # a part of a large component; <name>.sh sources it
 │   └── *.bats                 # tests, next to the code they cover
+├── platforms/macos/           # Homebrew, Mac components, and Rex
+├── platforms/linux/           # Linux implementations shared by both families
+│   ├── apt/                   # Ubuntu and Debian
+│   └── pacman/                # Arch and EndeavourOS
 ├── commands/<command>.sh      # cmd_<command> and cmd_<command>_usage (dashes become _)
-├── tests/test-helpers.bash    # shared bats setup: a temporary HOME, use_platform_for_test
-├── tests/headless-ubuntu      # full init, update, and doctor --strict in an Ubuntu container
-└── tests/headless-arch        # the same in an Arch Linux container
+└── tests/test-helpers.bash    # temporary HOME and platform fixtures
 ```
 
 Sourcing `dot/bin/dot` defines every function and runs nothing. The bats tests use that.
 
 A component's steps are named `component_<name>_install`, `_update`, and `_check`,
 with no second name for the same step. Its helpers start with the component's name
-(`rex_...`, `pi_...`). Two components are large enough to have parts: Pi
-(`pi.sh`, `pi-settings.sh`, `pi-mcp.sh`) and Rex (`rex.sh`, `rex-macos.sh`,
-`rex-linux.sh`).
+(`rex_...`, `pi_...`). Examples include Pi
+(`pi.sh`, `pi-settings.sh`, `pi-mcp.sh`) and Rex (`rex.sh`, `platforms/macos/rex.sh`,
+`platforms/linux/rex.sh`).
 
 Three rules keep failures from damaging files:
 
@@ -147,6 +188,12 @@ listed command has no `--help`.
 
 ## Tests
 
+CI exercises the CLI on macOS and Ubuntu with temporary homes, mocked native
+installers, and real Stow and skills links. It does not install all packages
+or test a live graphical session. Before relying on a new installer, test it
+on an approved desktop. Run `dot doctor --strict` and confirm font discovery,
+manual browser pairing and Cua permissions locally.
+
 `dot lint` runs shellcheck, shfmt, and every `*.bats` file at the versions
 pinned in `.mise.toml`. The bats tests run on `/bin/bash`, which is Bash 3.2 on
 macOS, even when a newer Bash is first on PATH. Test files run several at a
@@ -180,14 +227,3 @@ when a write, a download, or an install fails. A path that code reads at a
 fixed place, such as `/Applications/CuaDriver.app`, takes a `DOT_*` override
 (`DOT_CUA_DRIVER_APP`, `DOT_GH_EXTENSIONS_FILE`, `DOT_PACKAGES_DIR`) so that a
 test can point it at a temporary directory.
-
-`tests/headless-ubuntu` runs a full `dot init`, `dot update`, and
-`dot doctor --strict` in an Ubuntu container. It sends the container a tar
-archive of the tracked and unignored files and mounts nothing, so ignored
-files and `.git` never enter the container. Run it after Linux setup changes.
-`tests/headless-arch` runs the same steps in an `archlinux:latest` container
-with the same snapshot. Arch publishes x86_64 images only, so on another
-host, such as an arm64 Mac, Docker emulates it. pacman's download sandbox
-cannot work under emulation, so only then does the container turn it off.
-On a native x86_64 host, as in CI, the sandbox stays on. CI runs both on
-pushes to main. Run it after Arch or pacman changes.

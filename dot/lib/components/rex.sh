@@ -3,16 +3,16 @@
 # Rex: the app's updater on macOS, apt or pacman on Linux.
 #   install  offers Rex only when it is missing, then configures it
 #   update   only configures: reloads init.lua and applies settings
-# rex-macos.sh and rex-linux.sh hold each platform's steps. This file holds the
+# platforms/{macos,linux}/rex.sh hold each platform's steps. This file holds the
 # component steps and the setup both platforms share: terminfo and agent skills.
 define_component rex optional "Rex"
 
 readonly REX_INSTALLATION_URL="https://www.superlogical.com/rex/docs/installation"
 
-# shellcheck source=rex-macos.sh
-source "$DOT_LIB_DIR/components/rex-macos.sh"
-# shellcheck source=rex-linux.sh
-source "$DOT_LIB_DIR/components/rex-linux.sh"
+# shellcheck source=../../platforms/macos/rex.sh
+source "$DOT_ROOT/platforms/macos/rex.sh"
+# shellcheck source=../../platforms/linux/rex.sh
+source "$DOT_ROOT/platforms/linux/rex.sh"
 
 # rex_require_valid_config CLI: the Rex configuration (init.lua) loads.
 rex_require_valid_config() {

@@ -1,11 +1,19 @@
 # Cua Driver
 
-Pi declares Cua Driver through native MCP as the `computer` server under `macosMcpServers`
-in [mcp.shared.json](../../../stow/pi/.pi/agent/mcp.shared.json). Dot adds it to ~/.pi/agent/mcp.json on macOS.
+Pi declares Cua Driver through native MCP as the `computer` server under `mcpServers`
+in [mcp.shared.json](../../../stow/pi/.pi/agent/mcp.shared.json). Dot adds it to ~/.pi/agent/mcp.json on macOS and on Linux with the driver installed.
 It runs cua-driver mcp with standard permissions, without startup grants or approval bypasses.
 No adapter extension, Cua Spaces, or VM is required.
 
-## Set up permissions
+## Linux
+
+The [vendor installer](https://cua.ai/driver/install.sh) installs the driver in
+`~/.local/bin`. Dot disables automatic agent connection, GUI tests and PATH edits.
+Run `cua-driver doctor` in your local graphical session to inspect X11, XWayland
+or native Wayland access. A running daemon does not guarantee screen capture or input.
+Dot never opens permission dialogs over SSH.
+
+## Set up macOS permissions
 
 Dot init installs Cua Driver through the [official installer](https://cua.ai/docs/cua-driver/quickstart).
 The signed app goes in /Applications and the CLI in ~/.local/bin.

@@ -51,29 +51,21 @@ fish_fisher_file() {
   printf '%s\n' "${XDG_DATA_HOME:-$HOME/.local/share}/fisher/functions/fisher.fish"
 }
 
-# fish_remove_downloaded_fisher: on Arch Linux, delete the fisher.fish that an
-# earlier dot downloaded. It comes first on fish_function_path, so it would hide
-# pacman's copy. Only dot writes that file: fish_plugins never lists Fisher.
-fish_remove_downloaded_fisher() {
-  local file
-
-  file="$(fish_fisher_file)"
-  [[ -f "$file" ]] || return 0
-  print_info "Removing the downloaded $(pretty_path "$file"); Fisher comes from pacman"
-  rm -f "$file"
-}
-
 # fish_install_fisher: on Debian and Ubuntu, install the pinned fisher.fish
 # when it is missing or another version.
 fish_install_fisher() {
   local file temp_file
 
   is_linux || return 0
-  if [[ "$DOT_PACKAGE_MANAGER" == pacman ]]; then
-    fish_remove_downloaded_fisher
-    return
-  fi
   file="$(fish_fisher_file)"
+  if [[ "$DOT_PACKAGE_MANAGER" == pacman ]]; then
+    # The path alone cannot tell us who installed this copy.
+    if [[ -e "$file" || -L "$file" ]]; then
+      print_warning "$(pretty_path "$file") can hide Fisher from pacman. Review this file before moving it."
+    fi
+    return 0
+  fi
+  [[ "$DOT_PACKAGE_MANAGER" == apt ]] || return 1
   if fish_has_fisher && [[ "$(fish -c 'fisher --version' 2>/dev/null)" == *" $FISHER_RELEASE_VERSION" ]]; then
     print_verbose "Fisher $FISHER_RELEASE_VERSION is installed"
     return 0

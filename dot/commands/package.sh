@@ -159,8 +159,7 @@ package_command_remove() {
 }
 
 package_command_update() {
-  local package_name="${1:-all}" list_argument="${2:-all}" list_names list_name list_file
-  local entries types entry_type entry_name updated=() failed=()
+  local package_name="${1:-all}" list_argument="${2:-all}" list_names
 
   if [[ "$#" -gt 2 ]]; then
     print_error "Too many arguments for package update"
@@ -175,58 +174,7 @@ package_command_update() {
     return
   fi
 
-  # checkupdates finds pacman's outdated packages without a refresh; the
-  # upgrade below is the full one.
-  if [[ "$DOT_PACKAGE_MANAGER" != pacman ]]; then
-    print_info "Updating the $(package_manager_label) package index"
-    package_refresh_index || return 1
-  fi
-  if [[ "$list_argument" == all ]]; then
-    package_upgrade_all
-    return
-  fi
-
-  for list_name in $list_names; do
-    list_file="$(package_list_file "$list_name")" || return 1
-    if [[ "$list_name" == work ]]; then
-      validate_work_brewfile "$list_file" || return 1
-    fi
-    entries="$(read_package_list "$list_file")"
-    [[ -n "$entries" ]] || continue
-    types="$(package_entry_types "$entries")"
-    # shellcheck disable=SC2086 # one word per package type
-    load_package_names installed $types || return 1
-    # shellcheck disable=SC2086
-    load_package_names outdated $types || return 1
-
-    # The list is on file descriptor 3, so an upgrade that reads stdin cannot swallow it.
-    while IFS=$'\t' read -r -u 3 entry_type entry_name; do
-      if ! package_is_installed "$entry_type" "$entry_name"; then
-        print_warning "$entry_type package $entry_name is not installed; skipping"
-        continue
-      fi
-      package_is_outdated "$entry_type" "$entry_name" || continue
-
-      print_info "Upgrading $entry_type package: $entry_name"
-      if package_upgrade "$entry_type" "$entry_name"; then
-        updated+=("$entry_name ($entry_type)")
-      else
-        failed+=("$entry_name ($entry_type)")
-      fi
-    done 3<<<"$entries"
-  done
-
-  if [[ "${#updated[@]}" -gt 0 ]]; then
-    print_success "Upgraded ${#updated[@]} package(s):"
-    printf '  - %s\n' "${updated[@]}"
-  elif [[ "${#failed[@]}" -eq 0 ]]; then
-    print_success "Every package in the $list_argument list is up to date"
-  fi
-  if [[ "${#failed[@]}" -gt 0 ]]; then
-    print_error "Failed to upgrade ${#failed[@]} package(s):"
-    printf '  - %s\n' "${failed[@]}" >&2
-    return 1
-  fi
+  package_update_lists "$list_argument" "$list_names"
 }
 
 # update_one_package NAME LIST_ARGUMENT LIST_NAMES: upgrade one installed

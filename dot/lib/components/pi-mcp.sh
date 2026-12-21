@@ -2,7 +2,7 @@
 # Part of the pi component (pi.sh sources this file): shared MCP servers.
 # Each machine keeps a real mcp.json. Dot adds the shared servers for this OS
 # and removes the ones it added that the shared file dropped.
-# macosMcpServers (Cua Driver, browse) only exist on macOS.
+# Only macOS gets executor. Linux desktop tools can be skipped.
 
 readonly PI_SHARED_MCP="$PI_PACKAGE_DIR/agent/mcp.shared.json"
 
@@ -15,9 +15,29 @@ pi_shared_mcp_valid() {
   jq -e '(.mcpServers | type == "object") and ((.macosMcpServers // {}) | type == "object")' "$1" >/dev/null 2>&1
 }
 
-# pi_mcp_wanted SHARED OS: the shared servers for OS (darwin or linux), as JSON.
+# pi_mcp_wanted SHARED OS FILE OWNED: on Linux, only add available tools.
+# Leave local definitions alone. Keep an existing managed entry unchanged
+# when its binary is temporarily absent, without losing the ownership record.
 pi_mcp_wanted() {
-  jq -c --arg os "$2" '.mcpServers + (if $os == "darwin" then (.macosMcpServers // {}) else {} end)' "$1"
+  local computer=false browse=false
+  if [[ "$2" == linux ]]; then
+    command_exists cua-driver && computer=true
+    [[ -x "$BROWSE_BIN" ]] && browse=true
+  fi
+  jq -c --arg os "$2" --slurpfile current "$3" --argjson owned "$4" \
+    --argjson computer "$computer" --argjson browse "$browse" '
+    if $os == "darwin" then .mcpServers + (.macosMcpServers // {})
+    else
+      ($current[0].mcpServers // {}) as $local
+      | {computer: $computer, browse: $browse} as $available
+      | .mcpServers | with_entries(
+          .key as $k
+          | if ($available | has($k) | not) then .
+            elif ($local | has($k)) and ($owned | index($k)) == null then empty
+            elif $available[$k] then .
+            elif ($local | has($k)) then .value = $local[$k]
+            else empty end)
+    end' "$1"
 }
 
 # pi_mcp_owned RECORD: the server names dot added before, as a JSON list.
@@ -67,8 +87,8 @@ pi_sync_mcp() {
     pi_write_json_atomically "$record" '{servers: ((.mcpServers // {}) | keys)}' "$file" || return 1
   fi
 
-  want="$(pi_mcp_wanted "$shared" "$os")" || return 1
   owned="$(pi_mcp_owned "$record")" || return 1
+  want="$(pi_mcp_wanted "$shared" "$os" "$file" "$owned")" || return 1
   if ! pi_mcp_merged "$file" "$want" "$owned" | jq -e --slurpfile current "$file" '. == $current[0]' >/dev/null; then
     backup="$BACKUP_ROOT/$DOT_RUN_ID/${file#"$HOME"/}"
     if ! mkdir -p "$(dirname "$backup")" || ! cp -p "$file" "$backup"; then
@@ -98,8 +118,8 @@ pi_check_mcp() {
     print_warning "MCP servers are not a local file yet; run 'dot init --only pi'"
     return 0
   fi
-  want="$(pi_mcp_wanted "$shared" "$os")" || return 1
   owned="$(pi_mcp_owned "$record")" || return 1
+  want="$(pi_mcp_wanted "$shared" "$os" "$file" "$owned")" || return 1
   if pi_mcp_merged "$file" "$want" "$owned" | jq -e --slurpfile current "$file" '. == $current[0]' >/dev/null; then
     print_success "MCP servers match the shared file"
   else
