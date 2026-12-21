@@ -1,6 +1,7 @@
 # 1Password
 
-On macOS, Homebrew installs the 1Password app and CLI (packages/bundle).
+On macOS, Homebrew installs the 1Password app and CLI (packages/bundle). On every
+platform, the onepassword component reports [app preferences](#preferences) that differ.
 
 ## Ubuntu and Debian
 
@@ -46,6 +47,40 @@ version or the PKGBUILD's. Doctor checks that the packages are installed.
 `dot build-packages DIR` builds what is missing or outdated and prints the package files,
 without installing them or using root. Ansible uses it on phantom, installs the files
 as root, then runs `dot --no-root`.
+
+## Preferences
+
+`ONEPASSWORD_PREFERENCES` in [onepassword.sh](onepassword.sh) lists the app
+preferences every desktop should have. `dot init`, `dot update`, and `dot doctor`
+read the app's settings.json and warn about each preference that differs, with
+where to change it. Change them in the app: Settings → Security
+(`onepassword://settings/security`) and Settings → Developer
+(`onepassword://settings/developers`).
+
+Dot never writes settings.json. 1Password signs each setting it saves with a key
+that is only available while the app is unlocked, and resets unsigned sensitive
+settings to their default
+([About the security of your 1Password desktop app settings](https://support.1password.com/settings-security/)).
+On phantom, an auto-lock value edited in the file was removed at the next unlock.
+MDM configuration profiles cover only some settings on macOS and none on Linux, and
+none of the SSH agent or developer settings.
+
+| Platform | Settings file |
+| --- | --- |
+| macOS | `~/Library/Group Containers/2BUA8C4S2C.com.1password/Library/Application Support/1Password/Data/settings/settings.json` |
+| Linux | `~/.config/1Password/settings/settings.json` |
+
+The app stores only changed settings. A missing key counts as its documented
+default (the SSH agent is off; new installs of 8.12.50 and later approve once for
+each app, for 8 hours). Other missing keys are reported as not set; changing the
+setting in the app saves it.
+
+On Linux, CLI integration needs Settings → Security → Unlock using system
+authentication, and its prompts appear on the machine's own screen.
+
+The SSH agent's key list, `~/.config/1Password/ssh/agent.toml`, is not managed.
+Without it, the agent offers the keys in your Personal or Private vault
+([SSH agent config file](https://www.1password.dev/ssh/agent/config)).
 
 ## SSH signing
 

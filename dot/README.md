@@ -60,6 +60,7 @@ another run holds the lock and none is active, remove that directory.
 On Linux, `dot init --only onepassword` installs the [1Password app and CLI](lib/components/onepassword.md).
 Prepare the base packages first. On Ubuntu, apt owns updates. For unattended
 `--no-root` runs, prepare both packages as root first. Setup never signs in.
+On every platform, the component reports [1Password app preferences](lib/components/onepassword.md#preferences) that differ; you change them in the app.
 
 ## Platform ownership
 
@@ -89,7 +90,7 @@ flowchart TD
 | Native commands and upgrade rules | [Homebrew](platforms/macos/packages.sh), [apt](platforms/linux/apt/packages.sh), [pacman](platforms/linux/pacman/packages.sh) |
 | Tools absent from Linux lists | [Linux extras](lib/components/linux_extras.sh), [apt installers](platforms/linux/apt/tools.sh), [credential helper](platforms/linux/git-credential-helper.sh) |
 | Desktop tools | [Fonts](lib/components/fonts.sh), [browse](lib/components/browse.sh), [Cua](lib/components/cua.sh) and [Pi MCP merge](lib/components/pi-mcp.sh) |
-| 1Password installation | [Linux component](lib/components/onepassword.sh), [apt repository](platforms/linux/apt/onepassword.sh), [Arch builds](platforms/linux/pacman/onepassword.sh) |
+| 1Password installation and preferences | [Component](lib/components/onepassword.sh), [apt repository](platforms/linux/apt/onepassword.sh), [Arch builds](platforms/linux/pacman/onepassword.sh) |
 
 Use the native list when a package needs no extra work. Keep short differences
 in shared components. Put substantial platform code under `platforms/` and
