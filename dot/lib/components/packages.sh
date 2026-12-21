@@ -5,35 +5,13 @@
 define_component packages required "System packages (Homebrew, apt, or pacman)"
 
 component_packages_install() {
-  local base_list work_list missing
+  local base_list work_list
 
   package_manager_require || return 1
   DOT_FAILED_PACKAGES=()
   base_list="$(package_list_file base)" || return 1
 
-  # pacman refreshes its index only with a full upgrade (pacman -Syu), so init
-  # upgrades the system only when it has packages to install. dot update
-  # upgrades it otherwise.
-  if [[ "$DOT_PACKAGE_MANAGER" == pacman ]]; then
-    require_package_list "$base_list" || return 1
-    missing="$(find_missing_packages "$base_list")" || return 1
-    if [[ -z "$missing" ]]; then
-      print_success "All packages in $(basename "$base_list") are installed"
-      return 0
-    fi
-  fi
-
-  # apt installs from the local index, which a fresh machine may not have yet.
-  # pacman's later installs never make a partial upgrade after the full one.
-  if [[ "$DOT_PACKAGE_MANAGER" == apt || "$DOT_PACKAGE_MANAGER" == pacman ]]; then
-    print_info "Updating the $(package_manager_label) package index"
-    package_refresh_index || {
-      print_error "Failed to update the $(package_manager_label) package index"
-      return 1
-    }
-  fi
-
-  install_package_list "$base_list" || return 1
+  package_install_base "$base_list" || return 1
 
   if [[ "$DOT_PACKAGE_MANAGER" == brew ]]; then
     work_list="$(package_list_file work)" || return 1
@@ -55,17 +33,7 @@ component_packages_update() {
 
   package_manager_require || return 1
   label="$(package_manager_label)"
-  if [[ "$DOT_PACKAGE_MANAGER" != pacman ]]; then
-    print_info "Updating the $label package index"
-    if ! package_refresh_index; then
-      print_error "Failed to update the $label package index"
-      return 1
-    fi
-  fi
-  if ! package_upgrade_all; then
-    print_error "Failed to upgrade $label packages"
-    return 1
-  fi
+  package_update_lists all || return 1
   print_success "Installed $label packages are up to date"
   print_info "Run 'dot init --only packages' to install new package list entries."
 }

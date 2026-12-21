@@ -114,6 +114,100 @@ package_detect_type() {
 
 package_refresh_index() { package_native "$DOT_PACKAGE_MANAGER" refresh; }
 
+# A pacman refresh is itself an upgrade. Only refresh during init if
+# there is something missing. For updates, checkupdates uses a private index.
+package_install_base() {
+  local base_list="$1" missing
+  if [[ "$DOT_PACKAGE_MANAGER" == pacman ]]; then
+    require_package_list "$base_list" || return 1
+    missing="$(find_missing_packages "$base_list")" || return 1
+    if [[ -z "$missing" ]]; then
+      print_success "All packages in $(basename "$base_list") are installed"
+      return 0
+    fi
+  fi
+  if [[ "$DOT_PACKAGE_MANAGER" != brew ]]; then
+    package_refresh_or_fail || return 1
+  fi
+  install_package_list "$base_list"
+}
+
+package_refresh_or_fail() {
+  print_info "Updating the $(package_manager_label) package index"
+  package_refresh_index || {
+    print_error "Failed to update the $(package_manager_label) package index"
+    return 1
+  }
+}
+
+# Both dot update and dot package update use the same transaction policy.
+package_update_lists() {
+  local list_argument="$1" list_names="${2:-}" list_name list_file
+  local entries types entry_type entry_name updated=() failed=() pacman_targets=()
+
+  if [[ "$DOT_PACKAGE_MANAGER" != pacman ]]; then
+    package_refresh_or_fail || return 1
+  fi
+  if [[ "$list_argument" == all ]]; then
+    package_upgrade_all || {
+      print_error "Failed to upgrade $(package_manager_label) packages"
+      return 1
+    }
+    return 0
+  fi
+
+  for list_name in $list_names; do
+    list_file="$(package_list_file "$list_name")" || return 1
+    if [[ "$list_name" == work ]]; then
+      validate_work_brewfile "$list_file" || return 1
+    fi
+    entries="$(read_package_list "$list_file")"
+    [[ -n "$entries" ]] || continue
+    types="$(package_entry_types "$entries")"
+    # shellcheck disable=SC2086 # one word per package type
+    load_package_names installed $types || return 1
+    # shellcheck disable=SC2086
+    load_package_names outdated $types || return 1
+
+    # The list is on file descriptor 3, so an upgrade that reads stdin cannot swallow it.
+    while IFS=$'\t' read -r -u 3 entry_type entry_name; do
+      if ! package_is_installed "$entry_type" "$entry_name"; then
+        print_warning "$entry_type package $entry_name is not installed; skipping"
+        continue
+      fi
+      package_is_outdated "$entry_type" "$entry_name" || continue
+
+      if [[ "$entry_type" == pacman ]]; then
+        pacman_targets+=("$entry_name")
+        continue
+      fi
+      print_info "Upgrading $entry_type package: $entry_name"
+      if package_upgrade "$entry_type" "$entry_name"; then
+        updated+=("$entry_name ($entry_type)")
+      else
+        failed+=("$entry_name ($entry_type)")
+      fi
+    done 3<<<"$entries"
+  done
+
+  if [[ "${#pacman_targets[@]}" -gt 0 ]]; then
+    package_upgrade pacman "${pacman_targets[@]}" || return 1
+    updated=("${pacman_targets[@]}")
+  fi
+
+  if [[ "${#updated[@]}" -gt 0 ]]; then
+    print_success "Upgraded ${#updated[@]} package(s):"
+    printf '  - %s\n' "${updated[@]}"
+  elif [[ "${#failed[@]}" -eq 0 ]]; then
+    print_success "Every package in the $list_argument list is up to date"
+  fi
+  if [[ "${#failed[@]}" -gt 0 ]]; then
+    print_error "Failed to upgrade ${#failed[@]} package(s):"
+    printf '  - %s\n' "${failed[@]}" >&2
+    return 1
+  fi
+}
+
 # Include outdated packages outside the managed lists.
 package_upgrade_all() {
   local outdated
