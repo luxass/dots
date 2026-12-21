@@ -13,7 +13,7 @@ component scripts under `dot/lib/components/` and `dot/platforms/`.
 | Component order and selection | `dot/lib/component-registry.sh` | [dot](dot/README.md) |
 | Packages | `dot/lib/components/packages.sh`, `dot/lib/package-*.sh`, `dot/commands/package.sh`, `packages/bundle*`, `packages/apt`, `packages/pacman`, `dot/lib/components/linux_extras.sh` | [Packages](dot/lib/components/packages.md) |
 | 1Password on Linux | `dot/lib/components/onepassword.sh`, `dot/commands/build-packages.sh`, `packages/pkgbuild/` | [1Password](dot/lib/components/onepassword.md) |
-| Platform detection | `dot/lib/platform.sh` | [dot](dot/README.md) |
+| Platform detection and native implementations | `dot/lib/platform.sh`, `dot/platforms/{macos,linux}/`, `dot/platforms/linux/{apt,pacman}/` | [Platform ownership](dot/README.md#platform-ownership) |
 | Paths and versions | `dot/lib/paths.sh` | |
 | Managed links | `dot/lib/components/stow.sh`, `dot/lib/file-links.sh` | [Stow](dot/lib/components/stow.md) |
 | Runtime policy and global tools | `dot/lib/components/pnpm.sh`, `stow/runtime-policy/` | [pnpm](dot/lib/components/pnpm.md) |
@@ -47,7 +47,7 @@ component scripts under `dot/lib/components/` and `dot/platforms/`.
   Write each step in its `component_<name>_<step>` function; do not add a second name that only
   forwards to it. Split a large component into `<name>-<part>.sh` files that `<name>.sh` sources.
   A constant that one component uses lives in that component's file, not in `paths.sh`.
-- Platform differences live in `dot/lib/platform.sh` (`DOT_OS`, `DOT_PACKAGE_MANAGER`, `is_macos`,
+- Platform detection and root policy live in `dot/lib/platform.sh` (`DOT_OS`, `DOT_PACKAGE_MANAGER`, `is_macos`,
   `is_linux`, `run_as_root`, `sha256_digest`). Tag OS-only components instead of skipping inside
   them. Use `is_linux` branches inside a shared component only for small differences.
   Tests run as macOS by default; call `use_platform_for_test ubuntu` (or `arch`) for Linux paths.

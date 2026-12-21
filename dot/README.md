@@ -61,6 +61,39 @@ On Linux, `dot init --only onepassword` installs the [1Password CLI](lib/compone
 Prepare the base packages first. On Ubuntu, apt owns updates. For unattended
 `--no-root` runs, install the CLI as root first. Setup never signs in.
 
+## Platform ownership
+
+Keep the command names and configuration shared. Install each tool with the
+native package manager. [Platform detection](lib/platform.sh) reads the kernel
+and Linux `ID` and `ID_LIKE`. A package family does not tell us whether the
+machine has a desktop or whether the current session uses SSH.
+
+```mermaid
+flowchart TD
+  CLI[init / update / doctor] --> Registry[One ordered component registry]
+  Registry --> Shared[Shared components and Stow configuration]
+  Registry --> Mac[macOS-only components]
+  Shared --> Native[Explicit native implementations]
+  Native --> Mac
+  Native --> Linux[Linux: Rex and credential helper]
+  Linux --> Apt[Ubuntu and Debian: apt]
+  Linux --> Pacman[Arch and EndeavourOS: pacman]
+```
+
+| To change | Start here |
+| --- | --- |
+| Which components run | [Registry](lib/component-registry.sh): `DOT_COMPONENT_ORDER` and `load_components` |
+| Which packages to install | [Native lists](../packages/) and [list editing](lib/package-lists.sh) |
+| Which installed packages to upgrade | [Shared transaction selection](lib/package-manager.sh) |
+| Native commands and upgrade rules | [Homebrew](platforms/macos/packages.sh), [apt](platforms/linux/apt/packages.sh), [pacman](platforms/linux/pacman/packages.sh) |
+| Tools absent from Linux lists | [Linux extras](lib/components/linux_extras.sh), [apt installers](platforms/linux/apt/tools.sh), [credential helper](platforms/linux/git-credential-helper.sh) |
+| 1Password installation | [Linux component](lib/components/onepassword.sh), [apt repository](platforms/linux/apt/onepassword.sh), [Arch builds](platforms/linux/pacman/onepassword.sh) |
+
+Use the native list when a package needs no extra work. Keep short differences
+in shared components. Put substantial platform code under `platforms/` and
+source it explicitly. Loading a module must not change the machine. Tests
+select a simulated platform after the CLI loads.
+
 ## Layout
 
 ```text
@@ -81,9 +114,14 @@ dot/
 │   ├── package-manager.sh     # Homebrew, apt, and pacman install, upgrade, uninstall, list
 │   ├── component-registry.sh  # define_component, DOT_COMPONENT_ORDER, --only/--skip
 │   ├── component-runner.sh    # run_component_phase install|update|check, summary
-│   ├── components/<name>.sh   # one per component, with <name>.md beside it
+│   ├── components/<name>.sh   # shared lifecycle and component references
 │   ├── components/<name>-<part>.sh  # a part of a large component; <name>.sh sources it
 │   └── *.bats                 # tests, next to the code they cover
+├── platforms/macos/           # Homebrew, Mac components, and Rex
+├── platforms/linux/           # Linux implementations shared by both families
+│   ├── apt/                   # Ubuntu and Debian
+│   └── pacman/                # Arch and EndeavourOS
+├── tests/headless-common.bash # snapshot and interactive Fish checks
 ├── commands/<command>.sh      # cmd_<command> and cmd_<command>_usage (dashes become _)
 ├── tests/test-helpers.bash    # shared bats setup: a temporary HOME, use_platform_for_test
 ├── tests/headless-ubuntu      # full init, update, and doctor --strict in an Ubuntu container
@@ -94,7 +132,7 @@ Sourcing `dot/bin/dot` defines every function and runs nothing. The bats tests u
 
 A component's steps are named `component_<name>_install`, `_update`, and `_check`,
 with no second name for the same step. Its helpers start with the component's name
-(`rex_...`, `pi_...`). Two components are large enough to have parts: Pi
+(`rex_...`, `pi_...`). Examples include Pi
 (`pi.sh`, `pi-settings.sh`, `pi-mcp.sh`) and Rex (`rex.sh`, `platforms/macos/rex.sh`,
 `platforms/linux/rex.sh`).
 

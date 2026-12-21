@@ -25,6 +25,10 @@ on Arch Linux rustup comes from pacman, and setup sets the stable toolchain as t
 Fish loads `~/.cargo/env.fish` when present. `dot doctor` checks for rustup.
 Authenticate apps separately. Credentials are not part of these dotfiles.
 
+The [platform guide](dot/README.md#platform-ownership) maps shared components to
+`dot/platforms/macos/`, `dot/platforms/linux/apt/` (Ubuntu and Debian), and
+`dot/platforms/linux/pacman/` (Arch and EndeavourOS). Linux never needs Homebrew.
+
 ## Setup on Ubuntu
 
 Debian and Ubuntu servers and VMs use apt instead of Homebrew. Your account needs sudo.
