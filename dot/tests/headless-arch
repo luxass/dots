@@ -4,7 +4,7 @@
 # no terminal. With no terminal, dot's confirm prompts take their default answers.
 # --strict: a failed check of an optional component fails the test too.
 #
-# It is the Arch Linux twin of headless-ubuntu, and sources that file for the
+# Both Linux tests source headless-common.bash for the
 # snapshot, the test user's commands, and the Starship check. The container
 # gets the same snapshot: see headless-ubuntu for what it holds and why
 # nothing on the host changes except Docker's image cache.
@@ -22,8 +22,8 @@
 #   DOT_TEST_PLATFORM  Docker platform (default: linux/amd64)
 #   GITHUB_TOKEN       Optional token for installers that call the GitHub API
 
-# shellcheck source=headless-ubuntu
-source "$(dirname "${BASH_SOURCE[0]}")/headless-ubuntu"
+# shellcheck source=headless-common.bash
+source "$(dirname "${BASH_SOURCE[0]}")/headless-common.bash"
 
 # arch_container_main: runs as root inside the container. It unpacks the
 # snapshot, prepares a sudo user, then runs dot as that user.
@@ -62,6 +62,7 @@ arch_container_main() {
   run_as_tester ./dot/bin/dot doctor --strict
 
   check_starship_cache
+  check_shell_tools
   check_arch_commands
 }
 
@@ -128,7 +129,7 @@ arch_main() {
     --platform "$platform" \
     -e GITHUB_TOKEN \
     "$image" \
-    bash -c "HEADLESS_TEST_NAME=$(printf '%q' "${BASH_SOURCE[0]##*/}"); HEADLESS_ARCH_EMULATED=$emulated; $(declare -f arch_container_main commit_snapshot check_starship_cache check_arch_commands run_as_tester); arch_container_main"
+    bash -c "HEADLESS_TEST_NAME=$(printf '%q' "${BASH_SOURCE[0]##*/}"); HEADLESS_ARCH_EMULATED=$emulated; $(declare -f arch_container_main commit_snapshot check_starship_cache check_shell_tools check_arch_commands run_as_tester); arch_container_main"
 }
 
 # Run only when executed, so a test can source this file for its functions.

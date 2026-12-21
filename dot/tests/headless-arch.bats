@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# headless-arch: the snapshot it reuses from headless-ubuntu (which
+# headless-arch: the shared headless-common.bash snapshot (which
 # headless-ubuntu.bats tests), the script it sends the container, and when it
 # turns off pacman's sandbox. A stub docker runs no container.
 # shellcheck disable=SC2329 # arch_main and the checks call the stubs
@@ -40,7 +40,7 @@ teardown() {
   source "$DOT_TEST_ROOT/tests/headless-arch"
   sent="$(declare -f arch_main)"
 
-  for name in arch_container_main commit_snapshot check_starship_cache check_arch_commands run_as_tester; do
+  for name in arch_container_main commit_snapshot check_starship_cache check_shell_tools check_arch_commands run_as_tester; do
     [[ "$sent" == *"declare -f "*"$name"*"; arch_container_main"* ]] || false
   done
 }

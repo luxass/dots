@@ -88,4 +88,5 @@ dir/tracked.txt" ]
   run main
   [ "$status" -eq 0 ]
   [[ "$(<"$DOT_TEST_TMP/script")" == "HEADLESS_TEST_NAME=headless-ubuntu; "* ]] || false
+  grep -q 'check_shell_tools' "$DOT_TEST_TMP/script"
 }
