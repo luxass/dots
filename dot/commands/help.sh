@@ -34,6 +34,7 @@ cmd_help() {
 ${BOLD}OPTIONS${RESET}
   -v, --verbose  Print extra diagnostics
   -y, --yes      Answer yes to confirmations
+  --no-root      Never use sudo; fail on a step that needs root
   -h, --help     Show this help
   --version      Show the version
 

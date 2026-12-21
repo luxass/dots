@@ -114,6 +114,47 @@ with_closed_stdout() {
   [ "$(package_list_names)" = base ]
 }
 
+@test "package_list_file picks packages/pacman on Arch, which has no work list" {
+  use_platform_for_test arch
+  [ "$(package_list_file base)" = "$DOT_PACKAGES_DIR/pacman" ]
+  run package_list_file work
+  [ "$status" -eq 1 ]
+  output_has "The work package list is macOS only"
+  touch "$DOT_PACKAGES_DIR/bundle.work"
+  [ "$(package_list_names)" = base ]
+}
+
+@test "pacman lists take one name per line with comments and Arch's name characters" {
+  local pacman_list="$DOT_PACKAGES_DIR/pacman"
+  printf '# Base.\nbase-devel\n\nfd  # installs fd\nlib32-glibc\npython-pip@2\nr_base+x\n' >"$pacman_list"
+
+  [ "$(package_list_format "$pacman_list")" = pacman ]
+  [ "$(read_package_list "$pacman_list" | tr '\t' ' ')" = $'pacman base-devel\npacman fd\npacman lib32-glibc\npacman python-pip@2\npacman r_base+x' ]
+  run parse_pacman_entry 'Bad Name'
+  [ "$status" -eq 1 ]
+  output_has "Ignoring invalid pacman package name: BadName"
+  run parse_pacman_entry '-leading-hyphen'
+  [ "$status" -eq 1 ]
+  run parse_pacman_entry '.leading-dot'
+  [ "$status" -eq 1 ]
+}
+
+@test "package_list_add and package_list_remove edit pacman lists in sorted order" {
+  local pacman_list="$DOT_PACKAGES_DIR/pacman"
+  printf '# Base.\nbat\nfd\n' >"$pacman_list"
+
+  package_list_add "$pacman_list" pacman github-cli
+  package_list_add "$pacman_list" pacman zoxide
+  [ "$(cat "$pacman_list")" = $'# Base.\nbat\nfd\ngithub-cli\nzoxide' ]
+
+  run package_list_add "$pacman_list" apt curl
+  [ "$status" -eq 1 ]
+  [ "$(cat "$pacman_list")" = $'# Base.\nbat\nfd\ngithub-cli\nzoxide' ]
+
+  package_list_remove "$pacman_list" github-cli
+  [ "$(cat "$pacman_list")" = $'# Base.\nbat\nfd\nzoxide' ]
+}
+
 @test "apt lists take one name per line with comments" {
   local apt_list="$DOT_PACKAGES_DIR/apt"
   printf '# Base.\nbat\n\nfd-find  # installs fdfind\nlibstdc++6\n' >"$apt_list"

@@ -39,6 +39,9 @@ cmd_info() {
   print_section "Runtimes"
   if is_macos; then
     info_row Homebrew brew --version
+  elif [[ "$DOT_PACKAGE_MANAGER" == pacman ]]; then
+    # pacman --version starts with a blank line of its logo.
+    info_row pacman pacman -Q pacman
   else
     info_row apt apt-get --version
   fi

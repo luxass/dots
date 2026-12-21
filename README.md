@@ -1,7 +1,7 @@
 # dots
 
-Personal dotfiles for macOS on Apple Silicon and headless Ubuntu machines,
-managed with GNU Stow and the `dot` CLI.
+Personal dotfiles for macOS on Apple Silicon, headless Ubuntu machines, and
+Arch Linux (EndeavourOS), managed with GNU Stow and the `dot` CLI.
 
 ## Setup on macOS
 
@@ -20,7 +20,8 @@ one component at a time. It asks whether to install the work packages.
 `dot link` creates `~/.local/bin/dot`, and Fish puts `~/.local/bin` on PATH.
 
 Restart the terminal after setup changes the login shell to Fish.
-Rust setup is optional. Setup offers rustup from `https://sh.rustup.rs` if missing.
+Rust setup is optional. Setup offers rustup from `https://sh.rustup.rs` if missing;
+on Arch Linux rustup comes from pacman, and setup sets the stable toolchain as the default.
 Fish loads `~/.cargo/env.fish` when present. `dot doctor` checks for rustup.
 Authenticate apps separately. Credentials are not part of these dotfiles.
 
@@ -46,6 +47,35 @@ Commit signing stays on: forward the 1Password SSH agent with `ssh -A`
 (see [Git](dot/lib/components/git.md#linux)).
 `dot/tests/headless-ubuntu` runs the whole setup in an Ubuntu container.
 
+## Setup on Arch / EndeavourOS
+
+Arch Linux and distributions built on it, such as EndeavourOS, use pacman.
+Your account needs sudo. Install Git, then run the same commands:
+
+```fish
+sudo pacman -Syu --needed git curl
+git clone https://github.com/luxass/dots.git ~/dots
+cd ~/dots
+./dot/bin/dot init
+./dot/bin/dot link
+```
+
+Setup installs [packages/pacman](packages/pacman), which includes starship, mise, uv,
+rustup, and Fisher, then git-credential-github-app into `~/.local/bin`, and builds
+[1Password](dot/lib/components/onepassword.md): the CLI, and the app on a desktop.
+Arch does not support partial upgrades, so dot never runs `pacman -Sy` without `-u`.
+`dot init` runs a full system upgrade (`pacman -Syu`) before it installs missing packages,
+and `dot update` runs one when packages are outdated.
+Rex comes from Superlogical's pacman repository, and its installer upgrades the system too.
+See [packages](dot/lib/components/packages.md#arch-linux) for the details.
+Log in again after setup changes the login shell to Fish.
+For SSH and commit signing on the desktop, enable the 1Password SSH agent and open a new Fish terminal.
+For remote work, [forward the agent for one session](dot/lib/components/git.md#linux).
+`dot/tests/headless-arch` runs the whole setup in an Arch Linux container.
+
+`dot --no-root` never runs sudo. A step that needs root fails and names what
+needs it. Ansible uses it on phantom after it has done those steps as root.
+
 ## Everyday commands
 
 ```fish
@@ -54,7 +84,7 @@ dot update --only rex,pi    # Update some components
 dot doctor                  # Check every component, including a secret scan
 dot components              # What dot manages, in run order
 dot stow                    # Re-link the Stow packages
-dot package add ripgrep     # Install a package and add it to packages/bundle (or packages/apt)
+dot package add ripgrep     # Install a package and add it to packages/bundle (or apt, or pacman)
 dot check-packages          # Report missing packages
 dot help                    # All commands and global options
 ```
@@ -63,6 +93,7 @@ dot help                    # All commands and global options
 `init` and `update` also take `--dry-run`. `doctor --strict` also exits 1 when an
 optional component's check fails.
 `dot update` upgrades every outdated Homebrew or apt package without asking.
+On Arch, it runs a full system upgrade (`pacman -Syu`).
 `dot stow` backs up blocking files before replacing them.
 See [managed links](dot/lib/components/stow.md) for backup locations and recovery notes.
 [dot/README.md](dot/README.md) explains how the CLI works.
@@ -71,7 +102,7 @@ See [managed links](dot/lib/components/stow.md) for backup locations and recover
 
 Instructions live beside each component's implementation:
 
-- [Homebrew and apt packages](dot/lib/components/packages.md)
+- [Homebrew, apt, and pacman packages](dot/lib/components/packages.md)
 - [Managed links and local state](dot/lib/components/stow.md)
 - [Git identities and signing](dot/lib/components/git.md)
 - [Fish and plugins](dot/lib/components/fish.md)

@@ -90,6 +90,7 @@ cmd_lint() {
     "$DOT_ROOT"/commands/*.sh
     "$DOT_ROOT"/tests/*.bash
     "$DOT_ROOT"/tests/headless-ubuntu
+    "$DOT_ROOT"/tests/headless-arch
     "$DOTFILES_DIR"/.githooks/*
   )
   tests=("$DOT_ROOT"/lib/*.bats "$DOT_ROOT"/lib/components/*.bats "$DOT_ROOT"/commands/*.bats "$DOT_ROOT"/tests/*.bats)

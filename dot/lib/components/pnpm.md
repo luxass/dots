@@ -16,6 +16,10 @@ sfw pnpm add -g PACKAGE
 
 [Runtime policy](../../../stow/runtime-policy/) requires packages to be at least five days old.
 Npm and Bun disable lifecycle scripts. Pnpm denies unreviewed builds.
+Build decisions for pnpm globals live in the policy's config.yaml under
+`globalPackagesConfig.permissions`. Add new ones there by hand. `pnpm approve -g`, and
+answering pnpm's build prompt after a global add, rewrite config.yaml and replace
+Stow's link with a plain file, which doctor reports as a Stow conflict.
 Release-age exceptions stay scoped to the affected command or documented tool.
 Never put auth tokens in policy files or relax the policy globally.
 

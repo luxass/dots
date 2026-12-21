@@ -73,7 +73,7 @@ pull_dotfiles_and_restart() {
   head_after="$(repo_git rev-parse HEAD)" || return 1
   if [[ "$head_before" != "$head_after" ]] && ! repo_git diff --quiet "$head_before" "$head_after" -- dot; then
     print_info "The pull changed dot/; restarting with the new version"
-    DOT_VERBOSE="$DOT_VERBOSE" DOT_YES="$DOT_YES" \
+    DOT_VERBOSE="$DOT_VERBOSE" DOT_YES="$DOT_YES" DOT_NO_ROOT="$DOT_NO_ROOT" \
       exec "$DOT_ROOT/bin/dot" update --no-pull "$@"
   fi
 }

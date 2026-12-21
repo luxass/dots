@@ -31,6 +31,19 @@ teardown() {
   [ "$DOT_PACKAGE_MANAGER" = apt ]
 }
 
+@test "Arch Linux and its derivatives, such as EndeavourOS, use pacman" {
+  printf 'NAME="Arch Linux"\nID=arch\n' >"$OS_RELEASE"
+  detect_platform Linux "$OS_RELEASE"
+  [ "$DOT_OS" = linux ]
+  [ "$DOT_DISTRO" = arch ]
+  [ "$DOT_PACKAGE_MANAGER" = pacman ]
+
+  printf 'NAME="EndeavourOS"\nID="endeavouros"\nID_LIKE="arch"\n' >"$OS_RELEASE"
+  detect_platform Linux "$OS_RELEASE"
+  [ "$DOT_DISTRO" = endeavouros ]
+  [ "$DOT_PACKAGE_MANAGER" = pacman ]
+}
+
 @test "other Linux distributions and kernels have no package manager" {
   printf 'ID=fedora\n' >"$OS_RELEASE"
   detect_platform Linux "$OS_RELEASE"
@@ -84,6 +97,18 @@ teardown() {
   [ "$(cut -f 1 <<<"$entries" | sort -u)" = apt ]
 }
 
+@test "the tracked pacman list parses with no invalid names" {
+  local entries
+  entries="$(read_package_list "$DOTFILES_DIR/packages/pacman" 2>&1)"
+  [[ "$entries" != *"Ignoring"* ]] || false
+  [ "$(cut -f 1 <<<"$entries" | sort -u)" = pacman ]
+  # pacman provides what linux_extras installs on Debian and Ubuntu, and checkupdates.
+  local name
+  for name in starship mise uv pacman-contrib; do
+    grep -qxF $'pacman\t'"$name" <<<"$entries"
+  done
+}
+
 @test "the devbox sfw wrapper keeps an sfw function that already exists" {
   # shellcheck disable=SC2329 # sourcing platform.sh calls these stubs.
   uname() { printf 'Linux\n'; }
@@ -104,4 +129,29 @@ teardown() {
   # shellcheck source=platform.sh
   source "$DOT_TEST_ROOT/lib/platform.sh"
   [ "$(sfw pnpm install)" = "stub pnpm install" ]
+}
+
+@test "run_as_root uses sudo, but --no-root makes it fail without sudo" {
+  local sudo_log="$DOT_TEST_TMP/sudo"
+  id() { [ "$1" = -u ] && printf '1000\n'; }
+  sudo() { printf '%s\n' "$*" >>"$sudo_log"; }
+
+  run_as_root pacman -Syu --noconfirm
+  [ "$(<"$sudo_log")" = 'pacman -Syu --noconfirm' ]
+
+  : >"$sudo_log"
+  DOT_NO_ROOT=true
+  run run_as_root pacman -Syu --noconfirm
+  [ "$status" -eq 1 ]
+  [ "$output" = "✗ Running 'pacman -Syu --noconfirm' needs root, and --no-root forbids sudo; do it as root first, or run dot without --no-root" ]
+  [ ! -s "$sudo_log" ]
+}
+
+@test "--no-root changes nothing when dot already runs as root" {
+  id() { [ "$1" = -u ] && printf '0\n'; }
+  DOT_NO_ROOT=true
+
+  run run_as_root printf 'ran as root\n'
+  [ "$status" -eq 0 ]
+  [ "$output" = 'ran as root' ]
 }

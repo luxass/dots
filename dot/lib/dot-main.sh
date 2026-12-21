@@ -1,8 +1,8 @@
 # shellcheck shell=bash
 # dot_main: global options and command dispatch. `dot <command>` runs
 # cmd_<command> from dot/commands/<command>.sh. `dot <command> --help` runs
-# cmd_<command>_usage from the same file. The global -v and -y flags work
-# before or after the command; commands never see them.
+# cmd_<command>_usage from the same file. The global -v, -y, and --no-root
+# flags work before or after the command; commands never see them.
 
 # Every command and its one-line description, for help and Fish completions.
 # Arrays are assigned first and marked readonly after: on Bash 3.2,
@@ -15,6 +15,7 @@ DOT_COMMAND_SUMMARIES=(
   "completions|Print Fish command completions"
   "info|Show paths, runtime versions, and repository status"
   "package|List, add, remove, or upgrade packages in the package lists"
+  "build-packages|Build the 1Password packages for Arch Linux without installing them"
   "check-packages|Report installed and missing packages from the package lists"
   "retry-failed|Retry packages that failed during init"
   "stow|Re-link the Stow packages into HOME"
@@ -48,6 +49,7 @@ dot_main() {
     case "$1" in
       -v | --verbose) DOT_VERBOSE=true ;;
       -y | --yes) DOT_YES=true ;;
+      --no-root) DOT_NO_ROOT=true ;;
       -h | --help)
         set -- help
         break
@@ -87,6 +89,7 @@ dot_main() {
     case "$argument" in
       -v | --verbose) DOT_VERBOSE=true ;;
       -y | --yes) DOT_YES=true ;;
+      --no-root) DOT_NO_ROOT=true ;;
       *) arguments+=("$argument") ;;
     esac
   done

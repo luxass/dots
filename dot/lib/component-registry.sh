@@ -10,8 +10,9 @@
 # Run order for every phase. Later components may use what earlier ones installed.
 DOT_COMPONENT_ORDER=(
   homebrew       # Homebrew itself (macOS)
-  packages       # packages/bundle (+ bundle.work) on macOS, packages/apt on Linux
-  linux_extras   # tools apt lacks, installed into ~/.local (Linux)
+  packages       # packages/bundle (+ bundle.work) on macOS, packages/apt or packages/pacman on Linux
+  linux_extras   # tools the Linux lists lack, installed into ~/.local (Linux)
+  onepassword    # 1Password CLI, and the app on desktops (Arch Linux)
   stow           # Stow packages; before pnpm, so its install policy applies
   skills         # shared agent skills and their lock
   git            # private starter files, repository hooks and filters

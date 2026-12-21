@@ -192,3 +192,65 @@ brew_changes() {
   [ "$status" -eq 1 ]
   [[ "$output" == *"Unknown package list 'everything'"* ]] || false
 }
+
+# use_arch_pacman_stubs: act as Arch. pacman_as_root logs what would change the
+# machine; pacman and checkupdates answer the read-only listings.
+use_arch_pacman_stubs() {
+  use_platform_for_test arch
+  PACMAN_LIST="$DOT_PACKAGES_DIR/pacman"
+  PACMAN_LOG="$DOT_TEST_TMP/pacman"
+  printf 'bat\nfd\n' >"$PACMAN_LIST"
+  : >"$PACMAN_LOG"
+  pacman() {
+    case "$*" in
+      -Qq) printf 'bat\nfd\n' ;;
+      *) return 2 ;;
+    esac
+  }
+  # checkupdates (pacman-contrib) exits 2 when nothing is upgradable.
+  checkupdates() { return 2; }
+  fakeroot() { return 1; }
+  pacman_as_root() { printf 'pacman %s\n' "$*" >>"$PACMAN_LOG"; }
+}
+
+@test "package add on Arch installs with pacman, then adds the package to packages/pacman" {
+  use_arch_pacman_stubs
+
+  run cmd_package add github-cli
+  [ "$status" -eq 0 ]
+  [ "$(<"$PACMAN_LOG")" = 'pacman -S --needed --noconfirm github-cli' ]
+  [ "$(<"$PACMAN_LIST")" = $'bat\nfd\ngithub-cli' ]
+  [ -z "$(brew_changes)" ]
+}
+
+@test "package update on Arch upgrades nothing when checkupdates names no update" {
+  use_arch_pacman_stubs
+
+  run cmd_package update all base
+  [ "$status" -eq 0 ]
+  output_has "Every package in the base list is up to date"
+  [ ! -s "$PACMAN_LOG" ]
+
+  run cmd_package update
+  [ "$status" -eq 0 ]
+  output_has "All installed pacman packages are up to date"
+  [ ! -s "$PACMAN_LOG" ]
+}
+
+@test "package update NAME on Arch upgrades the whole system only when checkupdates names it" {
+  use_arch_pacman_stubs
+
+  run cmd_package update bat
+  [ "$status" -eq 0 ]
+  output_has "bat is already up to date"
+  [ ! -s "$PACMAN_LOG" ]
+
+  checkupdates() {
+    printf 'bat 0.25.0-1 -> 0.26.0-1\n'
+    return 0
+  }
+  run cmd_package update bat
+  [ "$status" -eq 0 ]
+  output_has "Upgraded bat"
+  [ "$(<"$PACMAN_LOG")" = 'pacman -Syu --needed --noconfirm bat' ]
+}

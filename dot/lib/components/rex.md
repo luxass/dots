@@ -10,18 +10,23 @@ Dot never replaces an existing app. Rex updates itself. Dot never launches or re
 Dot update only configures Rex. It never installs or updates the app.
 The [official guide](https://www.superlogical.com/rex/docs/installation) is the fallback.
 
-## Linux (Debian and Ubuntu)
+## Linux (Debian, Ubuntu, and Arch)
 
 On Linux, Rex is the `rex` CLI on PATH (or in `REX_BIN_DIR`). Ubuntu has an unrelated
 Perl package that is also named rex, "(R)?ex". Dot accepts a rex only when dpkg names
 Superlogical as the package maintainer, or when `rex version` prints `rex <version>`.
 
-If Superlogical's Rex is missing and the system uses apt, dot init offers to install it.
+If Superlogical's Rex is missing and the system uses apt or pacman, dot init offers to install it.
 Dot downloads Superlogical's [installer](https://pkgs.superlogical.com/rex/install.sh)
 into a new temporary directory and runs it with `--channel snapshot`, the Linux
 equivalent of the Bleeding Edge appcast. Then dot deletes the directory.
-The installer uses sudo. It adds a signed apt repository, pins rex against the Perl
-package, and installs rex. Apt then owns updates, so dot never upgrades Rex itself.
+The installer uses sudo. On apt, it adds a signed apt repository, pins rex against the Perl
+package, and installs rex. On pacman, it adds Superlogical's signing key to pacman's keyring,
+writes the signed `[rex]` repository to /etc/pacman.d/rex.conf, includes that file from
+/etc/pacman.conf, and runs `pacman -Syu --needed --noconfirm rex rex-keyring`. That command
+also upgrades the rest of the system, as Arch requires, and dot says so before it asks.
+The system package manager then owns updates, so dot never upgrades Rex itself:
+`dot update` upgrades it with the rest of the system.
 
 The rex step checks init.lua and reloads it if a server runs. App preferences, theme
 import, and Remote Control need the macOS app, so dot skips them. If the account has a

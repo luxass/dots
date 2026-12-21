@@ -6,3 +6,14 @@ globalShims:
   deno: auto
   bun: auto
   npm: auto
+# Build decisions for pnpm globals. Without one, pnpm 12.30+ asks after a global
+# add in a terminal, and saving the answer replaces this linked file. Decide new
+# ones here, never with `pnpm approve -g`.
+globalPackagesConfig:
+  permissions:
+    coderabbit:
+      build: false
+    protobufjs:
+      build: false
+    workerd:
+      build: false

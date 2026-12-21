@@ -4,7 +4,8 @@
 define_component fish optional "Fish shell and plugins"
 
 readonly FISH_PLUGINS_FILE="$HOME/.config/fish/fish_plugins"
-# Fisher on Linux, where apt has no package for it. Homebrew provides it on macOS.
+# Fisher on Debian and Ubuntu: apt has no package for it, so dot downloads this
+# pinned release. Homebrew provides it on macOS, and packages/pacman on Arch Linux.
 # renovate: datasource=github-tags depName=jorgebucaran/fisher
 readonly FISHER_RELEASE_VERSION="4.4.8"
 readonly FISHER_RELEASE_URL="https://raw.githubusercontent.com/jorgebucaran/fisher/$FISHER_RELEASE_VERSION/functions/fisher.fish"
@@ -50,12 +51,28 @@ fish_fisher_file() {
   printf '%s\n' "${XDG_DATA_HOME:-$HOME/.local/share}/fisher/functions/fisher.fish"
 }
 
-# fish_install_fisher: on Linux, install the pinned fisher.fish when it is
-# missing or another version.
+# fish_remove_downloaded_fisher: on Arch Linux, delete the fisher.fish that an
+# earlier dot downloaded. It comes first on fish_function_path, so it would hide
+# pacman's copy. Only dot writes that file: fish_plugins never lists Fisher.
+fish_remove_downloaded_fisher() {
+  local file
+
+  file="$(fish_fisher_file)"
+  [[ -f "$file" ]] || return 0
+  print_info "Removing the downloaded $(pretty_path "$file"); Fisher comes from pacman"
+  rm -f "$file"
+}
+
+# fish_install_fisher: on Debian and Ubuntu, install the pinned fisher.fish
+# when it is missing or another version.
 fish_install_fisher() {
   local file temp_file
 
   is_linux || return 0
+  if [[ "$DOT_PACKAGE_MANAGER" == pacman ]]; then
+    fish_remove_downloaded_fisher
+    return
+  fi
   file="$(fish_fisher_file)"
   if fish_has_fisher && [[ "$(fish -c 'fisher --version' 2>/dev/null)" == *" $FISHER_RELEASE_VERSION" ]]; then
     print_verbose "Fisher $FISHER_RELEASE_VERSION is installed"
@@ -96,7 +113,7 @@ fish_install_plugins() {
 
   [[ -f "$FISH_PLUGINS_FILE" ]] || return 0
   fish_has_fisher || {
-    print_error "Fisher is missing; it comes from packages/bundle on macOS ('dot init')"
+    print_error "Fisher is missing; it comes from the package list ('dot init --only packages')"
     return 1
   }
 

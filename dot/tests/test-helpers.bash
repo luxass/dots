@@ -20,7 +20,7 @@ use_temporary_home() {
   export DOT_PACKAGES_DIR="$DOT_TEST_TMP/packages"
   export NO_COLOR=1
   unset DOT_RUN_LOCK_DIR DOT_LIB_LOADED PNPM_HOME DOT_CALLER_PATH
-  unset DOT_VERBOSE DOT_YES GH_CONFIG_DIR PI_CODING_AGENT_DIR CARGO_HOME REX_BIN_DIR
+  unset DOT_VERBOSE DOT_YES DOT_NO_ROOT GH_CONFIG_DIR PI_CODING_AGENT_DIR CARGO_HOME REX_BIN_DIR
   # No test may look at the real Cua Driver app.
   export DOT_CUA_DRIVER_APP="$DOT_TEST_TMP/Applications/CuaDriver.app"
   mkdir -p "$HOME" "$DOT_PACKAGES_DIR"
@@ -37,7 +37,7 @@ load_dot_for_test() {
   use_platform_for_test darwin
 }
 
-# use_platform_for_test darwin|ubuntu: pretend dot runs on this platform.
+# use_platform_for_test darwin|ubuntu|arch: pretend dot runs on this platform.
 use_platform_for_test() {
   case "$1" in
     darwin)
@@ -49,6 +49,11 @@ use_platform_for_test() {
       DOT_OS=linux
       DOT_DISTRO=ubuntu
       DOT_PACKAGE_MANAGER=apt
+      ;;
+    arch)
+      DOT_OS=linux
+      DOT_DISTRO=arch
+      DOT_PACKAGE_MANAGER=pacman
       ;;
     *)
       printf 'unknown test platform: %s\n' "$1"

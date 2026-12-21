@@ -1,8 +1,10 @@
 # shellcheck shell=bash
-# Tools that packages/apt lacks on Debian and Ubuntu, installed into
-# ~/.local/bin with each project's official installer. Homebrew provides them
-# on macOS. Fisher is the fish component's job.
-define_component linux_extras optional "Linux tools outside apt (starship, mise, uv, git-credential-github-app)" linux
+# Tools that the Linux package lists lack, installed into ~/.local/bin.
+# On Debian and Ubuntu: starship, mise, and uv, with each project's official
+# installer, because apt lacks them. Arch Linux packages those three
+# (packages/pacman), as Homebrew does on macOS, so on pacman systems this
+# installs only git-credential-github-app. Fisher is the fish component's job.
+define_component linux_extras optional "Linux tools the package lists lack (git-credential-github-app; starship, mise, uv on apt)" linux
 
 readonly LINUX_EXTRAS_BIN_DIR="$HOME/.local/bin"
 readonly STARSHIP_INSTALLER_URL="https://starship.rs/install.sh"
@@ -13,6 +15,9 @@ LINUX_EXTRAS_TOOLS=(
   "uv|https://astral.sh/uv/install.sh"
 )
 readonly LINUX_EXTRAS_TOOLS
+# The commands those installers write to ~/.local/bin. uv's also writes uvx.
+LINUX_EXTRAS_INSTALLER_COMMANDS=(starship mise uv uvx)
+readonly LINUX_EXTRAS_INSTALLER_COMMANDS
 
 # The git-credential-github-app release to install. It has no installer script, so
 # linux_extras_install_credential_helper downloads the archive and checks it against
@@ -94,26 +99,50 @@ linux_extras_install_credential_helper() {
   return "$status"
 }
 
+# linux_extras_uses_installers: starship, mise, and uv come from their
+# installers here. pacman systems install them from packages/pacman.
+linux_extras_uses_installers() {
+  [[ "$DOT_PACKAGE_MANAGER" != pacman ]]
+}
+
+# linux_extras_warn_shadowing_copies: on a pacman system, warn about each copy
+# in ~/.local/bin that the installers write, such as one an earlier dot
+# installed there. PATH puts ~/.local/bin first, so the copy hides pacman's,
+# and nothing updates it. dot cannot tell who installed it, so it never deletes it.
+linux_extras_warn_shadowing_copies() {
+  local command path
+
+  for command in "${LINUX_EXTRAS_INSTALLER_COMMANDS[@]}"; do
+    path="$LINUX_EXTRAS_BIN_DIR/$command"
+    [[ -e "$path" || -L "$path" ]] || continue
+    print_warning "$(pretty_path "$path") comes before pacman's $command on PATH, and nothing updates it. If an earlier dot installed it, remove it: rm $(pretty_path "$path")"
+  done
+}
+
 component_linux_extras_install() {
   local entry command url path failed=0
 
   mkdir -p "$LINUX_EXTRAS_BIN_DIR" || return 1
-  for entry in "${LINUX_EXTRAS_TOOLS[@]}"; do
-    command="${entry%%|*}"
-    url="${entry#*|}"
-    path="$(linux_extras_tool_path "$command")"
-    if [[ -n "$path" ]]; then
-      print_success "$command ($(pretty_path "$path"))"
-      continue
-    fi
-    print_info "Installing $command into $(pretty_path "$LINUX_EXTRAS_BIN_DIR")"
-    if linux_extras_run_installer "$command" "$url" && hash -r && command_exists "$command"; then
-      print_success "$command installed"
-    else
-      print_error "Failed to install $command"
-      failed=1
-    fi
-  done
+  if linux_extras_uses_installers; then
+    for entry in "${LINUX_EXTRAS_TOOLS[@]}"; do
+      command="${entry%%|*}"
+      url="${entry#*|}"
+      path="$(linux_extras_tool_path "$command")"
+      if [[ -n "$path" ]]; then
+        print_success "$command ($(pretty_path "$path"))"
+        continue
+      fi
+      print_info "Installing $command into $(pretty_path "$LINUX_EXTRAS_BIN_DIR")"
+      if linux_extras_run_installer "$command" "$url" && hash -r && command_exists "$command"; then
+        print_success "$command installed"
+      else
+        print_error "Failed to install $command"
+        failed=1
+      fi
+    done
+  else
+    linux_extras_warn_shadowing_copies
+  fi
   linux_extras_install_credential_helper || failed=1
   return "$failed"
 }
@@ -132,6 +161,8 @@ component_linux_extras_update() {
   local current latest failed=0
 
   component_linux_extras_install || failed=1
+  # pacman upgrades starship, mise, and uv with the rest of the system.
+  linux_extras_uses_installers || return "$failed"
 
   if [[ "$(linux_extras_tool_path mise)" == "$LINUX_EXTRAS_BIN_DIR/mise" ]]; then
     print_info "Updating mise"
@@ -168,16 +199,20 @@ component_linux_extras_update() {
 component_linux_extras_check() {
   local entry command path failed=0
 
-  for entry in "${LINUX_EXTRAS_TOOLS[@]}"; do
-    command="${entry%%|*}"
-    path="$(linux_extras_tool_path "$command")"
-    if [[ -z "$path" ]]; then
-      print_warning "$command is missing; run 'dot init --only linux_extras'"
-      failed=1
-    else
-      print_success "$command ($(pretty_path "$path"))"
-    fi
-  done
+  if linux_extras_uses_installers; then
+    for entry in "${LINUX_EXTRAS_TOOLS[@]}"; do
+      command="${entry%%|*}"
+      path="$(linux_extras_tool_path "$command")"
+      if [[ -z "$path" ]]; then
+        print_warning "$command is missing; run 'dot init --only linux_extras'"
+        failed=1
+      else
+        print_success "$command ($(pretty_path "$path"))"
+      fi
+    done
+  else
+    linux_extras_warn_shadowing_copies
+  fi
   if [[ "$(linux_extras_credential_helper_version)" == "$GIT_CREDENTIAL_GITHUB_APP_VERSION" ]]; then
     print_success "git-credential-github-app $GIT_CREDENTIAL_GITHUB_APP_VERSION"
   else

@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # dot package: edit the package lists (dot/lib/package-lists.sh) and install,
-# upgrade, or uninstall through Homebrew or apt (dot/lib/package-manager.sh).
+# upgrade, or uninstall through Homebrew, apt, or pacman (dot/lib/package-manager.sh).
 
 cmd_package_usage() {
   cat <<EOF
@@ -9,14 +9,15 @@ ${BOLD}USAGE${RESET}
 
 ${BOLD}SUBCOMMANDS${RESET}
   list [all|base|work]                List packages and whether they are installed (default)
-  add NAME [brew|cask|apt] [base|work]
+  add NAME [brew|cask|apt|pacman] [base|work]
                                       Install a package and add it to a list
   remove NAME [base|work|all]         Remove a package from the lists; asks before uninstalling
   update [NAME|all] [all|base|work]   Upgrade one package, one list, or everything
 
 TYPE is detected when omitted. On macOS, base is packages/bundle and work is
 packages/bundle.work, which takes formulas only. On Debian and Ubuntu, base
-is packages/apt and there is no work list.
+is packages/apt, and on Arch Linux it is packages/pacman. Linux has no work list.
+On Arch Linux, every upgrade is a full system upgrade (pacman -Syu).
 
 ${BOLD}EXAMPLES${RESET}
   dot package add ripgrep
@@ -69,14 +70,14 @@ package_command_add() {
 
   if [[ -z "$package_name" || "$package_name" == -* ]]; then
     print_error "Package name required"
-    print_info "Usage: dot package add NAME [brew|cask|apt] [base|work]"
+    print_info "Usage: dot package add NAME [brew|cask|apt|pacman] [base|work]"
     return 1
   fi
   shift
   for argument in "$@"; do
     case "$argument" in
       base | work) list_name="$argument" ;;
-      auto | brew | cask | apt) package_type="$argument" ;;
+      auto | brew | cask | apt | pacman) package_type="$argument" ;;
       *)
         print_error "Unexpected argument for package add: $argument"
         return 1
@@ -174,8 +175,12 @@ package_command_update() {
     return
   fi
 
-  print_info "Updating the $(package_manager_label) package index"
-  package_refresh_index || return 1
+  # checkupdates finds pacman's outdated packages without a refresh; the
+  # upgrade below is the full one.
+  if [[ "$DOT_PACKAGE_MANAGER" != pacman ]]; then
+    print_info "Updating the $(package_manager_label) package index"
+    package_refresh_index || return 1
+  fi
   if [[ "$list_argument" == all ]]; then
     package_upgrade_all
     return

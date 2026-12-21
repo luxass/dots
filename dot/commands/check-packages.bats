@@ -175,6 +175,21 @@ commands_run() {
   [[ "$output" != *"Missing from"* ]] || false
 }
 
+@test "check-packages on Arch reads packages/pacman and asks only pacman -Qq" {
+  use_platform_for_test arch
+  printf '# Tools\nbat\nfd\nripgrep\n' >"$DOT_PACKAGES_DIR/pacman"
+  pacman() {
+    printf 'pacman %s\n' "$*" >>"$COMMAND_LOG"
+    [ "$*" = -Qq ] || return 1
+    printf 'bat\nzsh\n'
+  }
+
+  run cmd_check_packages
+  [ "$status" -eq 0 ]
+  output_has "✓ pacman: 1/3 installed" "⚠ Missing from pacman (2):" $'  pacman fd\n  pacman ripgrep'
+  [ "$(commands_run)" = 'pacman -Qq' ]
+}
+
 @test "check-packages rejects extra arguments before it asks the package manager" {
   run cmd_check_packages bundle
   [ "$status" -eq 1 ]

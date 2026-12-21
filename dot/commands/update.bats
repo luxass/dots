@@ -12,6 +12,10 @@ setup() {
   unset_git_repository_environment
   export GIT_CONFIG_NOSYSTEM=1
   export GIT_CONFIG_GLOBAL=/dev/null
+  # A commit or pull starts `git maintenance run --auto` in the background,
+  # and the fixture has enough loose objects to repack. That repack deletes
+  # loose objects while `git clone` copies them, and keeps running into teardown.
+  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=false
   git init -q -b main "$upstream"
   git -C "$upstream" config user.name 'Dot Test'
   git -C "$upstream" config user.email 'dot-test@example.invalid'

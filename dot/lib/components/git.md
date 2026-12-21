@@ -2,7 +2,7 @@
 
 Edit the public defaults in [the tracked configuration](../../../stow/git/.config/git/config).
 Git reads it through ~/.config/git/config. Keep private identities and credentials
-outside the repo. Automatic commit signing and the 1Password signing program stay enabled.
+outside the repo. Git signs personal commits and tags with SSH on both platforms.
 
 ## Set a public signing key
 
@@ -69,19 +69,30 @@ op-ssh-sign. dot init --only git links ~/.config/git/platform.conf to the tracke
 [macos.conf](../../../stow/git/.config/git/macos.conf) on macOS. The public configuration
 includes platform.conf before local.conf.
 
-macos.conf sends GitHub URLs over SSH with the 1Password agent. Linux keeps HTTPS, because
-it has no GitHub SSH key.
+Linux uses the system CA bundle and disables core.fsmonitor. Git uses ssh-keygen
+to request a signature from the agent for the public key in `user.signingkey`.
+Without that key, signing fails. Do not export the private key.
 
-linux.conf uses the system bundle at /etc/ssl/certs/ca-certificates.crt, turns off
-core.fsmonitor (Git's monitor supports only macOS and Windows), and signs with ssh-keygen.
-Commit signing stays on. ssh-keygen signs with the public user.signingkey through the SSH
-agent, so connect with the 1Password agent forwarded:
+On a Linux desktop, enable the SSH agent in 1Password under Settings → Developer.
+Open a new Fish terminal. In a Wayland or X11 session, interactive Fish selects
+`~/.1password/agent.sock` if the socket exists and `SSH_AUTH_SOCK` is empty.
+Fish keeps any existing agent and skips this selection in SSH sessions.
+
+For a trusted remote host, forward the Mac's 1Password agent for one connection.
+Run this in a local Mac terminal, not in the remote shell:
 
 ```fish
-ssh -A my-server
+ssh -S none -o 'ForwardAgent="~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"' lucas@phantom
 ```
 
-Without an agent that holds the signing key, commits fail instead of going out unsigned.
+Approve requests on the Mac. `-S none` prevents reuse of a shared SSH connection.
+Other processes with access to the forwarded socket can also request signatures.
+Close the SSH session when done. A separate Rex session does not inherit this socket.
+
+Use an SSH remote such as `git@github.com:OWNER/REPO.git` for personal repositories.
+Unlike macOS, Linux leaves HTTPS URLs unchanged so unattended public updates work
+with 1Password locked. GitHub authentication and commit signing can use different
+keys from the same agent. Neither requires a personal `gh` login.
 
 linux.conf also includes ~/.config/git/credentials.conf when it exists. On exe.dev devboxes,
 infra writes it: [git-credential-github-app](https://github.com/luxass/git-credential-github-app)

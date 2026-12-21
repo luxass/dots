@@ -3,7 +3,8 @@
 #   packages/bundle       macOS base (Brewfile): every Mac
 #   packages/bundle.work  macOS work (Brewfile, formulas only); init asks first
 #   packages/apt          Debian and Ubuntu base: one apt package per line
-# Entries are read as "<type><TAB><name>", where type is brew, cask, or apt.
+#   packages/pacman       Arch Linux base: one pacman package per line
+# Entries are read as "<type><TAB><name>", where type is brew, cask, apt, or pacman.
 # Installing them is package-manager.sh's job.
 
 # package_list_file base|work: print the package list for a list name on this
@@ -13,12 +14,13 @@ package_list_file() {
     brew:base) printf '%s\n' "$PACKAGES_DIR/bundle" ;;
     brew:work) printf '%s\n' "$PACKAGES_DIR/bundle.work" ;;
     apt:base) printf '%s\n' "$PACKAGES_DIR/apt" ;;
-    apt:work)
+    pacman:base) printf '%s\n' "$PACKAGES_DIR/pacman" ;;
+    apt:work | pacman:work)
       print_error "The work package list is macOS only (packages/bundle.work)"
       return 1
       ;;
     :base | :work)
-      print_error "No supported package manager on $(platform_label): dot supports Homebrew on macOS and apt on Debian and Ubuntu"
+      print_error "No supported package manager on $(platform_label): dot supports Homebrew on macOS, apt on Debian and Ubuntu, and pacman on Arch Linux"
       return 1
       ;;
     *)
@@ -45,10 +47,12 @@ require_package_list() {
   return 1
 }
 
-# package_list_format FILE: print brewfile for packages/bundle*, else apt.
+# package_list_format FILE: print brewfile for packages/bundle*, pacman for
+# packages/pacman, else apt. The apt and pacman formats hold one name per line.
 package_list_format() {
   case "${1##*/}" in
     bundle*) printf 'brewfile\n' ;;
+    pacman) printf 'pacman\n' ;;
     *) printf 'apt\n' ;;
   esac
 }
@@ -71,27 +75,40 @@ parse_brewfile_entry() {
   return 1
 }
 
-# parse_apt_entry LINE: print "apt<TAB><name>" for a line of packages/apt.
-# A # starts a comment. Fails for comments, blank lines, and invalid names.
-parse_apt_entry() {
-  local line="${1%%#*}"
+# parse_name_per_line_entry TYPE PATTERN LINE: print "TYPE<TAB><name>" for a
+# line of a one-name-per-line list. A # starts a comment. Fails for comments,
+# blank lines, and names that do not match PATTERN.
+parse_name_per_line_entry() {
+  local package_type="$1" pattern="$2" line="${3%%#*}"
 
   line="${line//[[:space:]]/}"
   [[ -n "$line" ]] || return 1
-  if [[ ! "$line" =~ ^[a-z0-9][a-z0-9+.-]+$ ]]; then
-    print_warning "Ignoring invalid apt package name: $line"
+  if [[ ! "$line" =~ $pattern ]]; then
+    print_warning "Ignoring invalid $package_type package name: $line"
     return 1
   fi
-  printf 'apt\t%s\n' "$line"
+  printf '%s\t%s\n' "$package_type" "$line"
 }
 
-# parse_package_list_entry brewfile|apt LINE: parse one line of a list.
+# parse_apt_entry LINE: print "apt<TAB><name>" for a line of packages/apt.
+parse_apt_entry() {
+  parse_name_per_line_entry apt '^[a-z0-9][a-z0-9+.-]+$' "$1"
+}
+
+# parse_pacman_entry LINE: print "pacman<TAB><name>" for a line of
+# packages/pacman. Arch names are lowercase letters, digits, and @._+-, and
+# never start with a hyphen or a dot.
+parse_pacman_entry() {
+  parse_name_per_line_entry pacman '^[a-z0-9@_+][a-z0-9@._+-]*$' "$1"
+}
+
+# parse_package_list_entry brewfile|apt|pacman LINE: parse one line of a list.
 parse_package_list_entry() {
-  if [[ "$1" == brewfile ]]; then
-    parse_brewfile_entry "$2"
-  else
-    parse_apt_entry "$2"
-  fi
+  case "$1" in
+    brewfile) parse_brewfile_entry "$2" ;;
+    pacman) parse_pacman_entry "$2" ;;
+    *) parse_apt_entry "$2" ;;
+  esac
 }
 
 # read_package_list FILE: print every entry of a package list as "<type><TAB><name>".
@@ -127,7 +144,7 @@ package_list_entry_type() {
 package_list_line() {
   case "$(package_list_format "$1"):$2" in
     brewfile:brew | brewfile:cask) printf '%s "%s"\n' "$2" "$3" ;;
-    apt:apt) printf '%s\n' "$3" ;;
+    apt:apt | pacman:pacman) printf '%s\n' "$3" ;;
     *)
       print_error "Cannot add a $2 package to $(basename "$1")"
       return 1

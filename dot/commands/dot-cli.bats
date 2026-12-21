@@ -94,12 +94,15 @@ teardown() {
   [[ "$output" == *"Unknown update option: --pull"* ]] || false
 }
 
-@test "the global -v and -y flags work before and after any command" {
+@test "the global -v, -y, and --no-root flags work before and after any command" {
   run "$DOT_TEST_BIN" -y components --names -v
   [ "$status" -eq 0 ]
   [[ "$output" == stow* || "$output" == *$'\nstow\n'* ]] || false
 
-  run "$DOT_TEST_BIN" completions --yes --verbose
+  run "$DOT_TEST_BIN" completions --yes --verbose --no-root
+  [ "$status" -eq 0 ]
+
+  run "$DOT_TEST_BIN" --no-root init --dry-run --only stow
   [ "$status" -eq 0 ]
 
   run "$DOT_TEST_BIN" init --dry-run --only stow --yes
