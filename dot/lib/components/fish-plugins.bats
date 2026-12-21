@@ -44,7 +44,13 @@ fish() {
   case "$2" in
     'functions -q fisher') [[ "$fisher_installed" == true ]] ;;
     'fisher list') [[ -z "$installed_plugins" ]] || tr ' ' '\n' <<<"$installed_plugins" ;;
-    'fisher update') printf 'fisher update: plugin output\n' ;;
+    'fisher update')
+      # Fisher reads additional plugin names from non-terminal input.
+      if IFS= read -r -t 1; then
+        printf 'unexpected plugin from stdin\n' >>"$FISH_LOG"
+      fi
+      printf 'fisher update: plugin output\n'
+      ;;
     'fisher --version') printf 'fisher, version %s\n' "$fisher_version" ;;
     *) return 127 ;;
   esac
@@ -166,6 +172,15 @@ fisher_function_files() {
   # Fisher's own output stays out of dot's.
   [[ "$output" != *"plugin output"* ]] || false
   [ "$(fisher_updates)" -eq 1 ]
+}
+
+@test "Fisher gets no caller input during plugin install or update" {
+  want_plugins jhillyerd/plugin-git
+
+  fish_install_plugins <<<"caller input"
+  fish_update_plugins <<<"caller input"
+  [ "$(fisher_updates)" -eq 2 ]
+  assert_fails grep -q 'unexpected plugin from stdin' "$FISH_LOG"
 }
 
 @test "fish_install_plugins reports a failed fisher update" {

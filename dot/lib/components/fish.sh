@@ -123,7 +123,8 @@ fish_install_plugins() {
     return 0
   fi
   print_info "Installing Fish plugins: $(paste -sd ' ' - <<<"$missing")"
-  fish -c 'fisher update' >/dev/null || {
+  # Fisher reads plugin names from non-terminal stdin. Ansible keeps that pipe open.
+  fish -c 'fisher update' </dev/null >/dev/null || {
     print_error "Failed to install Fish plugins"
     return 1
   }
@@ -138,7 +139,7 @@ fish_update_plugins() {
     return 0
   fi
   print_info "Updating Fish plugins"
-  fish -c 'fisher update' >/dev/null || {
+  fish -c 'fisher update' </dev/null >/dev/null || {
     print_error "Failed to update Fish plugins"
     return 1
   }
