@@ -87,6 +87,7 @@ cmd_lint() {
     "$DOT_ROOT/bin/dot"
     "$DOT_ROOT"/lib/*.sh
     "$DOT_ROOT"/lib/components/*.sh
+    "$DOT_ROOT"/platforms/macos/*.sh
     "$DOT_ROOT"/platforms/linux/*/*.sh
     "$DOT_ROOT"/commands/*.sh
     "$DOT_ROOT"/tests/*.bash

@@ -424,7 +424,7 @@ hide_checkupdates_for_test() {
   assert_fails grep -qE "$partial" <<<'pacman_as_root -Syu --noconfirm'
 
   # grep exits 1 without a match and 2 on an error, such as a wrong path.
-  run grep -rnE --include='*.sh' -e "$partial" "$DOT_TEST_ROOT/lib" "$DOT_TEST_ROOT/commands"
+  run grep -rnE --include='*.sh' -e "$partial" "$DOT_TEST_ROOT/lib" "$DOT_TEST_ROOT/commands" "$DOT_TEST_ROOT/platforms"
   [ "$status" -le 1 ]
   matches="$output"
   run grep -HnE -e "$partial" "$DOT_TEST_ROOT/tests/headless-arch"

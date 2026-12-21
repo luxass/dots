@@ -43,92 +43,12 @@ package_manager_require() {
   esac
 }
 
-# apt_get ARGS...: run apt-get as root without interactive prompts.
-apt_get() {
-  run_as_root env DEBIAN_FRONTEND=noninteractive apt-get "$@"
-}
-
-# apt_upgradable_names: print the installed apt packages that have a newer
-# version. A simulated upgrade needs no root and prints "Inst NAME ..." lines.
-apt_upgradable_names() {
-  local simulation
-
-  simulation="$(LC_ALL=C apt-get -s -o Debug::NoLocking=1 upgrade)" || return 1
-  awk '$1 == "Inst" { print $2 }' <<<"$simulation"
-}
-
-# pacman_is_partial_upgrade ARGS...: the arguments refresh the package lists
-# (-y, --refresh) in sync mode (-S, --sync) without upgrading (-u,
-# --sysupgrade), in any order or grouping, such as -Sy, -yS, or -S --refresh.
-pacman_is_partial_upgrade() {
-  local arg sync=false refresh=false upgrade=false
-
-  for arg in "$@"; do
-    case "$arg" in
-      --sync) sync=true ;;
-      --refresh) refresh=true ;;
-      --sysupgrade) upgrade=true ;;
-      --*) ;;
-      -*)
-        [[ "$arg" != *S* ]] || sync=true
-        [[ "$arg" != *y* ]] || refresh=true
-        [[ "$arg" != *u* ]] || upgrade=true
-        ;;
-    esac
-  done
-  [[ "$sync" == true && "$refresh" == true && "$upgrade" == false ]]
-}
-
-# pacman_as_root ARGS...: run pacman as root. Refuses a partial upgrade.
-pacman_as_root() {
-  if pacman_is_partial_upgrade "$@"; then
-    print_error "Refusing 'pacman $*': refreshing without -u is a partial upgrade"
-    return 1
-  fi
-  run_as_root pacman "$@"
-}
-
-# pacman_upgradable_names: print the installed pacman packages that have a
-# newer version. checkupdates (pacman-contrib) downloads the package lists into
-# a temporary copy of the database, so the answer is current and the system's
-# own lists stay as they are: no partial upgrade. It needs no root, but it
-# needs fakeroot (base-devel). It prints "NAME OLD -> NEW" lines and exits 0
-# with updates, 2 without, and 1 on an error.
-# Without them, as before the first dot init, pacman -Qu reads the lists of the
-# last refresh and downloads nothing, so its answer may be stale. pacman -Qu
-# exits 1 when nothing is upgradable.
-pacman_upgradable_names() {
-  local names status=0
-
-  if command_exists checkupdates && command_exists fakeroot; then
-    names="$(checkupdates --nocolor)" || status=$?
-    case "$status" in
-      0) awk '{ print $1 }' <<<"$names" ;;
-      2) ;;
-      *)
-        print_error "checkupdates failed with exit status $status"
-        return 1
-        ;;
-    esac
-    return 0
-  fi
-
-  print_warning "checkupdates (pacman-contrib) or fakeroot is missing; pacman -Qu reads the package lists of the last refresh, so they may be stale"
-  names="$(LC_ALL=C pacman -Quq 2>&1)" || status=$?
-  if [[ "$status" -eq 1 && -z "$names" ]]; then
-    return 0
-  fi
-  if [[ "$status" -ne 0 || "$names" == *[[:blank:]]* ]]; then
-    print_error "pacman -Quq failed (status $status): $names"
-    return 1
-  fi
-  printf '%s\n' "$names"
-}
-
-# brew_without_cleanup ARGS...: run brew without its automatic cleanup or autoremove.
-brew_without_cleanup() {
-  HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_AUTOREMOVE=1 brew "$@"
-}
+# shellcheck source=../platforms/linux/apt/packages.sh
+source "$DOT_ROOT/platforms/linux/apt/packages.sh"
+# shellcheck source=../platforms/linux/pacman/packages.sh
+source "$DOT_ROOT/platforms/linux/pacman/packages.sh"
+# shellcheck source=../platforms/macos/packages.sh
+source "$DOT_ROOT/platforms/macos/packages.sh"
 
 # package_types: print the package types dot manages on this platform, one per line.
 package_types() {
@@ -151,138 +71,60 @@ unknown_package_type() {
   return 1
 }
 
-# package_install TYPE NAME...: install packages of one type. pacman installs
-# from the package lists of the last full upgrade (see package_refresh_index)
-# and skips packages that are already up to date.
+# package_native TYPE ACTION [ARGS...]: route explicit verbs to native tools.
+package_native() {
+  local package_type="$1"
+  shift
+  case "$package_type" in
+    brew | cask) brew_package "$package_type" "$@" ;;
+    apt) apt_package "$@" ;;
+    pacman) pacman_package "$@" ;;
+    *) unknown_package_type "$package_type" ;;
+  esac
+}
+
 package_install() {
   local package_type="$1"
   shift
-  case "$package_type" in
-    brew) brew_without_cleanup install --formula "$@" ;;
-    cask) brew_without_cleanup install --cask "$@" ;;
-    apt) apt_get install -y "$@" ;;
-    pacman) pacman_as_root -S --needed --noconfirm "$@" ;;
-    *) unknown_package_type "$package_type" ;;
-  esac
+  package_native "$package_type" install "$@"
 }
 
-# package_upgrade TYPE NAME...: upgrade installed packages of one type. pacman
-# cannot upgrade one package alone without a partial upgrade, so it upgrades
-# the whole system, these packages included.
 package_upgrade() {
   local package_type="$1"
   shift
-  case "$package_type" in
-    brew) brew_without_cleanup upgrade --formula "$@" ;;
-    cask) brew_without_cleanup upgrade --cask "$@" ;;
-    apt) apt_get install -y --only-upgrade "$@" ;;
-    pacman)
-      print_info "Arch requires a full system upgrade (pacman -Syu)"
-      pacman_as_root -Syu --needed --noconfirm "$@"
-      ;;
-    *) unknown_package_type "$package_type" ;;
-  esac
+  package_native "$package_type" upgrade "$@"
 }
 
-# package_uninstall TYPE NAME...: uninstall packages of one type. Dependencies
-# that become unused stay installed, and apt keeps configuration files (remove, not purge).
-# pacman -R without -s or -n does the same: it keeps dependencies and saves
-# changed configuration files as .pacsave.
 package_uninstall() {
   local package_type="$1"
   shift
-  case "$package_type" in
-    brew) brew_without_cleanup uninstall --formula "$@" ;;
-    cask) brew_without_cleanup uninstall --cask "$@" ;;
-    apt) apt_get remove -y "$@" ;;
-    pacman) pacman_as_root -R --noconfirm "$@" ;;
-    *) unknown_package_type "$package_type" ;;
-  esac
+  package_native "$package_type" uninstall "$@"
 }
 
-# package_installed_names TYPE: print installed package names of one type.
-package_installed_names() {
-  local statuses
+package_installed_names() { package_native "$1" installed; }
+package_outdated_names() { package_native "$1" outdated; }
 
-  case "$1" in
-    brew) brew list --formula -1 ;;
-    cask) brew list --cask -1 ;;
-    apt)
-      # Captured first, so a failed dpkg-query fails this even without pipefail.
-      statuses="$(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n')" || return 1
-      awk '$1 == "ii" { print $2 }' <<<"$statuses"
-      ;;
-    pacman) pacman -Qq ;;
-    *) unknown_package_type "$1" ;;
-  esac
-}
-
-# package_outdated_names TYPE: print installed packages of one type that have a newer version.
-package_outdated_names() {
-  case "$1" in
-    brew) brew outdated --formula --quiet ;;
-    cask) brew outdated --cask --quiet ;;
-    apt) apt_upgradable_names ;;
-    pacman) pacman_upgradable_names ;;
-    *) unknown_package_type "$1" ;;
-  esac
-}
-
-# package_detect_type NAME: print brew for a formula or cask for a cask.
-# apt and pacman have one type each.
 package_detect_type() {
-  if [[ "$DOT_PACKAGE_MANAGER" == apt || "$DOT_PACKAGE_MANAGER" == pacman ]]; then
-    printf '%s\n' "$DOT_PACKAGE_MANAGER"
-  elif brew info --json=v2 --formula "$1" >/dev/null 2>&1; then
-    printf 'brew\n'
-  elif brew info --json=v2 --cask "$1" >/dev/null 2>&1; then
-    printf 'cask\n'
-  else
-    print_warning "Package '$1' is neither a formula nor a cask; assuming a formula"
-    printf 'brew\n'
-  fi
-}
-
-# package_refresh_index: download the newest package index. pacman downloads
-# its package lists only as part of a full upgrade (pacman -Syu): new lists
-# without the upgrade would make the next install a partial upgrade.
-package_refresh_index() {
   case "$DOT_PACKAGE_MANAGER" in
-    apt) apt_get update ;;
-    pacman)
-      print_info "pacman refreshes its package lists only with a full system upgrade (pacman -Syu)"
-      pacman_as_root -Syu --noconfirm
-      ;;
-    *) brew update ;;
+    apt | pacman) printf '%s\n' "$DOT_PACKAGE_MANAGER" ;;
+    brew) brew_detect_type "$1" ;;
+    *) package_manager_require ;;
   esac
 }
 
-# package_upgrade_all: upgrade every outdated package, including packages
-# that are not in a package list. apt-get upgrade never removes packages.
-# pacman -Syu upgrades the whole system, as Arch requires.
+package_refresh_index() { package_native "$DOT_PACKAGE_MANAGER" refresh; }
+
+# Include outdated packages outside the managed lists.
 package_upgrade_all() {
   local outdated
-
-  if [[ "$DOT_PACKAGE_MANAGER" == apt ]]; then
-    outdated="$(apt_upgradable_names)" || return 1
-  elif [[ "$DOT_PACKAGE_MANAGER" == pacman ]]; then
-    outdated="$(pacman_upgradable_names)" || return 1
-  else
-    outdated="$(brew outdated)" || return 1
-  fi
+  outdated="$(package_native "$DOT_PACKAGE_MANAGER" outdated-all)" || return 1
   if [[ -z "$outdated" ]]; then
     print_success "All installed $(package_manager_label) packages are up to date"
     return 0
   fi
   print_info "Upgrading:"
   indent <<<"$outdated"
-  if [[ "$DOT_PACKAGE_MANAGER" == apt ]]; then
-    apt_get upgrade -y
-  elif [[ "$DOT_PACKAGE_MANAGER" == pacman ]]; then
-    pacman_as_root -Syu --noconfirm
-  else
-    brew_without_cleanup upgrade --yes
-  fi
+  package_native "$DOT_PACKAGE_MANAGER" upgrade-all
 }
 
 # install_package_list_batch FILE ENTRIES: install every entry in one command.
@@ -290,7 +132,7 @@ install_package_list_batch() {
   local list_file="$1" entries="$2" names
 
   if [[ "$(package_list_format "$list_file")" == brewfile ]]; then
-    brew_without_cleanup bundle --file="$list_file"
+    package_native brew bundle "$list_file"
     return
   fi
   names="$(cut -f 2 <<<"$entries")"
