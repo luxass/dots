@@ -33,6 +33,7 @@
     }
   },
   "packages": [
+    "npm:@luxass/pi-background-compaction",
     "npm:@luxass/pi-btw",
     "npm:@luxass/pi-charts",
     "npm:@luxass/pi-cost-explorer",
@@ -40,6 +41,7 @@
     "npm:@luxass/pi-github-gist",
     "npm:@luxass/pi-insights",
     "npm:@luxass/pi-personal",
+    "npm:@luxass/pi-pin",
     "npm:@luxass/pi-questions",
     "npm:@luxass/pi-resources",
     "npm:@luxass/pi-schedule",
