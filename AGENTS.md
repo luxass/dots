@@ -25,6 +25,7 @@ component scripts under `dot/lib/components/` and `dot/platforms/`.
 | Pi customizations and reviews | `stow/pi/.pi/agent/`, `stow/plannotator/`, `dot/lib/components/pi.sh`, `pi-settings.sh`, `pi-mcp.sh` | [Pi](dot/lib/components/pi.md) |
 | Cua Driver | `dot/lib/components/cua.sh`, `dot/platforms/{macos,linux}/cua.sh` | [Cua](dot/lib/components/cua.md) |
 | browse (agent access to Chrome) | `dot/lib/components/browse.sh`, `shared/agents/skills/browse/` | [browse](dot/lib/components/browse.md) |
+| Blood toolchain | `dot/lib/components/blood.sh` (Linux), `packages/bundle` (macOS), `shared/agents/skills/blood/` | [Blood](dot/lib/components/blood.md) |
 | macOS settings (Dock, keyboard, Finder) | `macos/defaults.conf`, `dot/platforms/macos/macos_defaults.sh` | [macOS settings](dot/platforms/macos/macos_defaults.md) |
 | Shared Agent Skills | `shared/agents/`, `dot/lib/components/skills.sh` | [Skills](dot/lib/components/skills.md) |
 | Tests | `dot/**/*.bats`, `dot/tests/test-helpers.bash` | [dot](dot/README.md#tests) |
@@ -130,8 +131,9 @@ Read the relevant feature reference before changing its behavior. These constrai
 - Linux installs, repository first: install from the system package manager or an official,
   signed vendor repository. Download an installer only when neither has the tool, and say why
   next to the code. Allowed exceptions: uv on Ubuntu (Astral has no apt repository), pnpm and
-  node (pinned pnpm, the same as on macOS), Fisher on Ubuntu (apt has no package), and
-  git-credential-github-app (our own release, checksum-verified).
+  node (pinned pnpm, the same as on macOS), Fisher on Ubuntu (apt has no package),
+  git-credential-github-app (our own release, checksum-verified), and Blood (upstream offers no
+  Linux package; its installer verifies checksums).
 - 1Password on apt: download the app and CLI through the signed vendor repository. See `dot/lib/components/onepassword.md`.
 - 1Password on Arch: build with makepkg as the user, install with `pacman -U` as root. Build
   the app only from 1Password's own AUR package, after the maintainer and .SRCINFO checks;

@@ -283,6 +283,17 @@
       "sourceType": "github",
       "sourceUrl": "https://github.com/mattpocock/skills.git",
       "updatedAt": "2026-12-17T23:32:43.918Z"
+    },
+    "blood": {
+      "commit": "b108fd666fe770887ecaa5fb4b302fbcb70b038a",
+      "installMode": "copy",
+      "installedAt": "2026-12-23T10:34:37.371Z",
+      "skillFolderHash": "956cc3e275608b9be1e9e700e543855701b915edf8c481fac89f5274ce0203b2",
+      "skillPath": "skills/blood/SKILL.md",
+      "source": "anomalyco/blood",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/anomalyco/blood.git",
+      "updatedAt": "2026-12-23T10:34:37.371Z"
     }
   },
   "dismissed": {

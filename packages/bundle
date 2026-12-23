@@ -4,6 +4,7 @@ tap "luxass/tap", trusted: { formula: ["actioneer", "agent-repos"] }
 tap "oven-sh/bun", trusted: true
 
 brew "actionlint"
+brew "anomalyco/tap/blood"
 brew "ansible"
 brew "awscli"
 brew "bat"

@@ -121,6 +121,7 @@ Instructions live beside each component's implementation:
 - [Fish and plugins](dot/lib/components/fish.md)
 - [JavaScript runtimes and install policy](dot/lib/components/pnpm.md)
 - [Shared Agent Skills](dot/lib/components/skills.md)
+- [Blood](dot/lib/components/blood.md)
 - [Pi and Plannotator](dot/lib/components/pi.md)
 - [Cua Driver](dot/lib/components/cua.md)
 - [browse](dot/lib/components/browse.md)

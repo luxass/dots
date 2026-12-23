@@ -19,6 +19,7 @@
 base-devel
 bat
 ca-certificates
+clang
 curl
 direnv
 eza
@@ -33,6 +34,7 @@ go
 jq
 just
 less
+lld
 mise
 neovim
 openssh
