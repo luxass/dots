@@ -99,6 +99,7 @@ dot components              # What dot manages, in run order
 dot stow                    # Re-link the Stow packages
 dot package add ripgrep     # Install a package and add it to packages/bundle (or apt, or pacman)
 dot check-packages          # Report missing packages
+dot skills-check            # Show the age of each shared skill (needs Blood)
 dot help                    # All commands and global options
 ```
 

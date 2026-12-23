@@ -1,13 +1,15 @@
 # skill-lock-report
 
 Lists how long ago each skill in the [Skills lock](../../shared/agents/.skill-lock.json)
-was updated, oldest first, and marks old ones as stale. It is written in Blood and is
-separate from `dot`, which never needs it.
+was updated, oldest first, and marks old ones as stale. It is written in Blood.
+
+`dot skills-check` builds it when its source changes, then runs it on the tracked lock.
+The binary goes to `~/.cache/dot/skill-lock-report`.
 
 A skill's age comes from the lock's `updatedAt`. The tool does not contact upstream, so
 "stale" means "not updated here for a while", not "a newer version exists".
 
-You need the [Blood toolchain](../../dot/lib/components/blood.md) and Clang 16 or later.
+To build it yourself, you need the [Blood toolchain](../../dot/lib/components/blood.md) and Clang 16 or later.
 Run Blood from this directory, where it finds `package.blood`:
 
 ```fish

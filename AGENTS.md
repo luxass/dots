@@ -28,7 +28,7 @@ component scripts under `dot/lib/components/` and `dot/platforms/`.
 | Blood toolchain | `dot/lib/components/blood.sh` (Linux), `packages/bundle` (macOS), `shared/agents/skills/blood/` | [Blood](dot/lib/components/blood.md) |
 | macOS settings (Dock, keyboard, Finder) | `macos/defaults.conf`, `dot/platforms/macos/macos_defaults.sh` | [macOS settings](dot/platforms/macos/macos_defaults.md) |
 | Shared Agent Skills | `shared/agents/`, `dot/lib/components/skills.sh` | [Skills](dot/lib/components/skills.md) |
-| Skill lock age report (Blood, not used by `dot`) | `tools/skill-lock-report/` | [skill-lock-report](tools/skill-lock-report/README.md) |
+| Skill lock age report (Blood) | `dot/commands/skills-check.sh`, `tools/skill-lock-report/` | [skill-lock-report](tools/skill-lock-report/README.md) |
 | Tests | `dot/**/*.bats`, `dot/tests/test-helpers.bash` | [dot](dot/README.md#tests) |
 
 ## CLI DESIGN
@@ -41,6 +41,7 @@ component scripts under `dot/lib/components/` and `dot/platforms/`.
   function makes a local array. Test with `/bin/bash`, not Homebrew's Bash; `dot lint` runs the
   bats tests that way.
   Runtime code must not require Node.js, Python, Ruby, or another managed language runtime.
+  Exception: `dot skills-check` builds its report with Blood. Nothing else may depend on it.
 - Shared components live in `dot/lib/components/`. Register macOS-only files from `dot/platforms/macos/` in `load_components`. Each file calls
   `define_component NAME required|optional "Title" [all|darwin|linux]` and defines `component_<name>_install`
   (safe to run again) and `component_<name>_check`. `component_<name>_update` is optional;
@@ -180,7 +181,7 @@ Read the relevant feature reference before changing its behavior. These constrai
   `browse install` edit agent configs (Pi's entry is in mcp.shared.json). Pairing a browser
   is a manual human step. Keep ~/.local/share/browse local.
 - Mise: never pin global runtime versions here. Node.js stays with pnpm unless explicitly migrated.
-- Skills: use `sfw pnpx skills add/list/update/remove`. There is no `dot skills` command.
+- Skills: use `sfw pnpx skills add/list/update/remove`. There is no `dot skills` command. `dot skills-check` only reads the lock.
   Stow links `stow/skills/.config/skills/config.yaml`. With Skills 1.11.0 or later, the defaults
   select global copies for Universal. Without these defaults, use `-g` and add `-a universal --copy`
   for imports. Explicit links, not Stow, manage shared skills and their tracked native lock.
