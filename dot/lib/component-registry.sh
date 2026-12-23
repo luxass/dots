@@ -19,6 +19,7 @@ DOT_COMPONENT_ORDER=(
   fish           # login shell and Fisher plugins
   pnpm           # standalone pnpm, Node.js, and pnpm globals such as sfw and pi
   rust           # rustup
+  blood          # Blood toolchain (Linux; packages/bundle on macOS)
   gh             # GitHub CLI extensions (needs sfw)
   cua            # Cua Driver
   browse         # browse: agent access to Chrome
