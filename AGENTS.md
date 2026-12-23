@@ -28,6 +28,7 @@ component scripts under `dot/lib/components/` and `dot/platforms/`.
 | Blood toolchain | `dot/lib/components/blood.sh` (Linux), `packages/bundle` (macOS), `shared/agents/skills/blood/` | [Blood](dot/lib/components/blood.md) |
 | macOS settings (Dock, keyboard, Finder) | `macos/defaults.conf`, `dot/platforms/macos/macos_defaults.sh` | [macOS settings](dot/platforms/macos/macos_defaults.md) |
 | Shared Agent Skills | `shared/agents/`, `dot/lib/components/skills.sh` | [Skills](dot/lib/components/skills.md) |
+| Skill lock age report (Blood, not used by `dot`) | `tools/skill-lock-report/` | [skill-lock-report](tools/skill-lock-report/README.md) |
 | Tests | `dot/**/*.bats`, `dot/tests/test-helpers.bash` | [dot](dot/README.md#tests) |
 
 ## CLI DESIGN

@@ -1,0 +1,66 @@
+/// Tests for the lock report, with the file system, clock, environment and output faked.
+namespace skill_lock_report
+
+const LOCK: str = "{\"version\":3,\"skills\":{\"new\":{\"source\":\"b/two\",\"updatedAt\":\"1969-12-31T00:00:00Z\",\"ref\":\"main\"},\"old\":{\"source\":\"a/one\",\"updatedAt\":\"1969-09-01T00:00:00.000Z\"},\"also-old\":{\"source\":\"a/one\",\"updatedAt\":\"1969-09-01T12:00:00Z\"}}}"
+
+const EPOCH: std.time.Timestamp = std.time.Timestamp { ns: 0 }
+
+test "sorts oldest first, then by name, and marks stale skills" {
+    // 1969-09-01 is 122 days before the epoch; 12 hours less rounds down to 121.
+    let ages = skill_ages(LOCK, EPOCH, 122)?
+    assert [a.name.clone() for a in ages] == ["old", "also-old", "new"]
+    assert [a.days for a in ages] == [122, 121, 1]
+    assert [a.stale for a in ages] == [true, false, false]
+
+    let tied = skill_ages(LOCK.replace("T12:00:00Z", "T00:00:00Z"), EPOCH, 90)?
+    assert [a.name.clone() for a in tied] == ["also-old", "old", "new"]
+}
+
+test "an update in the future counts as today" {
+    assert days_since(std.time.Timestamp { ns: 5 * NS_PER_DAY }, EPOCH) == 0
+}
+
+test "renders aligned columns and can leave out fresh skills" {
+    let ages = skill_ages(LOCK, EPOCH, 90)?
+    assert render(ages, false) == "old       a/one   122d  stale\nalso-old  a/one   121d  stale\nnew       b/two     1d\n2 of 3 skills stale\n"
+    assert render(ages, true) == "old       a/one   122d  stale\nalso-old  a/one   121d  stale\n2 of 3 skills stale\n"
+    assert render([], false) == "0 of 0 skills stale\n"
+}
+
+test "names the skill whose date is invalid" {
+    let message = try {
+        let _ = skill_ages(LOCK.replace("1969-12-31T00:00:00Z", "yesterday"), EPOCH, 90)?
+        ""
+    } catch { ReportError { message } => message }
+    assert message == "skill `new`: updatedAt is not an RFC 3339 time"
+}
+
+test "refuses a lock without skills" {
+    let message = try {
+        let _ = skill_ages("{\"version\":3}", EPOCH, 90)?
+        ""
+    } catch { ReportError { message } => message }
+    assert message.contains("`skills`")
+}
+
+test "reads the default lock and fails the check only for stale skills" {
+    provide { std.sys.MemFs(), std.sys.Clock.Fixed, std.sys.Stdio.Capture, std.sys.Env.Fixed(std.sys.EnvMap.from([("HOME", "/home/me")])?) } {
+        std.sys.Fs.make_dir_all("/home/me/.agents")?
+        std.sys.write_text("/home/me/.agents/.skill-lock.json", LOCK)?
+        assert run(cli.parse<Args>([])?)? == 0
+        assert std.sys.Stdio.Capture.stdout_text()?.ends_with("2 of 3 skills stale\n")
+        assert run(cli.parse<Args>(["--check"])?)? == 1
+        assert run(cli.parse<Args>(["--check", "--max-age", "200"])?)? == 0
+    }
+}
+
+test "names a lock that cannot be read" {
+    provide { std.sys.MemFs(), std.sys.Clock.Fixed, std.sys.Stdio.Capture, std.sys.Env.Empty } {
+        let message = try {
+            let _ = run(Args { max_age: 90, stale: false, check: false, lock: .Some("/missing.json") })?
+            ""
+        } catch { ReportError { message } => message, _ => ? }
+        assert message.starts_with("cannot read /missing.json")
+        assert std.sys.Stdio.Capture.stdout_text()? == ""
+    }
+}
