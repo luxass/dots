@@ -12,7 +12,7 @@ component scripts under `dot/lib/components/` and `dot/platforms/`.
 | Setup, update, and doctor flow | `dot/commands/{init,update,doctor}.sh`, `dot/lib/component-runner.sh` | [dot](dot/README.md) |
 | Component order and selection | `dot/lib/component-registry.sh` | [dot](dot/README.md) |
 | Packages | `dot/lib/components/packages.sh`, `dot/lib/package-*.sh`, `dot/commands/package.sh`, `packages/bundle*`, `packages/apt`, `packages/pacman`, `dot/lib/components/linux_extras.sh` | [Packages](dot/lib/components/packages.md) |
-| MacBook app parity on Arch | `dot/lib/components/{arch_apps,chatgpt}.sh`, `dot/platforms/linux/pacman/*releases.sh` | [Arch apps](dot/lib/components/arch_apps.md) |
+| MacBook app parity on Arch | `dot/lib/components/arch_apps.sh`, `dot/platforms/linux/pacman/*releases.sh` | [Arch apps](dot/lib/components/arch_apps.md) |
 | 1Password (Linux install, app preferences) | `dot/lib/components/onepassword.sh`, `dot/commands/build-packages.sh`, `packages/pkgbuild/` | [1Password](dot/lib/components/onepassword.md) |
 | Platform detection and native implementations | `dot/lib/platform.sh`, `dot/platforms/{macos,linux}/`, `dot/platforms/linux/{apt,pacman}/` | [Platform ownership](dot/README.md#platform-ownership) |
 | Paths and versions | `dot/lib/paths.sh` | |

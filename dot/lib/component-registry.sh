@@ -11,7 +11,6 @@
 DOT_COMPONENT_ORDER=(
   homebrew       # Homebrew itself (macOS)
   packages       # packages/bundle (+ bundle.work) on macOS, packages/apt or packages/pacman on Linux
-  chatgpt        # bootstrap OpenAI's signed pacman repository on Arch
   linux_extras   # tools the Linux lists lack, installed into ~/.local (Linux)
   onepassword    # 1Password app and CLI on Linux; app preference report everywhere
   stow           # Stow packages; before pnpm, so its install policy applies
