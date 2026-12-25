@@ -124,7 +124,7 @@ component scripts under `dot/lib/components/` and `dot/platforms/`.
 Read the relevant feature reference before changing its behavior. These constraints also apply:
 
 - Homebrew: use `dot package add/remove` to change the Brewfiles. `packages/bundle` is the base
-  list for every machine. `packages/bundle.work`, when it exists, holds work formulas only; casks belong in base.
+  list for every machine. `packages/bundle.work` holds work formulas only; casks belong in base.
   Init asks before installing the work list and saves nothing. Update upgrades every outdated
   package. Run Homebrew changes through `brew_without_cleanup`. Never add `brew cleanup`,
   automatic cleanup, or anything that deletes user data. Failed installs are recorded only in the

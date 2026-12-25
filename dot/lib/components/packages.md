@@ -7,8 +7,7 @@ Other systems have no package step.
 Package declarations live in [packages/](../../../packages/):
 
 - packages/bundle is the macOS base list. Every Mac installs it.
-- packages/bundle.work is the optional macOS work list. It takes formulas only. Casks belong in the
-  base list. The file does not exist now. `dot package add NAME brew work` creates it.
+- packages/bundle.work is the macOS work list. It takes formulas only. Casks belong in the base list.
 - packages/apt is the Debian and Ubuntu list: one apt package per line, `#` starts a comment.
 - packages/pacman is the Arch Linux list, in the same format. It shares the core
   tools in packages/apt and adds tools and fonts that Homebrew installs on macOS. Its header lists package names that differ.
