@@ -18,18 +18,17 @@ arch_apps_release() {
   return "$RELEASE_STATUS"
 }
 
-@test "Arch installs Microsoft VS Code, Anomaly Hex, and Yaak Beta from the publishers" {
+@test "Arch installs Microsoft VS Code and Yaak Beta from the publishers" {
   run arch_apps_desktop_releases install
   [ "$status" -eq 0 ]
   output_has $'install\ncode\n1.151.1\nhttps://vscode.download.prss.microsoft.com/' 'VSCode-linux-x64/bin/code'
-  output_has $'install\nhex\n3.9.1\nhttps://github.com/anomalyco/hex/' $'raw\nhex'
   output_has $'install\nyaak\n2026.10.0-beta.4\nhttps://github.com/mountain-loop/yaak/' $'appimage\nyaak'
 }
 
 @test "Arch desktop doctor checks the same releases without requesting installation" {
   run arch_apps_desktop_releases check
   [ "$status" -eq 0 ]
-  output_has $'check\ncode' $'check\nhex' $'check\nyaak'
+  output_has $'check\ncode' $'check\nyaak'
   output_lacks $'install\n'
 }
 
@@ -40,7 +39,7 @@ arch_apps_release() {
 
   run arch_apps_desktop_releases install
   [ "$status" -eq 1 ]
-  output_has $'install\ncode' $'install\nhex' $'install\nyaak'
+  output_has $'install\ncode' $'install\nyaak'
   [ "$(<"$HOME/.local/bin/code")" = 'existing code' ]
   [ ! -e "$XDG_DATA_HOME" ]
 }

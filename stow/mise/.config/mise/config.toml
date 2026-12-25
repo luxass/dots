@@ -1,0 +1,12 @@
+# Command-line tools that install the same way on macOS, Ubuntu, and Arch.
+# The mise_tools component installs them, and dot update upgrades them.
+# Runtimes do not belong here: pnpm owns Node.js.
+[tools]
+"aqua:anthropics/claude-code" = "latest"
+"aqua:cloudflare/cloudflared" = "latest"
+"aqua:openai/codex" = "latest"
+"aqua:sigstore/cosign" = "latest"
+"aqua:zizmorcore/zizmor" = "latest"
+"github:git-ecosystem/git-credential-manager" = "latest"
+"github:luxass/actioneer" = "latest"
+"github:luxass/agent-repos" = "latest"

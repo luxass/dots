@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Verified, pinned upstream artifacts for tools Arch does not package. Keep
+# Verified, pinned publisher releases of apps and fonts Arch does not package. Keep
 # each URL and SHA-256 together so an update can be reviewed as one change.
 readonly ARCH_APPS_BIN_DIR="$HOME/.local/bin"
 readonly ARCH_APPS_RELEASE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/dot/arch-apps"
@@ -26,9 +26,7 @@ arch_apps_unpack_release() {
   local format="$1" archive="$2" payload="$3" entry="$4"
   case "$format" in
     tar.gz) tar -xzf "$archive" -C "$payload" ;;
-    zip) unzip -q "$archive" -d "$payload" ;;
     appimage) arch_apps_unpack_appimage "$archive" "$payload" "$entry" ;;
-    raw) install -m 0755 "$archive" "$payload/$entry" ;;
     font) install -m 0644 "$archive" "$payload/$entry" ;;
   esac
 }
@@ -87,27 +85,6 @@ arch_apps_release() {
     arch_apps_stage_release "$name" "$url" "$digest" "$format" "$entry" "$destination" || return 1
   fi
   ensure_link "$target" "$destination/$entry" || return 1
-}
-
-arch_apps_cli_releases() {
-  local phase="$1" failed=0
-
-  arch_apps_release "$phase" actioneer 0.2.0 \
-    https://github.com/luxass/actioneer/releases/download/v0.2.0/actioneer-0.2.0-x86_64-unknown-linux-gnu.tar.gz \
-    1f2e8baf480748ebdd116aff2726862f302d9d290694fd527b8c5ccf495218c7 tar.gz \
-    actioneer-0.2.0-x86_64-unknown-linux-gnu/actioneer || failed=1
-  arch_apps_release "$phase" agent-repos 0.0.5 \
-    https://github.com/luxass/agent-repos/releases/download/v0.0.5/agent-repos-0.0.5-x86_64-unknown-linux-musl.tar.gz \
-    2730bcd7b087f2a8c0b5a8cd6ec181896d4f8719cfcc552f4d35fb0dde1b7a7f tar.gz \
-    agent-repos-0.0.5-x86_64-unknown-linux-musl/agent-repos || failed=1
-  arch_apps_release "$phase" git-credential-manager 3.0.2 \
-    https://github.com/git-ecosystem/git-credential-manager/releases/download/v3.0.2/gcm-linux-x64-3.0.2.tar.gz \
-    b8e59e22a830006ca4d93e34513effbb2d9fc0c45d9ccf40395eaab7c4c1b97e tar.gz git-credential-manager || failed=1
-  arch_apps_release "$phase" swiftlint 0.65.1 \
-    https://github.com/realm/SwiftLint/releases/download/0.65.1/swiftlint_linux_amd64.zip \
-    caeed6f4a679c35539ffaf124f6c4ab4a8416917f7d8796279dc52b74026059d zip swiftlint-static || failed=1
-
-  return "$failed"
 }
 
 arch_apps_font_releases() {

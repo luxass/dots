@@ -94,10 +94,6 @@ with_closed_stdout() {
   [[ "$output" == *"casks belong in packages/bundle"* ]] || false
 }
 
-@test "the tracked work Brewfile has no casks" {
-  validate_work_brewfile "$DOTFILES_DIR/packages/bundle.work"
-}
-
 @test "package_list_names lists work only when its Brewfile exists" {
   [ "$(package_list_names)" = base ]
   touch "$DOT_PACKAGES_DIR/bundle.work"

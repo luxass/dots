@@ -1,7 +1,8 @@
 # Arch Linux base packages: one pacman package per line, # starts a comment.
-# Shares the core tools in packages/apt and adds MacBook tools available in
-# Arch's official repositories. See dot/lib/components/arch_apps.md for the
-# first-party releases and the tools that are not installed on Arch.
+# Shares the core tools in packages/apt and adds Bun and fonts, which Homebrew
+# installs on macOS. Tools that install the same way on every OS belong in
+# stow/mise/.config/mise/config.toml. dot/lib/components/arch_apps.md lists the
+# apps that Arch does not package.
 # pacman-contrib provides checkupdates, which dot uses to find upgradable
 # packages without a partial upgrade.
 # Some names differ from packages/apt:
@@ -15,20 +16,13 @@
 # bat and fd install the bat and fd commands, so conf.d/linux.fish adds no aliases.
 # Debian's locales package has no entry here: glibc ships the locales on Arch.
 
-actionlint
-ansible
-aws-cli-v2
-azure-cli
 base-devel
 bat
 bun
 ca-certificates
 clang
-cloudflared
-cosign
 curl
 direnv
-discord
 eza
 fd
 file
@@ -38,7 +32,6 @@ fzf
 git
 github-cli
 go
-google-cloud-cli
 jq
 just
 less
@@ -52,10 +45,8 @@ procps-ng
 ripgrep
 rsync
 rustup
-spotify-launcher
 starship
 stow
-terraform
 ttf-jetbrains-mono-nerd
 ttf-meslo-nerd
 unzip
@@ -63,5 +54,4 @@ uv
 wget
 xz
 zip
-zizmor
 zoxide
