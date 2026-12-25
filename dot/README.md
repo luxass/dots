@@ -4,7 +4,7 @@
 It is Bash, split into small files. It runs on the macOS system Bash (3.2) and on
 Linux Bash, and needs no managed language runtime. platform.sh detects the OS,
 and each component names the OS it runs on (`define_component NAME required|optional
-"Title" [all|darwin|linux]`).
+"Title" [all|darwin|linux|pacman]`). Use `pacman` for Arch and its derivatives.
 
 ```fish
 dot init                    # install everything (new machine)

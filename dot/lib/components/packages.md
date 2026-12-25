@@ -9,9 +9,9 @@ Package declarations live in [packages/](../../../packages/):
 - packages/bundle is the macOS base list. Every Mac installs it.
 - packages/bundle.work is the macOS work list. It takes formulas only. Casks belong in the base list.
 - packages/apt is the Debian and Ubuntu list: one apt package per line, `#` starts a comment.
-- packages/pacman is the Arch Linux list, in the same format. It holds the same tools
-  as packages/apt, under Arch's names. Its header lists the names that differ.
-  There is no Linux work list.
+- packages/pacman is the Arch Linux list, in the same format. It shares the core
+  tools in packages/apt and adds tools and fonts that Homebrew installs on macOS. Its header lists package names that differ.
+  There is no Linux work list. See [Arch apps](arch_apps.md) for tools that Arch does not package.
 
 On macOS, install Homebrew by hand first. If it is missing, dot prints the official install command.
 

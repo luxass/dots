@@ -1,8 +1,7 @@
 # Arch Linux base packages: one pacman package per line, # starts a comment.
-# The same tools as packages/apt, plus tools Debian lacks that Arch packages,
-# as Homebrew does on macOS: starship, mise, and uv (linux_extras installs
-# them on Debian and Ubuntu), rustup (the rust component runs sh.rustup.rs
-# elsewhere), and fisher (the fish component downloads it elsewhere).
+# Shares the core tools in packages/apt and adds tools and fonts that
+# Homebrew installs on macOS. dot/lib/components/arch_apps.md lists the tools
+# that Arch does not package.
 # pacman-contrib provides checkupdates, which dot uses to find upgradable
 # packages without a partial upgrade.
 # Some names differ from packages/apt:
@@ -18,8 +17,11 @@
 
 base-devel
 bat
+bun
 ca-certificates
 clang
+cloudflared
+cosign
 curl
 direnv
 eza
@@ -37,7 +39,9 @@ less
 lld
 mise
 neovim
+openai-codex
 openssh
+otf-monaspace
 pacman-contrib
 procps-ng
 ripgrep
@@ -45,9 +49,12 @@ rsync
 rustup
 starship
 stow
+ttf-jetbrains-mono-nerd
+ttf-meslo-nerd
 unzip
 uv
 wget
 xz
 zip
+zizmor
 zoxide
