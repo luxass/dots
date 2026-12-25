@@ -12,6 +12,7 @@ component scripts under `dot/lib/components/` and `dot/platforms/`.
 | Setup, update, and doctor flow | `dot/commands/{init,update,doctor}.sh`, `dot/lib/component-runner.sh` | [dot](dot/README.md) |
 | Component order and selection | `dot/lib/component-registry.sh` | [dot](dot/README.md) |
 | Packages | `dot/lib/components/packages.sh`, `dot/lib/package-*.sh`, `dot/commands/package.sh`, `packages/bundle*`, `packages/apt`, `packages/pacman`, `dot/lib/components/linux_extras.sh` | [Packages](dot/lib/components/packages.md) |
+| MacBook app parity on Arch | `dot/lib/components/{arch_apps,chatgpt}.sh`, `dot/platforms/linux/pacman/*releases.sh` | [Arch apps](dot/lib/components/arch_apps.md) |
 | 1Password (Linux install, app preferences) | `dot/lib/components/onepassword.sh`, `dot/commands/build-packages.sh`, `packages/pkgbuild/` | [1Password](dot/lib/components/onepassword.md) |
 | Platform detection and native implementations | `dot/lib/platform.sh`, `dot/platforms/{macos,linux}/`, `dot/platforms/linux/{apt,pacman}/` | [Platform ownership](dot/README.md#platform-ownership) |
 | Paths and versions | `dot/lib/paths.sh` | |
@@ -41,7 +42,7 @@ component scripts under `dot/lib/components/` and `dot/platforms/`.
   bats tests that way.
   Runtime code must not require Node.js, Python, Ruby, or another managed language runtime.
 - Shared components live in `dot/lib/components/`. Register macOS-only files from `dot/platforms/macos/` in `load_components`. Each file calls
-  `define_component NAME required|optional "Title" [all|darwin|linux]` and defines `component_<name>_install`
+  `define_component NAME required|optional "Title" [all|darwin|linux|pacman]` and defines `component_<name>_install`
   (safe to run again) and `component_<name>_check`. `component_<name>_update` is optional;
   without it, update runs install. List the name in `DOT_COMPONENT_ORDER` in
   `dot/lib/component-registry.sh`. Remove both to remove a component.
@@ -132,8 +133,11 @@ Read the relevant feature reference before changing its behavior. These constrai
   signed vendor repository. Download an installer only when neither has the tool, and say why
   next to the code. Allowed exceptions: uv on Ubuntu (Astral has no apt repository), pnpm and
   node (pinned pnpm, the same as on macOS), Fisher on Ubuntu (apt has no package),
-  git-credential-github-app (our own release, checksum-verified), and Blood (upstream offers no
-  Linux package; its installer verifies checksums).
+  git-credential-github-app (our own release, checksum-verified), Blood (its publisher installer
+  verifies checksums), and the [Arch app parity sources](dot/lib/components/arch_apps.md).
+  For Arch app parity, use official Arch packages or signed vendor repos first.
+  If neither has a suitable package, use only approved first-party Linux releases. Ask before
+  using an unofficial package or substituting a different app.
 - 1Password on apt: download the app and CLI through the signed vendor repository. See `dot/lib/components/onepassword.md`.
 - 1Password on Arch: build with makepkg as the user, install with `pacman -U` as root. Build
   the app only from 1Password's own AUR package, after the maintainer and .SRCINFO checks;

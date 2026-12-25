@@ -68,12 +68,14 @@ teardown() {
   define_component stub_all optional "All"
   define_component stub_mac optional "Mac" darwin
   define_component stub_linux optional "Linux" linux
+  define_component stub_arch optional "Arch" pacman
 
   use_platform_for_test darwin
   select_components "" ""
   component_is_selected stub_all
   component_is_selected stub_mac
   assert_fails component_is_selected stub_linux
+  assert_fails component_is_selected stub_arch
 
   use_platform_for_test ubuntu
   run select_components stub_mac ""
@@ -82,6 +84,12 @@ teardown() {
   select_components stub_mac,stub_linux ""
   assert_fails component_is_selected stub_mac
   component_is_selected stub_linux
+  assert_fails component_runs_here stub_arch
+
+  use_platform_for_test arch
+  select_components "" ""
+  component_is_selected stub_linux
+  component_is_selected stub_arch
 }
 
 @test "define_component rejects an unknown OS" {

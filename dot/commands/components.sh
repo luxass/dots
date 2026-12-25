@@ -7,7 +7,7 @@ ${BOLD}USAGE${RESET}
   dot components [--names]
 
 List every component in run order: whether it is required, the OS it runs on
-(all, darwin, or linux), and whether it has its own update step (otherwise
+(all, darwin, linux, or pacman), and whether it has its own update step (otherwise
 update runs install). --names prints only the names, for completions.
 EOF
 }

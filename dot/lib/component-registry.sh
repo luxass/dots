@@ -11,6 +11,7 @@
 DOT_COMPONENT_ORDER=(
   homebrew       # Homebrew itself (macOS)
   packages       # packages/bundle (+ bundle.work) on macOS, packages/apt or packages/pacman on Linux
+  chatgpt        # bootstrap OpenAI's signed pacman repository on Arch
   linux_extras   # tools the Linux lists lack, installed into ~/.local (Linux)
   onepassword    # 1Password app and CLI on Linux; app preference report everywhere
   stow           # Stow packages; before pnpm, so its install policy applies
@@ -18,6 +19,7 @@ DOT_COMPONENT_ORDER=(
   git            # private starter files, repository hooks and filters
   fish           # login shell and Fisher plugins
   pnpm           # standalone pnpm, Node.js, and pnpm globals such as sfw and pi
+  arch_apps      # first-party releases for apps not packaged by Arch; needs sfw
   rust           # rustup
   blood          # Blood toolchain (Linux; packages/bundle on macOS)
   gh             # GitHub CLI extensions (needs sfw)
@@ -38,11 +40,12 @@ DOT_SKIP_COMPONENTS=""
 # Arguments that parse_component_options did not recognize, for its caller.
 DOT_UNPARSED_ARGS=()
 
-# define_component NAME required|optional TITLE [all|darwin|linux]: register a
+# define_component NAME required|optional TITLE [all|darwin|linux|pacman]: register a
 # component. Call it once at the top of the component file. A required
 # component stops init and update when its step fails, and its failed check
 # fails doctor. Optional components warn and continue. The last argument names
-# the OS the component runs on (default all); elsewhere it is never selected.
+# the platform the component runs on (default all); pacman means Arch Linux
+# and its derivatives. Elsewhere the component is never selected.
 define_component() {
   local name="$1" requirement="$2" title="$3" os="${4:-all}"
 
@@ -62,9 +65,9 @@ define_component() {
     return 1
   fi
   case "$os" in
-    all | darwin | linux) ;;
+    all | darwin | linux | pacman) ;;
     *)
-      print_error "Invalid OS '$os' for component $name: expected all, darwin, or linux"
+      print_error "Invalid OS '$os' for component $name: expected all, darwin, linux, or pacman"
       return 1
       ;;
   esac
@@ -107,11 +110,11 @@ component_name_width() {
   printf '%s\n' "$width"
 }
 
-# component_runs_here NAME: the component runs on this OS (DOT_OS).
+# component_runs_here NAME: the component supports the detected platform.
 component_runs_here() {
   local os
   os="$(component_os "$1")"
-  [[ "$os" == all || "$os" == "$DOT_OS" ]]
+  [[ "$os" == all || "$os" == "$DOT_OS" || ("$os" == pacman && "$DOT_PACKAGE_MANAGER" == pacman) ]]
 }
 
 # component_phase_function NAME PHASE: print the function that runs a phase
