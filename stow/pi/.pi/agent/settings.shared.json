@@ -9,6 +9,11 @@
     "steeringMode": "all",
     "followUpMode": "all",
     "enableAnalytics": false,
+    "retry": {
+      "maxRetries": 8,
+      "baseDelayMs": 2000,
+      "maxAgentDelayMs": 60000
+    },
     "subagents": {
       "preferredProviders": [
         "conduit",
