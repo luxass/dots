@@ -16,6 +16,11 @@ Repository (AUR) or install substitute apps.
 | Yaak Beta | Homebrew | `arch_apps`, from the publisher. Arch's `yaak` package is the stable version. |
 | Google Chrome | Homebrew | Not installed. Google has no Arch package. |
 
+The other tools in [packages/bundle](../../../packages/bundle) and
+[packages/bundle.work](../../../packages/bundle.work) that are not in `packages/pacman`,
+such as Ansible, Terraform, and Slack, are for macOS only. Do not add them to Arch
+unless asked.
+
 ## Install on an existing Arch desktop
 
 ```fish
