@@ -1,8 +1,7 @@
 # Arch Linux base packages: one pacman package per line, # starts a comment.
-# Shares the core tools in packages/apt and adds Bun and fonts, which Homebrew
-# installs on macOS. Tools that install the same way on every OS belong in
-# stow/mise/.config/mise/config.toml. dot/lib/components/arch_apps.md lists the
-# apps that Arch does not package.
+# Shares the core tools in packages/apt and adds tools and fonts that
+# Homebrew installs on macOS. dot/lib/components/arch_apps.md lists the tools
+# that Arch does not package.
 # pacman-contrib provides checkupdates, which dot uses to find upgradable
 # packages without a partial upgrade.
 # Some names differ from packages/apt:
@@ -21,6 +20,8 @@ bat
 bun
 ca-certificates
 clang
+cloudflared
+cosign
 curl
 direnv
 eza
@@ -38,6 +39,7 @@ less
 lld
 mise
 neovim
+openai-codex
 openssh
 otf-monaspace
 pacman-contrib
@@ -54,4 +56,5 @@ uv
 wget
 xz
 zip
+zizmor
 zoxide

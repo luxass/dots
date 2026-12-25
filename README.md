@@ -82,8 +82,8 @@ Arch does not support partial upgrades, so dot never runs `pacman -Sy` without `
 and `dot update` runs one when packages are outdated.
 Rex comes from Superlogical's pacman repository, and its installer upgrades the system too.
 See [packages](dot/lib/components/packages.md#arch-linux) for the details.
-The [Arch apps guide](dot/lib/components/arch_apps.md) lists the desktop apps and fonts, and
-what differs from macOS. [mise](dot/lib/components/mise_tools.md) installs the shared command-line tools.
+The [Arch apps guide](dot/lib/components/arch_apps.md) lists the tools, apps, and fonts
+that dot adds on Arch, and what differs from macOS.
 Log in again after setup changes the login shell to Fish.
 For SSH and commit signing on the desktop, enable the 1Password SSH agent and open a new Fish terminal.
 For remote work, [forward the agent for one session](dot/lib/components/git.md#linux).

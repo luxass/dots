@@ -12,8 +12,7 @@ component scripts under `dot/lib/components/` and `dot/platforms/`.
 | Setup, update, and doctor flow | `dot/commands/{init,update,doctor}.sh`, `dot/lib/component-runner.sh` | [dot](dot/README.md) |
 | Component order and selection | `dot/lib/component-registry.sh` | [dot](dot/README.md) |
 | Packages | `dot/lib/components/packages.sh`, `dot/lib/package-*.sh`, `dot/commands/package.sh`, `packages/bundle*`, `packages/apt`, `packages/pacman`, `dot/lib/components/linux_extras.sh` | [Packages](dot/lib/components/packages.md) |
-| Command-line tools shared by every OS | `stow/mise/.config/mise/config.toml`, `dot/lib/components/mise_tools.sh` | [mise tools](dot/lib/components/mise_tools.md) |
-| Desktop apps and fonts Arch lacks | `dot/lib/components/arch_apps.sh`, `dot/platforms/linux/pacman/*releases.sh` | [Arch apps](dot/lib/components/arch_apps.md) |
+| Tools, apps, and fonts Arch does not package | `dot/lib/components/arch_apps.sh`, `dot/platforms/linux/pacman/*releases.sh` | [Arch apps](dot/lib/components/arch_apps.md) |
 | 1Password (Linux install, app preferences) | `dot/lib/components/onepassword.sh`, `dot/commands/build-packages.sh`, `packages/pkgbuild/` | [1Password](dot/lib/components/onepassword.md) |
 | Platform detection and native implementations | `dot/lib/platform.sh`, `dot/platforms/{macos,linux}/`, `dot/platforms/linux/{apt,pacman}/` | [Platform ownership](dot/README.md#platform-ownership) |
 | Paths and versions | `dot/lib/paths.sh` | |
@@ -136,7 +135,7 @@ Read the relevant feature reference before changing its behavior. These constrai
   node (pinned pnpm, the same as on macOS), Fisher on Ubuntu (apt has no package),
   git-credential-github-app (our own release, checksum-verified), Blood (its publisher installer
   verifies checksums), and the [Arch app sources](dot/lib/components/arch_apps.md).
-  For Arch desktop apps, use official Arch packages or signed vendor repos first.
+  For Arch, use official Arch packages or signed vendor repos first.
   If neither has a suitable package, use only approved first-party Linux releases. Ask before
   using an unofficial package or substituting a different app.
 - 1Password on apt: download the app and CLI through the signed vendor repository. See `dot/lib/components/onepassword.md`.
@@ -183,9 +182,7 @@ Read the relevant feature reference before changing its behavior. These constrai
 - browse: install only when missing, with `--no-setup`; browse updates itself. Never let
   `browse install` edit agent configs (Pi's entry is in mcp.shared.json). Pairing a browser
   is a manual human step. Keep ~/.local/share/browse local.
-- Mise: a command-line tool that needs the same install on every OS goes in
-  `stow/mise/.config/mise/config.toml`, not in the package lists. Use the `aqua:` or `github:` backend.
-  Never pin global runtime versions here. Node.js stays with pnpm unless explicitly migrated.
+- Mise: never pin global runtime versions here. Node.js stays with pnpm unless explicitly migrated.
 - Skills: use `sfw pnpx skills add/list/update/remove`. There is no `dot skills` command.
   Stow links `stow/skills/.config/skills/config.yaml`. With Skills 1.11.0 or later, the defaults
   select global copies for Universal. Without these defaults, use `-g` and add `-a universal --copy`

@@ -14,12 +14,11 @@ DOT_COMPONENT_ORDER=(
   linux_extras   # tools the Linux lists lack, installed into ~/.local (Linux)
   onepassword    # 1Password app and CLI on Linux; app preference report everywhere
   stow           # Stow packages; before pnpm, so its install policy applies
-  mise_tools     # command-line tools that install the same way on every OS; after stow links their list
   skills         # shared agent skills and their lock
   git            # private starter files, repository hooks and filters
   fish           # login shell and Fisher plugins
   pnpm           # standalone pnpm, Node.js, and pnpm globals such as sfw and pi
-  arch_apps      # publisher releases of apps and fonts that Arch does not package
+  arch_apps      # publisher releases of tools, apps, and fonts that Arch does not package
   rust           # rustup
   blood          # Blood toolchain (Linux; packages/bundle on macOS)
   gh             # GitHub CLI extensions (needs sfw)

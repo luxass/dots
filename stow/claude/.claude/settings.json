@@ -1,8 +1,7 @@
 {
   "syncClaudeAiSkills": false,
   "env": {
-    "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1",
-    "DISABLE_AUTOUPDATER": "1"
+    "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"
   },
   "attribution": {
     "commit": "",
