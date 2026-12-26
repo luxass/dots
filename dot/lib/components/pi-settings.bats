@@ -92,6 +92,17 @@ sync() {
   [ -f "$BACKUP_ROOT/$DOT_RUN_ID/.pi/agent/settings.json" ]
 }
 
+@test "the tracked Pi settings select Crow Astra and keep the local device ID" {
+  jq '.packages = []' "$PI_SHARED_SETTINGS" >"$shared"
+  printf '{"defaultProvider":"openai","defaultModel":"old","deviceId":"local-id"}\n' >"$settings"
+
+  sync
+
+  [ "$(jq -r .defaultProvider "$settings")" = crow ]
+  [ "$(jq -r .defaultModel "$settings")" = gpt-6.3-astra ]
+  [ "$(jq -r .deviceId "$settings")" = local-id ]
+}
+
 @test "missing shared packages install through sfw with the scoped age exception" {
   printf '{"packages":["npm:a"]}\n' >"$settings"
 

@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Part of the pi component (pi.sh sources this file): shared Pi settings and packages.
-# Each machine keeps a real settings.json, so deviceId, defaultProvider,
-# defaultModel, and Pi's own writes stay local. Dot copies the keys under
+# Each machine keeps a real settings.json for deviceId and other local keys.
+# Dot syncs the startup provider, model, and other keys under
 # "settings" in the shared file into it and installs "packages".
 
 readonly PI_SHARED_SETTINGS="$PI_PACKAGE_DIR/agent/settings.shared.json"
