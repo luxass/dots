@@ -33,15 +33,16 @@ For native computer use, see [Cua Driver](cua.md).
 ## Settings on each machine
 
 Each machine has its own ~/.pi/agent/settings.json. It is a real file, not a link,
-and Git does not track it. So `/model`, `deviceId`, and Pi's own writes stay on
-that machine.
+and Git does not track it. Dot sets the startup model to `crow/gpt-6.3-astra`
+on each sync. Use `/login Crow` on each machine to connect to Crow.
+Use `/model` to choose another model for a session.
 
 [settings.shared.json](../../../stow/pi/.pi/agent/settings.shared.json) holds what
 every machine shares. Stow never links it. It has two parts:
 
 - `settings`: keys such as `theme` and `defaultTools`. Dot init and dot update copy
   them into the local file. Shared values win. Objects merge, so a local key inside
-  `notices` stays. Keys that are not listed, such as `defaultModel`, stay local.
+  `notices` stays. Keys that are not listed, such as `deviceId`, stay local.
 - `packages`: Pi packages for every machine. Dot installs missing ones with
   `sfw pi install` and the same one-command release-age exception as package updates.
 
@@ -63,7 +64,7 @@ again when dot doctor reports a difference.
 The first run on a machine replaces the old link into the repository with a copy.
 The copy drops the shared `deviceId`; Pi creates a new one on first use. On a
 machine that pulled before it ran dot update, the old link is gone. Dot then starts
-from the shared settings, so pick a model again with `/model`.
+from the shared settings.
 
 ## MCP servers on each machine
 
