@@ -1,0 +1,130 @@
+/// Reports how long ago each skill in a Skills CLI lock file was updated, oldest first.
+/// It only reads the lock: it never contacts a skill's source or changes a file.
+namespace skill_lock_report
+
+/// Nanoseconds in one day.
+const NS_PER_DAY: i64 = 86_400_000_000_000
+
+/// Report how long ago each locked skill was updated.
+@derive(cli.Command)
+@cli.Command(name: "skill-lock-report")
+pub struct Args {
+    @cli.Command(help: "Mark skills updated at least this many days ago as stale", default: "90")
+    max_age: u32,
+    @cli.Command(help: "List only stale skills")
+    stale: bool,
+    @cli.Command(help: "Exit with status 1 when a skill is stale")
+    check: bool,
+    @cli.Command(positional: true, help: "Lock file (default: ~/.agents/.skill-lock.json)")
+    lock: Option<str>,
+}
+
+/// One skill's entry in the lock. The other keys are not needed here.
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+pub struct LockedSkill {
+    source: str,
+    updated_at: str,
+}
+
+/// The lock file: its entries are keyed by skill name.
+@derive(std.Json)
+pub struct SkillLock {
+    skills: Map<str, LockedSkill>,
+}
+
+/// One line of the report.
+pub struct SkillAge {
+    name: str,
+    source: str,
+    days: i64,
+    stale: bool,
+}
+
+/// Why no report could be made, ready to print.
+pub struct ReportError {
+    message: str,
+}
+
+/// Whole days from `updated` to `now`; an update in the future counts as today.
+pub fn days_since(updated: std.time.Timestamp, now: std.time.Timestamp) -> i64 {
+    let days = std.time.between(updated, now).ns / NS_PER_DAY
+    if days < 0 { 0 } else { days }
+}
+
+/// The ages of the skills in the lock `text` at `now`, oldest first and then by name.
+pub fn skill_ages(text: str, now: std.time.Timestamp, max_age: u32) -> Vec<SkillAge> fails { ReportError } {
+    let lock = try { std.json.decode<SkillLock>(text)? } catch {
+        bad => fail ReportError { message: bad.format_in(std.bytes.of_str(text).view_of()) },
+    }
+    let ages: Vec<SkillAge> = []
+    for (name, skill) in Map.into_entries(move lock.skills) {
+        let updated = try { std.time.parse_rfc3339(skill.updated_at)? } catch {
+            std.Malformed { .. } => fail ReportError { message: "skill `$name`: updatedAt is not an RFC 3339 time" },
+        }
+        let days = days_since(updated, now)
+        ages.push(SkillAge { name: name.clone(), source: skill.source.clone(), days, stale: days >= max_age.to_i64() })
+    }
+    ages.sort_by { a, b => b.days.cmp(a.days).then(a.name.cmp(b.name)) }
+    ages
+}
+
+/// The report as aligned columns, then a summary line. `only_stale` leaves out fresh skills.
+pub fn render(ages: [SkillAge], only_stale: bool) -> str {
+    let name_width = 0u64
+    let source_width = 0u64
+    let stale_count = 0u64
+    for age in ages {
+        if age.stale { stale_count += 1 }
+        if age.stale || !only_stale {
+            name_width = std.num.max(name_width, age.name.len())
+            source_width = std.num.max(source_width, age.source.len())
+        }
+    }
+    let out = ""
+    for age in ages {
+        if age.stale || !only_stale {
+            std.text.push_pad_end(mut out, age.name, name_width + 2, std.text.Char(32))
+            std.text.push_pad_end(mut out, age.source, source_width + 2, std.text.Char(32))
+            std.text.push_pad_start(mut out, "${age.days}d", 5, std.text.Char(32))
+            if age.stale { out.push("  stale") }
+            out.push("\n")
+        }
+    }
+    out.push("$stale_count of ${ages.len()} skills stale\n")
+    out
+}
+
+/// Reads the lock that `args` names, prints the report, and returns the exit code.
+pub fn run(args: Args) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, ReportError } {
+    let path = match args.lock {
+        .Some(p) => p.clone(),
+        .None => match std.sys.Env.var_non_empty("HOME") {
+            .Some(home) => "$home/.agents/.skill-lock.json",
+            .None => fail ReportError { message: "HOME is not set; name a lock file" },
+        },
+    }
+    let text = try { std.sys.Fs.read_text(path)? } catch {
+        std.sys.IoError { kind, .. } => fail ReportError { message: "cannot read $path: $kind" },
+        std.Malformed { .. } => fail ReportError { message: "$path is not UTF-8" },
+    }
+    let ages = try { skill_ages(text, std.sys.Clock.wall(), args.max_age)? } catch {
+        ReportError { message } => fail ReportError { message: "$path: $message" },
+    }
+    std.sys.Stdio.write_out(render(ages, args.stale))?
+    if args.check && ages.any({ a => a.stale }) { 1 } else { 0 }
+}
+
+/// Exit codes: 0 for a report, 1 for a stale skill under `--check`, 2 for an error.
+pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    try {
+        run(cli.parse<Args>(std.os.args())?)?
+    } catch {
+        ReportError { message } => {
+            std.sys.Stdio.eprintln("skill-lock-report: $message")
+            2
+        },
+        std.sys.IoError { .. } => 2,
+        u => cli.report(u),
+    }
+}

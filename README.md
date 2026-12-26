@@ -101,6 +101,7 @@ dot components              # What dot manages, in run order
 dot stow                    # Re-link the Stow packages
 dot package add ripgrep     # Install a package and add it to packages/bundle (or apt, or pacman)
 dot check-packages          # Report missing packages
+dot skills-check            # Show the age of each shared skill (needs Blood)
 dot help                    # All commands and global options
 ```
 
@@ -124,6 +125,7 @@ Instructions live beside each component's implementation:
 - [JavaScript runtimes and install policy](dot/lib/components/pnpm.md)
 - [Shared Agent Skills](dot/lib/components/skills.md)
 - [Blood](dot/lib/components/blood.md)
+- [Skill lock age report](tools/skill-lock-report/README.md), a small Blood program
 - [Pi and Plannotator](dot/lib/components/pi.md)
 - [Cua Driver](dot/lib/components/cua.md)
 - [browse](dot/lib/components/browse.md)

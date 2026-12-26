@@ -31,6 +31,13 @@ Global operations change tracked files in [shared/agents/](../../../shared/agent
 Review the diff. Commit or stash local edits before updates because the CLI can overwrite them.
 Keep credentials, private sources, and machine-local paths out of the native lock.
 
+## Check ages
+
+`dot skills-check` lists how long ago each skill was updated, oldest first.
+It needs [Blood](blood.md) and Clang, and builds
+[skill-lock-report](../../../tools/skill-lock-report/README.md) on first use.
+It does not check upstream for new versions.
+
 ## Links and scope
 
 Dot init --only skills creates these links without clearing lock entries:

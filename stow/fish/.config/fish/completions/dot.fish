@@ -17,6 +17,9 @@ complete -c dot -n '__fish_seen_subcommand_from doctor' -l strict -d 'Fail when 
 complete -c dot -n '__fish_seen_subcommand_from components' -l names -d 'Print only component names'
 complete -c dot -n '__fish_seen_subcommand_from benchmark-shell' -s r -l runs -x -a '5 10 20 50' -d 'Timed runs per mode'
 complete -c dot -n '__fish_seen_subcommand_from benchmark-shell' -l show-runs -d 'Print every run'
+complete -c dot -n '__fish_seen_subcommand_from skills-check' -l max-age -x -a '30 60 90 180' -d 'Age in days at which a skill is stale'
+complete -c dot -n '__fish_seen_subcommand_from skills-check' -l stale -d 'List only stale skills'
+complete -c dot -n '__fish_seen_subcommand_from skills-check' -l check -d 'Exit 1 when a skill is stale'
 
 # package
 set -l package_commands list add remove update help
