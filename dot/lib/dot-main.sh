@@ -17,6 +17,7 @@ DOT_COMMAND_SUMMARIES=(
   "package|List, add, remove, or upgrade packages in the package lists"
   "build-packages|Build the 1Password packages for Arch Linux without installing them"
   "check-packages|Report installed and missing packages from the package lists"
+  "skills-check|List how long ago each shared skill was updated, oldest first"
   "retry-failed|Retry packages that failed during init"
   "stow|Re-link the Stow packages into HOME"
   "unstow|Remove the Stow links and the shared skills links"
