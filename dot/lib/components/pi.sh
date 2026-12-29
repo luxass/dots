@@ -176,10 +176,46 @@ pi_check() {
   print_success "Pi extension dependencies"
 }
 
+# Use Pi's checkout for both entry points. Stow may have left a directory
+# of links to the old action, so let ensure_link back it up before replacing it.
+pi_rex_transfer() {
+  local mode="$1" agent checkout action legacy
+  agent="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
+  checkout="$agent/git/github.com/luxass/rex-transfer"
+  action="$HOME/.config/rex/transfer_pi_session"
+  legacy="$agent/extensions/rex-transfer.ts"
+
+  [[ -f "$checkout/pi/index.ts" && -f "$checkout/rex/transfer_pi_session/run.lua" ]] || {
+    print_error "Rex Transfer checkout missing; run 'dot init --only pi'"
+    return 1
+  }
+  if [[ "$mode" == check ]]; then
+    check_link "$action" "$checkout/rex/transfer_pi_session" "Rex Transfer action" "dot init --only pi" || return 1
+    if [[ -e "$legacy" || -L "$legacy" ]]; then
+      print_error "Duplicate Rex Transfer extension at $(pretty_path "$legacy")"
+      return 1
+    fi
+    return 0
+  fi
+  ensure_link "$action" "$checkout/rex/transfer_pi_session" || return 1
+  if [[ -L "$legacy" ]]; then
+    backup_path "$legacy" || return 1
+  elif [[ -e "$legacy" ]]; then
+    print_error "Move the standalone extension at $(pretty_path "$legacy") before reloading Pi"
+    return 1
+  fi
+}
+
+pi_sync_configuration() {
+  pi_sync_settings "$(pi_settings_file)" "$PI_SHARED_SETTINGS" "$(pi_packages_record)" || return 1
+  command_exists pi || return 0
+  pi_rex_transfer install
+}
+
 component_pi_install() {
   local failed=0
   pi_install_dependencies || failed=1
-  pi_sync_settings "$(pi_settings_file)" "$PI_SHARED_SETTINGS" "$(pi_packages_record)" || failed=1
+  pi_sync_configuration || failed=1
   pi_sync_mcp "$(pi_mcp_file)" "$PI_SHARED_MCP" "$(pi_mcp_record)" "$DOT_OS" || failed=1
   return "$failed"
 }
@@ -188,7 +224,7 @@ component_pi_update() {
   local failed=0
   pi_update_self || failed=1
   pi_install_dependencies || failed=1
-  pi_sync_settings "$(pi_settings_file)" "$PI_SHARED_SETTINGS" "$(pi_packages_record)" || failed=1
+  pi_sync_configuration || failed=1
   pi_sync_mcp "$(pi_mcp_file)" "$PI_SHARED_MCP" "$(pi_mcp_record)" "$DOT_OS" || failed=1
   pi_update_extensions || failed=1
   return "$failed"
@@ -198,6 +234,7 @@ component_pi_check() {
   local failed=0
   pi_check || failed=1
   pi_check_settings "$(pi_settings_file)" "$PI_SHARED_SETTINGS" "$(pi_packages_record)" || failed=1
+  pi_rex_transfer check || failed=1
   pi_check_mcp "$(pi_mcp_file)" "$PI_SHARED_MCP" "$(pi_mcp_record)" "$DOT_OS" || failed=1
   return "$failed"
 }

@@ -81,20 +81,15 @@ the line again.
 
 ## Transfer a Pi session to another host
 
-This is Dillon Mulroy's transfer, adapted to the local config path:
-[transfer_pi_session/](../../../stow/rex/.config/rex/transfer_pi_session/README.md) for Rex,
-and [rex-transfer.ts](../../../stow/pi/.pi/agent/extensions/rex-transfer.ts) for Pi.
-See [CREDITS.md](../../../stow/rex/.config/rex/CREDITS.md).
+[Rex Transfer](https://github.com/luxass/rex-transfer) provides both the Pi extension and the Rex action.
+The Pi component installs the Git package and links its Lua directory into Rex.
+Run `dot init --only pi` before reloading Rex. This backs up the old action directory
+and standalone extension link. Check both with `dot doctor --only pi`.
 
-Run it from the Rex palette (Transfer pi Session to Host…) or with /transfer HOST in Pi.
-It moves the Pi session in the pane, with its working tree, to another Rex host.
-The host needs an ssh:// endpoint that connects without a prompt, and pi installed.
-`init.lua` loads it with `require("transfer_pi_session")`.
-After editing it, run its tests (no host is contacted):
-
-```fish
-rex do ~/.config/rex/transfer_pi_session/tests/run.lua
-```
+Open **Transfer Pi Session…** in a local Rex window or use `/transfer` in Pi.
+Pick a source machine and then a session. Choose a destination for local sessions.
+Remote sessions come to this machine. Review the project and any Git changes before confirming.
+See [credits](../../../stow/rex/.config/rex/CREDITS.md).
 
 ## Change shortcuts
 
