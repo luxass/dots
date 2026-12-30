@@ -173,5 +173,15 @@ pi_check_settings() {
   [[ -z "$list" ]] || print_warning "dot update will remove Pi packages: $list"
   list="$(pi_packages_local_extras "$settings" "$shared" "$record" | paste -sd ' ' -)"
   [[ -z "$list" ]] || print_info "Local extra Pi packages (kept): $list"
+
+  # A manually installed fork survives the migration to the upstream package.
+  if jq -e "$PI_JQ_SOURCE"'
+    [.packages[]? | source | strings
+      | capture("^(?:git:)?(?:https?://|ssh://git@|git@)?github[.]com[:/](?<owner>luxass|dmmulroy)/rex-sdk(?:[.]git)?(?:[@#].*)?$"; "i")
+      | .owner | ascii_downcase] | unique | length == 2
+  ' "$settings" >/dev/null; then
+    print_error "Duplicate Rex SDK packages: luxass/rex-sdk and dmmulroy/rex-sdk. Remove the fork from Pi and reload to avoid registering Rex tools twice."
+    return 1
+  fi
   return 0
 }
