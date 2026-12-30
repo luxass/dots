@@ -58,7 +58,7 @@
     "npm:@luxass/pi-worktrees",
     "npm:@plannotator/pi-extension",
     "git:github.com/luxass/conduit",
-    "git:github.com/luxass/rex-sdk",
+    "git:github.com/dmmulroy/rex-sdk",
     "git:github.com/luxass/rex-transfer"
   ]
 }
