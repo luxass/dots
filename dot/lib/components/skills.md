@@ -31,6 +31,21 @@ Global operations change tracked files in [shared/agents/](../../../shared/agent
 Review the diff. Commit or stash local edits before updates because the CLI can overwrite them.
 Keep credentials, private sources, and machine-local paths out of the native lock.
 
+## Update third-party skills
+
+Dot update fetches updates for the skills in the lock into a temporary folder. It shows
+the skills.sh audit warnings and the skills that changed, then asks before it applies them.
+Agents use the files immediately, so read the warnings first. `--yes` applies them without asking.
+
+```fish
+dot update --only skills
+git diff -- shared/agents
+```
+
+Dot skips the update when a third-party skill or the lock has uncommitted changes.
+It never updates Cua Driver, which has local edits, or skills that are not in the lock.
+Review and commit the result yourself.
+
 ## Check ages
 
 `dot skills-check` lists how long ago each skill was updated, oldest first.
