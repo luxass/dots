@@ -61,6 +61,17 @@ Git refuses to remove a worktree with uncommitted changes, and `wtr` then keeps 
 Dot lint parses every tracked Fish file and tests these functions in throwaway repositories
 ([fish-worktrees.bats](fish-worktrees.bats)).
 
+## Small helpers
+
+| Command | Result |
+| --- | --- |
+| `httpstatus [code]` | The name of a status code. Also takes a class (`4xx`) or a word (`gateway`). Without an argument, it lists every code. |
+| `dns domain [type]` | The DNS records of a domain, through `dig`. The type is `A` unless you name another, such as `MX`. |
+| `uuid` | A random lowercase UUID. |
+| `ulid` | A unique ID that sorts by creation time. |
+| `tempd` | Create a temporary directory and change into it. |
+| `scratch` | Open a new temporary file in `EDITOR`. |
+
 ## Manage plugins
 
 Declare Fisher plugins in [fish_plugins](../../../stow/fish/.config/fish/fish_plugins).

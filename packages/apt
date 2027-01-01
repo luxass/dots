@@ -5,6 +5,7 @@
 #   fd-find  installs fdfind (conf.d/linux.fish adds an fd alias)
 
 bat
+btop
 build-essential
 ca-certificates
 clang
