@@ -2,13 +2,22 @@
 # DOT_CUA_DRIVER_APP: tests point this at a temporary directory.
 readonly CUA_DRIVER_APP="${DOT_CUA_DRIVER_APP:-/Applications/CuaDriver.app}"
 
-cua_macos_offer_permissions() {
-  print_info "macOS permissions require your approval: cua-driver permissions grant"
-  confirm "Open Cua Driver's macOS permission setup now? Approve the dialogs yourself." n || return 0
-  cua-driver permissions grant || {
-    print_error "Cua Driver permission setup did not complete; run 'cua-driver permissions grant' yourself"
+# cua_macos_pending_permissions: the probe behind component_cua_pending. Asking
+# for permissions can start a daemon, so a stopped daemon means "could not check".
+cua_macos_pending_permissions() {
+  local permissions missing
+
+  if ! run_with_time_limit 10 cua-driver status >/dev/null 2>&1; then
+    printf 'the Cua Driver daemon is stopped\n'
     return 1
-  }
+  fi
+  permissions="$(run_with_time_limit 15 cua-driver permissions status --json 2>/dev/null)" || return 1
+  missing="$(jq -er '
+    [(if .accessibility == true then empty else "Accessibility" end),
+     (if .screen_recording == true then empty else "Screen Recording" end)]
+    | join(" and ")
+  ' <<<"$permissions")" || return 1
+  [[ -z "$missing" ]] || printf 'allow %s for Cua Driver\n' "$missing"
 }
 
 cua_macos_check() {

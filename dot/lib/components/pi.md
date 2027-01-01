@@ -30,6 +30,17 @@ Managed global tools are declared in [paths.sh](../paths.sh).
 Pi discovers linked extensions at startup.
 For native computer use, see [Cua Driver](cua.md).
 
+## Sign in to ChatGPT
+
+Dot init offers Pi's ChatGPT sign-in when it is missing, and dot doctor lists it.
+Pi keeps the login in ~/.pi/agent/auth.json. To sign in yourself:
+
+```fish
+pi auth login openai
+```
+
+This is Sign in with ChatGPT. Dot does not count an OpenAI API key as this sign-in.
+
 ## Settings on each machine
 
 Each machine has its own ~/.pi/agent/settings.json. It is a real file, not a link,

@@ -61,3 +61,14 @@ teardown() {
   [ "$status" -eq 1 ]
   [[ "$output" == *"Unknown doctor option: --fix"* ]] || false
 }
+
+@test "doctor lists a pending person step without running it or failing, even with --strict" {
+  component_stub_optional_check() { :; }
+  component_stub_optional_pending() { echo "sign in"; }
+  component_stub_optional_finish() { touch "$DOT_TEST_TMP/finished"; }
+
+  run cmd_doctor --strict
+  [ "$status" -eq 0 ]
+  output_has "Needs you" "stub_optional" "sign in" "All critical checks passed"
+  [ ! -e "$DOT_TEST_TMP/finished" ]
+}

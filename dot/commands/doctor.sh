@@ -8,6 +8,8 @@ ${BOLD}USAGE${RESET}
 
 Check every component on this machine. Exits 1 when a required component's
 check fails. Optional components only report, unless --strict is given.
+Sign-ins and permissions that still need you are listed at the end. The list
+never changes the exit status.
 
 ${BOLD}OPTIONS${RESET}
   --only LIST   Check only these components (comma-separated)
@@ -17,7 +19,7 @@ EOF
 }
 
 cmd_doctor() {
-  local strict=false argument
+  local strict=false argument checks_passed=true
 
   parse_component_options "$@" || return 1
   for argument in ${DOT_UNPARSED_ARGS[@]+"${DOT_UNPARSED_ARGS[@]}"}; do
@@ -38,7 +40,10 @@ cmd_doctor() {
     print_warning "dot is not on PATH; run '$DOT_ROOT/bin/dot link'"
   fi
 
-  if ! run_component_phase check; then
+  run_component_phase check || checks_passed=false
+  collect_person_steps
+  print_person_steps
+  if [[ "$checks_passed" == false ]]; then
     print_header "Critical checks failed (required components marked ✗ above)"
     return 1
   fi

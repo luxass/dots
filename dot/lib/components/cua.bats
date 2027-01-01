@@ -115,16 +115,6 @@ create_cua_app() {
   mkdir -p "$CUA_DRIVER_APP"
 }
 
-# agree_only_to TEXT: confirm answers yes to the question that contains TEXT and no to every
-# other question. --yes would agree to all of them.
-agree_only_to() {
-  agreed_question="$1"
-  confirm() {
-    printf '%s\n' "$1"
-    [[ "$1" == *"$agreed_question"* ]]
-  }
-}
-
 @test "Ubuntu installs only the driver and leaves graphical access to the user" {
   use_platform_for_test ubuntu
   DOT_YES=true run component_cua_install
@@ -148,35 +138,52 @@ agree_only_to() {
   [ -z "$(cua_changes)" ]
 }
 
-@test "SSH never opens permission dialogs even with automatic confirmation" {
+@test "cua install and update never open the permission setup, even with --yes" {
   install_stub_cua_driver
-  SSH_CONNECTION=remote DOT_YES=true run component_cua_install
+  DOT_YES=true run component_cua_install
   [ "$status" -eq 0 ]
-  output_has "local graphical session"
-  [ -z "$(cua_changes)" ]
+  DOT_YES=true run component_cua_update
+  [ "$status" -eq 0 ]
+  output_has "dot doctor --only cua"
+  assert_fails grep -q 'permissions grant' "$COMMAND_LOG"
 }
 
-@test "cua opens the permission setup only after a yes" {
+@test "cua pending names the missing permissions" {
   install_stub_cua_driver
+  start_stub_daemon
+  probe_person_step cua
+  [ "$PERSON_STEP_STATE" = "done" ]
 
-  # Without a terminal the answer is no.
-  run cua_offer_permissions
-  [ "$status" -eq 0 ]
-  output_has "macOS permissions require your approval: cua-driver permissions grant"
-  [ ! -s "$COMMAND_LOG" ]
+  permissions_response='{"accessibility":true,"screen_recording":false}'
+  probe_person_step cua
+  [ "$PERSON_STEP_STATE" = pending ]
+  [ "$PERSON_STEP_REASON" = "allow Screen Recording for Cua Driver" ]
 
-  DOT_YES=true run cua_offer_permissions
-  [ "$status" -eq 0 ]
-  [ "$(cat "$COMMAND_LOG")" = 'cua-driver permissions grant' ]
+  permissions_response='{}'
+  probe_person_step cua
+  [ "$PERSON_STEP_REASON" = "allow Accessibility and Screen Recording for Cua Driver" ]
 }
 
-@test "cua reports a permission setup that did not complete" {
+@test "cua pending is unknown with a stopped daemon or an unreadable answer, and never starts a daemon" {
   install_stub_cua_driver
-  failing_cua_call='permissions grant'
+  probe_person_step cua
+  [ "$PERSON_STEP_STATE" = unknown ]
+  output="$PERSON_STEP_REASON" output_has "daemon is stopped"
+  assert_fails grep -q '^cua-driver permissions' "$COMMAND_LOG"
 
-  DOT_YES=true run cua_offer_permissions
-  [ "$status" -eq 1 ]
-  output_has "Cua Driver permission setup did not complete; run 'cua-driver permissions grant' yourself"
+  start_stub_daemon
+  permissions_response='not json'
+  probe_person_step cua
+  [ "$PERSON_STEP_STATE" = unknown ]
+}
+
+@test "cua has no person step on Linux or without the CLI" {
+  probe_person_step cua
+  [ "$PERSON_STEP_STATE" = "done" ]
+  install_stub_cua_driver
+  use_platform_for_test ubuntu
+  probe_person_step cua
+  [ "$PERSON_STEP_STATE" = "done" ]
 }
 
 @test "cua install leaves an existing install alone and downloads nothing" {
@@ -203,13 +210,12 @@ agree_only_to() {
   output_has " $CUA_DRIVER_INSTALL_URL -o $TMPDIR/dot-cua." "/install.sh"
 }
 
-@test "cua install succeeds once the CLI and the app are in place, and only offers the permission setup" {
+@test "cua install succeeds once the CLI and the app are in place" {
   create_cua_app
 
   run component_cua_install
   [ "$status" -eq 0 ]
   output_has "✓ Cua Driver installed"
-  output_has "Open Cua Driver's macOS permission setup now?"
   assert_fails grep -q 'permissions grant' "$COMMAND_LOG"
 }
 
@@ -295,8 +301,7 @@ agree_only_to() {
   [ "$status" -eq 0 ]
   output_has "interrupts connected computer-use sessions" "✓ Cua Driver updated"
   output_has "Reconnect Pi's computer server after updating"
-  # --yes also agrees to the permission setup that follows an update.
-  [ "$(cua_changes)" = $'cua-driver stop\ncua-driver update --apply\ncua-driver permissions grant' ]
+  [ "$(cua_changes)" = $'cua-driver stop\ncua-driver update --apply' ]
   [ ! -e "$daemon_running_file" ]
 }
 
@@ -335,22 +340,12 @@ agree_only_to() {
   DOT_YES=true run component_cua_update
   [ "$status" -eq 0 ]
   output_has "✓ Cua Driver updated"
-  # One question for the update, with no daemon to stop, and one for the permission setup.
+  # One question for the update, with no daemon to stop.
   output_lacks "Stop the Cua Driver daemon"
-  [ "$(grep -c '\[y/N\]' <<<"$output")" = 2 ]
-  [ "$(cua_changes)" = $'cua-driver update --apply\ncua-driver permissions grant' ]
+  [ "$(grep -c '\[y/N\]' <<<"$output")" = 1 ]
+  [ "$(cua_changes)" = 'cua-driver update --apply' ]
   # The native updater is told not to edit shell startup files.
   [ "$(cat "$updater_environment")" = 1 ]
-}
-
-@test "cua update does not take a yes to the update as a yes to the permission setup" {
-  install_stub_cua_driver
-  agree_only_to "Update Cua Driver"
-
-  run component_cua_update
-  [ "$status" -eq 0 ]
-  output_has "Open Cua Driver's macOS permission setup now?"
-  [ "$(cua_changes)" = 'cua-driver update --apply' ]
 }
 
 @test "cua update treats an invalid check-update response as an error" {

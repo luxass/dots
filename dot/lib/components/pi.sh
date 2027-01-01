@@ -238,3 +238,28 @@ component_pi_check() {
   pi_check_mcp "$(pi_mcp_file)" "$PI_SHARED_MCP" "$(pi_mcp_record)" "$DOT_OS" || failed=1
   return "$failed"
 }
+
+# Sign in with ChatGPT, which Pi saves under its openai provider.
+# --no-refresh keeps the probe from rewriting auth.json.
+component_pi_pending() {
+  local result
+
+  command_exists pi || return 0
+  result="$(run_with_time_limit 20 pi auth check --provider openai --no-refresh --json 2>/dev/null)" || true
+  # An API key also makes the provider ready, but it is not a ChatGPT login.
+  # Any other answer, such as an unknown provider, means dot cannot tell.
+  case "$(jq -r '"\(.status) \(.authType // .reason)"' <<<"$result" 2>/dev/null)" in
+    'ready oauth') ;;
+    'ready api_key' | 'not_ready credentials_not_configured') printf 'sign in to ChatGPT in Pi\n' ;;
+    *) return 1 ;;
+  esac
+}
+
+component_pi_finish() {
+  if has_desktop_session; then
+    pi auth login openai
+  else
+    # Pi prints the sign-in link; paste the final redirect URL back into it.
+    pi auth login openai --no-browser
+  fi
+}

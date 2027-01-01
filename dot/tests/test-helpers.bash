@@ -23,6 +23,7 @@ use_temporary_home() {
   unset DOT_VERBOSE DOT_YES DOT_NO_ROOT GH_CONFIG_DIR PI_CODING_AGENT_DIR CARGO_HOME REX_BIN_DIR
   # No test may look at the real Cua Driver app.
   export DOT_CUA_DRIVER_APP="$DOT_TEST_TMP/Applications/CuaDriver.app"
+  export DOT_TAILSCALE_APP="$DOT_TEST_TMP/Applications/Tailscale.app"
   mkdir -p "$HOME" "$DOT_PACKAGES_DIR"
 }
 
@@ -86,6 +87,7 @@ reset_components_for_test() {
   local name
   for name in ${DOT_COMPONENTS[@]+"${DOT_COMPONENTS[@]}"}; do
     unset -f "component_${name}_install" "component_${name}_update" "component_${name}_check"
+    unset -f "component_${name}_pending" "component_${name}_finish" "component_${name}_finish_on_desktop"
     unset "DOT_COMPONENT_REQUIREMENT__$name" "DOT_COMPONENT_TITLE__$name" "DOT_COMPONENT_OS__$name"
   done
   DOT_COMPONENTS=()
