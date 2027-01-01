@@ -51,6 +51,15 @@ helper_fish() {
   [ "${lines[0]}" != "${lines[1]}" ]
 }
 
+@test "uuid succeeds when uuidgen prints lowercase, as on Linux" {
+  mkdir "$DOT_TEST_TMP/bin"
+  printf '#!/bin/sh\necho 0a1b2c3d-0000-4000-8000-00000000000f\n' >"$DOT_TEST_TMP/bin/uuidgen"
+  chmod +x "$DOT_TEST_TMP/bin/uuidgen"
+  PATH="$DOT_TEST_TMP/bin:$PATH" run helper_fish uuid
+  [ "$status" -eq 0 ]
+  [ "$output" = 0a1b2c3d-0000-4000-8000-00000000000f ]
+}
+
 @test "ulid prints valid IDs that sort by time" {
   run helper_fish 'ulid; sleep 0.05; ulid'
   [ "$status" -eq 0 ]
