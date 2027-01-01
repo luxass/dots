@@ -66,6 +66,7 @@ Dot lint parses every tracked Fish file and tests these functions in throwaway r
 | Command | Result |
 | --- | --- |
 | `httpstatus [code]` | The name of a status code. Also takes a class (`4xx`) or a word (`gateway`). Without an argument, it lists every code. |
+| `dns domain [type]` | The DNS records of a domain, through `dig`. The type is `A` unless you name another, such as `MX`. |
 | `uuid` | A random lowercase UUID. |
 | `ulid` | A unique ID that sorts by creation time. |
 | `tempd` | Create a temporary directory and change into it. |

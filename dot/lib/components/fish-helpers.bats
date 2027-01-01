@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# Small Fish helpers: httpstatus, uuid, ulid, tempd, and scratch, in a Fish that
+# Small Fish helpers: httpstatus, dns, uuid, ulid, tempd, and scratch, in a Fish that
 # loads only the tracked functions.
 
 setup() {
@@ -42,6 +42,41 @@ helper_fish() {
     [ "$status" -eq 1 ]
     output_has "nothing matches"
   done
+}
+
+# stub_dig OUTPUT STATUS: a dig that prints its arguments when OUTPUT is "arguments".
+stub_dig() {
+  mkdir -p "$DOT_TEST_TMP/bin"
+  if [[ "$1" == arguments ]]; then
+    printf '#!/bin/sh\necho "$@"\n' >"$DOT_TEST_TMP/bin/dig"
+  else
+    printf '#!/bin/sh\nprintf "%%s" "%s"\nexit %s\n' "$1" "$2" >"$DOT_TEST_TMP/bin/dig"
+  fi
+  chmod +x "$DOT_TEST_TMP/bin/dig"
+  PATH="$DOT_TEST_TMP/bin:$PATH"
+}
+
+@test "dns asks dig for only the answer and passes the record type on" {
+  stub_dig arguments
+  run helper_fish 'dns example.com MX'
+  [ "$status" -eq 0 ]
+  [ "$output" = "+noall +answer example.com MX" ]
+}
+
+@test "dns fails with a message without a domain, without records, and when dig fails" {
+  stub_dig "" 0
+  run helper_fish dns
+  [ "$status" -eq 1 ]
+  output_has "Usage: dns"
+
+  run helper_fish 'dns missing.example'
+  [ "$status" -eq 1 ]
+  output_has "no records found for missing.example"
+
+  stub_dig "no servers could be reached" 9
+  run helper_fish 'dns example.com'
+  [ "$status" -eq 1 ]
+  output_has "no servers could be reached"
 }
 
 @test "uuid prints a new lowercase UUID each time" {
