@@ -1,0 +1,8 @@
+# uuidgen prints capitals on macOS, and minimal Linux systems do not have it.
+function uuid -d "Print a random lowercase UUID"
+  if command -q uuidgen
+    uuidgen | string lower
+  else
+    cat /proc/sys/kernel/random/uuid
+  end
+end

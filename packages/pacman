@@ -15,8 +15,10 @@
 # bat and fd install the bat and fd commands, so conf.d/linux.fish adds no aliases.
 # Debian's locales package has no entry here: glibc ships the locales on Arch.
 
+ast-grep
 base-devel
 bat
+btop
 bun
 ca-certificates
 clang
