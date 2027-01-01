@@ -30,6 +30,18 @@ Everything `dot` sets up is a component: one file in
 | `component_<name>_update` | `dot update` | Optional. When it is missing, update runs install. |
 | `component_<name>_check` | `dot doctor` | Required. Prints ✓, ⚠, or ✗ lines. Returns 1 only for real problems. |
 
+A component that needs a sign-in or a permission adds two functions. `dot init`
+offers these person steps after installing and waits for each one. `dot doctor`
+only lists them, and they never change its exit status. With `--yes` or without
+a terminal, init only lists them too.
+
+| Function | Rule |
+| --- | --- |
+| `component_<name>_pending` | Read-only. Prints what is still needed, or nothing when done. Returns non-zero when it cannot tell: unknown is never reported as done. |
+| `component_<name>_finish` | Runs the sign-in. Name it `component_<name>_finish_on_desktop` when it needs the machine's own screen, so it never runs over SSH. |
+
+`onepassword`, `tailscale`, `gh`, `claude`, `cua`, `browse`, and `pi` (ChatGPT) have person steps.
+
 `init`, `update`, and `doctor` walk the same ordered list
 (`DOT_COMPONENT_ORDER` in `lib/component-registry.sh`). A tool cannot be
 installed by `init` and then forgotten by `update` or `doctor`.
@@ -39,6 +51,7 @@ dot init     -> for each component: install   (stop at a failed required one)
 dot update   -> git pull (restart if dot/ changed) -> for each component: update
 dot doctor   -> for each component: check     (exit 1 if a required one fails)
                 then a summary table: ✓ ok, ⚠ warnings, ✗ failed
+                then the person steps that are not done
 ```
 
 Each component is `required` or `optional`. A failed required step stops
@@ -59,7 +72,7 @@ another run holds the lock and none is active, remove that directory.
 
 On Linux, `dot init --only onepassword` installs the [1Password app and CLI](lib/components/onepassword.md).
 Prepare the base packages first. On Ubuntu, apt owns updates. For unattended
-`--no-root` runs, prepare both packages as root first. Setup never signs in.
+`--no-root` runs, prepare both packages as root first. Setup only signs in when you accept its offer.
 On every platform, the component reports [1Password app preferences](lib/components/onepassword.md#preferences) that differ; you change them in the app.
 
 ## Platform ownership
@@ -117,6 +130,7 @@ dot/
 │   ├── package-manager.sh     # Homebrew, apt, and pacman install, upgrade, uninstall, list
 │   ├── component-registry.sh  # define_component, DOT_COMPONENT_ORDER, --only/--skip
 │   ├── component-runner.sh    # run_component_phase install|update|check, summary
+│   ├── person-steps.sh        # run_person_steps: sign-ins and permissions only you can do
 │   ├── components/<name>.sh   # shared lifecycle and component references
 │   ├── components/<name>-<part>.sh  # a part of a large component; <name>.sh sources it
 │   └── *.bats                 # tests, next to the code they cover

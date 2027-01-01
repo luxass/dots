@@ -6,13 +6,14 @@ Review the diff and keep private values out of it.
 
 ## Authenticate
 
-On a new machine, authenticate separately:
+On a new machine, dot init offers gh auth login and then installs the extensions.
+To do it yourself:
 
 ```fish
 gh auth login
 ```
 
-Dots does not copy credentials or log in for you. Authentication stays in local hosts.yml,
+Dots does not copy credentials. Authentication stays in local hosts.yml,
 excluded from Git and Stow. The HOME configuration directory stays local with managed file links.
 If GH_CONFIG_DIR or XDG_CONFIG_HOME redirects gh elsewhere, doctor fails and names the
 directory gh reads. Dot stow links only ~/.config/gh/config.yml, so unset the variable or

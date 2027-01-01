@@ -4,6 +4,8 @@
 #   component_<name>_install   required; must be safe to run again
 #   component_<name>_update    optional; `dot update` runs install when missing
 #   component_<name>_check     required; what `dot doctor` runs
+# A component that needs a sign-in or permission also defines
+# component_<name>_pending and _finish (person-steps.sh).
 # init, update, and doctor all walk DOT_COMPONENT_ORDER (component-runner.sh),
 # so a tool cannot be installed by init and then forgotten by update or doctor.
 
@@ -13,6 +15,7 @@ DOT_COMPONENT_ORDER=(
   packages       # packages/bundle (+ bundle.work) on macOS, packages/apt or packages/pacman on Linux
   linux_extras   # tools the Linux lists lack, installed into ~/.local (Linux)
   onepassword    # 1Password app and CLI on Linux; app preference report everywhere
+  tailscale      # Tailscale sign-in (macOS)
   stow           # Stow packages; before pnpm, so its install policy applies
   skills         # shared agent skills and their lock
   git            # private starter files, repository hooks and filters
@@ -22,6 +25,7 @@ DOT_COMPONENT_ORDER=(
   rust           # rustup
   blood          # Blood toolchain (Linux; packages/bundle on macOS)
   gh             # GitHub CLI extensions (needs sfw)
+  claude         # Claude Code sign-in
   cua            # Cua Driver
   browse         # browse: agent access to Chrome
   pi             # Merge MCP entries after the desktop tools are installed

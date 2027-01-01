@@ -24,6 +24,7 @@ EOF
 
   # What the stub gh reports. installed_extensions holds space-separated owner/repo names.
   logged_in=true
+  login_error="You are not logged into any GitHub hosts. To log in, run: gh auth login"
   installed_extensions=""
   failing_gh_call=""
   failing_sfw_call=""
@@ -43,7 +44,13 @@ gh() {
   printf 'gh %s\n' "$*" >>"$COMMAND_LOG"
   [[ "$*" != "$failing_gh_call" ]] || return 1
   case "$*" in
-    'auth status') [[ "$logged_in" == true ]] ;;
+    'auth status')
+      [[ "$logged_in" == true ]] || {
+        printf '%s\n' "$login_error" >&2
+        return 1
+      }
+      ;;
+    'auth login') logged_in=true ;;
     'extension list')
       [[ -z "${GH_FORCE_TTY:-}" ]] || separator='  '
       for source in $installed_extensions; do
@@ -311,4 +318,31 @@ link_preferences() {
   [ "$status" -eq 1 ]
   output_has "Could not read installed GitHub CLI extensions"
   output_lacks "✓ GitHub CLI extensions"
+}
+
+@test "gh pending tells a missing login from a login it cannot check" {
+  probe_person_step gh
+  [ "$PERSON_STEP_STATE" = "done" ]
+
+  logged_in=false
+  probe_person_step gh
+  [ "$PERSON_STEP_STATE" = pending ]
+
+  login_error="Timeout trying to log in to github.com"
+  probe_person_step gh
+  [ "$PERSON_STEP_STATE" = unknown ]
+}
+
+@test "gh finish logs in and then installs the extensions that were skipped" {
+  logged_in=false
+  component_gh_finish
+  [ "$(extension_changes | grep -c ' install ')" = 3 ]
+}
+
+@test "gh finish installs nothing when the login fails" {
+  logged_in=false
+  failing_gh_call='auth login'
+  run component_gh_finish
+  [ "$status" -eq 1 ]
+  [ -z "$(extension_changes)" ]
 }

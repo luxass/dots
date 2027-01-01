@@ -118,3 +118,22 @@ component_gh_check() {
   fi
   return "$failed"
 }
+
+component_gh_pending() {
+  local status
+
+  command_exists gh || return 0
+  status="$(run_with_time_limit 15 gh auth status 2>&1)" && return 0
+  # gh also fails when GitHub is unreachable or rejects a saved token.
+  [[ "$status" == *"not logged into any"* ]] || {
+    printf "see 'gh auth status'\n"
+    return 1
+  }
+  printf 'sign in to GitHub\n'
+}
+
+# The install step skipped the extensions without a login, so run it again.
+component_gh_finish() {
+  gh auth login || return 1
+  component_gh_install
+}

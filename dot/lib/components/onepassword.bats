@@ -97,3 +97,18 @@ matching_settings() {
   [ "$status" -eq 1 ]
   output_lacks "1Password preferences match"
 }
+
+@test "1Password pending asks for a sign-in until op lists an account" {
+  op() { printf '%s' "$op_accounts"; }
+  op_accounts=""
+  probe_person_step onepassword
+  [ "$PERSON_STEP_STATE" = pending ]
+
+  op_accounts="my.1password.com"
+  probe_person_step onepassword
+  [ "$PERSON_STEP_STATE" = "done" ]
+
+  op() { return 1; }
+  probe_person_step onepassword
+  [ "$PERSON_STEP_STATE" = unknown ]
+}

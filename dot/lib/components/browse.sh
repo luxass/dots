@@ -4,8 +4,8 @@
 define_component browse optional "browse (agent access to Chrome)"
 
 readonly BROWSE_INSTALL_URL="https://opencode.ai/browse/install"
-# The hint is shown after install and by doctor until a Chrome profile is paired.
-readonly BROWSE_PAIR_HINT="pair Chrome yourself: browse install --agent none --no-modify-path"
+# The hint is shown by doctor until a Chrome profile is paired.
+readonly BROWSE_PAIR_HINT="pair Chrome: browse install --agent none --no-modify-path"
 
 # browse_run_installer: download the official installer to a file, then run it with
 # --no-setup. Without --no-setup it runs `browse install`, which edits every agent's
@@ -50,7 +50,7 @@ component_browse_install() {
     print_error "browse installation is incomplete; expected $(pretty_path "$BROWSE_BIN")"
     return 1
   fi
-  print_success "browse installed ($BROWSE_PAIR_HINT)"
+  print_success "browse installed"
 }
 
 component_browse_check() {
@@ -64,4 +64,19 @@ component_browse_check() {
   else
     print_warning "browse has no paired browser; $BROWSE_PAIR_HINT"
   fi
+}
+
+component_browse_pending() {
+  local paired
+
+  [[ -x "$BROWSE_BIN" ]] || return 0
+  paired="$(run_with_time_limit 10 "$BROWSE_BIN" pair --list 2>/dev/null)" || return 1
+  if [[ -z "$paired" || "$paired" == "No paired browsers"* ]]; then
+    printf 'add the browse extension to Chrome and pair it\n'
+  fi
+}
+
+# Opens the extension's page and waits. --agent none keeps it out of agent configs.
+component_browse_finish_on_desktop() {
+  "$BROWSE_BIN" install --agent none --no-modify-path
 }

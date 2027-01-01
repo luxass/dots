@@ -7,12 +7,9 @@ source "$DOT_ROOT/platforms/macos/cua.sh"
 # shellcheck source=../../platforms/linux/cua.sh
 source "$DOT_ROOT/platforms/linux/cua.sh"
 
-cua_offer_permissions() {
-  if [[ -n "${SSH_CONNECTION:-}${SSH_TTY:-}${SSH_CLIENT:-}" ]]; then
-    print_info "Complete Cua Driver permission setup in a local graphical session."
-  elif is_macos; then
-    cua_macos_offer_permissions
-  else
+# The permission setup is a person step (component_cua_finish_on_desktop).
+cua_print_linux_desktop_hint() {
+  if is_linux; then
     print_info "Run cua-driver doctor in your graphical session to review desktop access."
   fi
 }
@@ -22,7 +19,7 @@ component_cua_install() {
 
   if command_exists cua-driver; then
     print_success "Cua Driver is already installed"
-    cua_offer_permissions || return 1
+    cua_print_linux_desktop_hint
     return 0
   fi
 
@@ -48,7 +45,7 @@ component_cua_install() {
     return 1
   fi
   print_success "Cua Driver installed"
-  cua_offer_permissions || return 1
+  cua_print_linux_desktop_hint
 }
 
 component_cua_update() {
@@ -100,7 +97,8 @@ component_cua_update() {
   cua-driver --version || return 1
   print_success "Cua Driver updated"
   print_info "Reconnect Pi's computer server after updating"
-  cua_offer_permissions || return 1
+  # A new signing identity can need the macOS permissions again.
+  print_info "Then check its permissions: dot doctor --only cua"
 }
 
 component_cua_check() {
@@ -114,4 +112,15 @@ component_cua_check() {
   else
     cua_linux_check
   fi
+}
+
+component_cua_pending() {
+  is_macos || return 0
+  command_exists cua-driver || return 0
+  cua_macos_pending_permissions
+}
+
+component_cua_finish_on_desktop() {
+  print_info "Approve the macOS dialogs yourself"
+  cua-driver permissions grant
 }

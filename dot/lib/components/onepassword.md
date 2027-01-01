@@ -15,8 +15,8 @@ The apt source trusts this key through Signed-By. The vendor also supplies a
 debsig package signature policy and keyring for `AC2D62742012EA22`.
 
 Dot downloads missing app and CLI packages from the vendor index. It installs the
-archives with Ubuntu sources enabled for dependencies. Setup does not sign in,
-launch the app, or change SSH forwarding. For `--no-root`, prepare the repository and packages
+archives with Ubuntu sources enabled for dependencies. Setup does not change SSH forwarding.
+Dot init offers to open the app for the sign-in. For `--no-root`, prepare the repository and packages
 as root first. Use `dot update` for apt upgrades. Selecting only `onepassword`
 ensures both packages are present. If setup fails, inspect the reported source or key
 conflict before retrying `dot init --only onepassword`. Reverting dot does not

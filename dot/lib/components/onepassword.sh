@@ -119,3 +119,21 @@ component_onepassword_check() {
   esac
   onepassword_check_preferences
 }
+
+# op lists an account once the app is signed in and shares it with the CLI.
+component_onepassword_pending() {
+  local accounts
+
+  command_exists op || return 0
+  accounts="$(run_with_time_limit 10 op account list 2>/dev/null)" || return 1
+  [[ -n "$accounts" ]] \
+    || printf 'sign in to 1Password, then turn on Settings > Developer > Integrate with 1Password CLI\n'
+}
+
+component_onepassword_finish_on_desktop() {
+  if is_macos; then
+    open -a 1Password
+  else
+    1password >/dev/null 2>&1 &
+  fi
+}

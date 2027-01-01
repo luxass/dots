@@ -34,7 +34,7 @@ The [platform guide](dot/README.md#platform-ownership) maps shared components to
 All three desktops get the [1Password app and CLI](dot/lib/components/onepassword.md),
 [local fonts](dot/lib/components/fonts.md), [browse](dot/lib/components/browse.md)
 and [Cua Driver](dot/lib/components/cua.md) by default. Supply licensed fonts
-separately. Pair the browser and approve desktop access yourself.
+separately. At the end, setup offers the sign-ins and permissions only you can do.
 To leave out a tool, use `--skip`, for example `dot init --skip browse,cua`.
 Linux setup does not change GNOME or KDE preferences.
 

@@ -110,3 +110,21 @@ INSTALLER
   [ "$status" -eq 0 ]
   [[ "$output" == *"paired with a browser"* ]] || false
 }
+
+@test "browse pending asks for a pairing until a browser is paired" {
+  probe_person_step browse
+  [ "$PERSON_STEP_STATE" = "done" ]
+
+  stub_browse_download
+  component_browse_install
+  probe_person_step browse
+  [ "$PERSON_STEP_STATE" = pending ]
+
+  pair_list_output="chrome-macbook  Chrome  connected"
+  probe_person_step browse
+  [ "$PERSON_STEP_STATE" = "done" ]
+
+  printf '#!/bin/bash\nexit 1\n' >"$HOME/.local/bin/browse"
+  probe_person_step browse
+  [ "$PERSON_STEP_STATE" = unknown ]
+}

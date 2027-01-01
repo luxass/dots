@@ -18,7 +18,8 @@ Dot never opens permission dialogs over SSH.
 Dot init installs Cua Driver through the [official installer](https://cua.ai/docs/cua-driver/quickstart).
 The signed app goes in /Applications and the CLI in ~/.local/bin.
 The installer does not edit shell startup files. You approve macOS permissions yourself.
-If you skip the offered permission flow, run it later:
+Dot init offers the permission setup after installing when a permission is missing, or when
+the daemon is stopped and dot cannot tell. If you skip it, run it later:
 
 ```fish
 cua-driver permissions grant
@@ -36,6 +37,7 @@ Dot update offers the native updater and preserves the selected release channel.
 If the daemon is running, stopping it interrupts computer-use sessions.
 Dot asks before stopping it and aborts if it does not stay stopped.
 Reconnect Pi afterward. A changed signing identity can require permission grants again.
+Dot update does not open the permission setup; run dot doctor --only cua to check.
 The --yes option cannot approve macOS dialogs.
 
 Doctor inspects the CLI, signature, daemon, and permissions without starting the daemon

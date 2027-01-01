@@ -6,7 +6,6 @@ Repository (AUR) or install substitute apps.
 
 | Tool | macOS | Arch |
 | --- | --- | --- |
-| Codex | Homebrew | pacman (`openai-codex`) |
 | Bun, cloudflared, cosign, zizmor | Homebrew | pacman |
 | Claude Code | Homebrew | `arch_apps`, from Anthropic's installer. It updates itself. |
 | Actioneer, agent-repos, Git Credential Manager | Homebrew | `arch_apps`, from the publisher's GitHub releases |
@@ -29,9 +28,6 @@ dot init --only packages,arch_apps
 
 Run the command in an interactive terminal with sudo access. The package step can
 upgrade the whole system.
-
-Older copies of Codex in pnpm's directory come first on PATH and hide the pacman package.
-Remove one with `pnpm remove --global @openai/codex`.
 
 Dot installs Git Credential Manager but does not set it as the Git helper on Linux.
 

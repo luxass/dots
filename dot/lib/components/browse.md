@@ -20,7 +20,7 @@ The same installer supports macOS and Linux. Dot ignores Ubuntu's unrelated syst
 
 ## Pair Chrome once
 
-Pairing is a manual step. Run this in a terminal:
+Dot init offers to pair Chrome and waits for it. To do it later, run this in a terminal:
 
 ```fish
 browse install --agent none --no-modify-path

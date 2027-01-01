@@ -46,7 +46,12 @@ component scripts under `dot/lib/components/` and `dot/platforms/`.
 - Shared components live in `dot/lib/components/`. Register macOS-only files from `dot/platforms/macos/` in `load_components`. Each file calls
   `define_component NAME required|optional "Title" [all|darwin|linux|pacman]` and defines `component_<name>_install`
   (safe to run again) and `component_<name>_check`. `component_<name>_update` is optional;
-  without it, update runs install. List the name in `DOT_COMPONENT_ORDER` in
+  without it, update runs install.
+  A sign-in or permission that only a person can complete is a person step
+  (`dot/lib/person-steps.sh`): a read-only `component_<name>_pending` and a
+  `component_<name>_finish`, or `_finish_on_desktop` when it needs the local screen.
+  `_pending` returns non-zero when it cannot tell, never "done". Install and update steps
+  must not start a sign-in. List the name in `DOT_COMPONENT_ORDER` in
   `dot/lib/component-registry.sh`. Remove both to remove a component.
   Write each step in its `component_<name>_<step>` function; do not add a second name that only
   forwards to it. Split a large component into `<name>-<part>.sh` files that `<name>.sh` sources.
@@ -183,7 +188,7 @@ Read the relevant feature reference before changing its behavior. These constrai
   The human approves macOS permission dialogs.
 - browse: install only when missing, with `--no-setup`; browse updates itself. Never let
   `browse install` edit agent configs (Pi's entry is in mcp.shared.json). Pairing a browser
-  is a manual human step. Keep ~/.local/share/browse local.
+  is a person step: dot init offers it, and only the human can complete it. Keep ~/.local/share/browse local.
 - Mise: never pin global runtime versions here. Node.js stays with pnpm unless explicitly migrated.
 - Skills: use `sfw pnpx skills add/list/update/remove`. `dot update` fetches updates for skills in the lock, except Cua Driver, and asks before applying them. There is no `dot skills` command. `dot skills-check` only reads the lock.
   Stow links `stow/skills/.config/skills/config.yaml`. With Skills 1.11.0 or later, the defaults
